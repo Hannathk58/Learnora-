@@ -1,0 +1,196 @@
+import { type FormEvent, type ReactNode, useState } from 'react';
+import { useAuth } from '@clerk/react';
+import { useQuery } from '@tanstack/react-query';
+import { Check, Printer, ShieldCheck, X } from 'lucide-react';
+import { Alert, Empty, ErrorBox, Loading, PageHead, Pill, Shell } from '@/components/kit';
+import { apiFetch, keys, useAction } from '@/lib/api';
+import { fmtDate, roleLabel } from '@/lib/site';
+import NotFound from '@/pages/not-found';
+
+const money = (n: number) => `₹${(Math.round((n ?? 0) * 100) / 100).toLocaleString('en-IN')}`;
+const yes = (v: boolean) => (v ? <span className="pill pill-green">Yes</span> : <span className="pill">No</span>);
+const PAY_LABEL: Record<string, string> = { pending: 'Pending', received: 'Received from student', paid_out: 'Paid to tutor' };
+const CLASS_STATUSES = ['requested', 'confirmed', 'completed', 'declined', 'cancelled'];
+
+function Stat({ label, value, tone = '' }: { label: string; value: string | number; tone?: string }) {
+  return <div className={`card stat ${tone}`}><span>{label}</span><strong>{value}</strong></div>;
+}
+function Table({ head, children, empty }: { head: string[]; children: ReactNode; empty?: boolean }) {
+  if (empty) return <Empty title="Nothing here yet" />;
+  return <div className="card table-wrap"><table className="data"><thead><tr>{head.map((h) => <th key={h}>{h}</th>)}</tr></thead><tbody>{children}</tbody></table></div>;
+}
+
+function Bill({ p, onClose }: { p: any; onClose: () => void }) {
+  return (
+    <div className="modal-back" onClick={onClose}>
+      <div className="modal" onClick={(e) => e.stopPropagation()}>
+        <div className="row-between" style={{ marginBottom: 14 }}><h2>Bill</h2><button className="icon-btn" onClick={onClose} aria-label="Close"><X size={18} /></button></div>
+        <div className="bill">
+          <div className="row-between"><strong style={{ fontSize: 20 }}>learnora.</strong><span className="muted">{p.billNumber}</span></div>
+          <p className="muted small">Date: {fmtDate(p.createdAt)}</p>
+          <table>
+            <tbody>
+              <tr><td>Student / Parent</td><td>{p.studentName}</td></tr>
+              <tr><td>Tutor</td><td>{p.tutorName}</td></tr>
+              <tr><td>Amount paid</td><td>{money(p.amount)}</td></tr>
+              <tr><td>Learnora fee (5%)</td><td>{money(p.platformFee)}</td></tr>
+              <tr><td>Tutor share (95%)</td><td>{money(p.tutorShare)}</td></tr>
+              <tr><td>Status</td><td>{PAY_LABEL[p.status] ?? p.status}</td></tr>
+              {p.method && <tr><td>Method</td><td>{p.method}</td></tr>}
+              {p.note && <tr><td>Note</td><td>{p.note}</td></tr>}
+            </tbody>
+          </table>
+        </div>
+        <button className="btn btn-primary btn-block" style={{ marginTop: 14 }} onClick={() => window.print()}><Printer size={16} />Print / save as PDF</button>
+      </div>
+    </div>
+  );
+}
+
+function PaymentsTab({ data }: { data: any }) {
+  const [bill, setBill] = useState<any>(null);
+  const [f, setF] = useState({ tutorId: '', studentProfileId: '', amount: '', method: '', status: 'received', note: '' });
+  const [created, setCreated] = useState('');
+  const refresh = [keys.adminData];
+  const add = useAction((v: any) => apiFetch('/admin/payments', { method: 'POST', body: JSON.stringify(v) }), refresh);
+  const setStatus = useAction(({ id, status }: any) => apiFetch(`/admin/payments/${id}`, { method: 'PATCH', body: JSON.stringify({ status }) }), refresh);
+  const submit = (e: FormEvent) => {
+    e.preventDefault(); setCreated('');
+    add.mutate({ ...f, amount: Number(f.amount) }, { onSuccess: (r: any) => { setCreated(r.billNumber); setF({ ...f, amount: '', note: '' }); } });
+  };
+  return (
+    <div className="stack">
+      <form className="card form-card" onSubmit={submit}>
+        <h2 style={{ fontSize: 19 }}>Record a payment</h2>
+        <div className="field-row">
+          <div className="field"><label>Student / Parent</label><select required value={f.studentProfileId} onChange={(e) => setF({ ...f, studentProfileId: e.target.value })}><option value="">Choose…</option>{data.students.map((s: any) => <option key={s.profileId} value={s.profileId}>{s.name}</option>)}</select></div>
+          <div className="field"><label>Tutor</label><select required value={f.tutorId} onChange={(e) => setF({ ...f, tutorId: e.target.value })}><option value="">Choose…</option>{data.tutors.map((t: any) => <option key={t.tutorId} value={t.tutorId}>{t.name}</option>)}</select></div>
+        </div>
+        <div className="field-row">
+          <div className="field"><label>Amount paid (₹)</label><input required type="number" min="1" value={f.amount} onChange={(e) => setF({ ...f, amount: e.target.value })} /><small>5% goes to Learnora, 95% to the tutor.</small></div>
+          <div className="field"><label>Status</label><select value={f.status} onChange={(e) => setF({ ...f, status: e.target.value })}>{Object.entries(PAY_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></div>
+        </div>
+        <div className="field-row">
+          <div className="field"><label>Method <span className="optional-tag">optional</span></label><input value={f.method} onChange={(e) => setF({ ...f, method: e.target.value })} placeholder="UPI, cash, bank…" /></div>
+          <div className="field"><label>Note <span className="optional-tag">optional</span></label><input value={f.note} onChange={(e) => setF({ ...f, note: e.target.value })} /></div>
+        </div>
+        {created && <Alert kind="ok"><Check size={16} />Saved. Bill number {created}.</Alert>}
+        {add.isError && <Alert kind="error">{(add.error as Error).message}</Alert>}
+        <button className="btn btn-primary" disabled={add.isPending}>{add.isPending ? 'Saving…' : 'Save payment & create bill'}</button>
+      </form>
+      <Table head={['Bill', 'Date', 'Student', 'Tutor', 'Paid', 'Learnora 5%', 'Tutor 95%', 'Status', '']} empty={!data.payments.length}>
+        {data.payments.map((p: any) => (
+          <tr key={p.id}>
+            <td><strong>{p.billNumber}</strong></td><td>{fmtDate(p.createdAt)}</td><td>{p.studentName}</td><td>{p.tutorName}</td>
+            <td>{money(p.amount)}</td><td>{money(p.platformFee)}</td><td>{money(p.tutorShare)}</td>
+            <td><select className="input" style={{ minHeight: 36, padding: '4px 8px' }} value={p.status} onChange={(e) => setStatus.mutate({ id: p.id, status: e.target.value })}>{Object.entries(PAY_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></td>
+            <td><button className="btn btn-soft btn-sm" onClick={() => setBill(p)}>View bill</button></td>
+          </tr>
+        ))}
+      </Table>
+      {bill && <Bill p={bill} onClose={() => setBill(null)} />}
+    </div>
+  );
+}
+
+function ClassesTab({ data }: { data: any }) {
+  const upd = useAction(({ id, body }: any) => apiFetch(`/admin/classes/${id}`, { method: 'PATCH', body: JSON.stringify(body) }), [keys.adminData]);
+  return (
+    <Table head={['Date', 'Tutor', 'Student', 'Subject', 'Type', 'Status', 'Attended']} empty={!data.classes.length}>
+      {data.classes.map((c: any) => (
+        <tr key={c.id}>
+          <td>{fmtDate(c.createdAt)}</td><td>{c.tutorName}</td><td>{c.studentName}</td><td>{c.subject}</td><td>{c.isDemo ? <span className="pill pill-blue">Demo</span> : 'Class'}</td>
+          <td><select className="input" style={{ minHeight: 36, padding: '4px 8px' }} value={c.status} onChange={(e) => upd.mutate({ id: c.id, body: { status: e.target.value } })}>{CLASS_STATUSES.map((s) => <option key={s}>{s}</option>)}</select></td>
+          <td><select className="input" style={{ minHeight: 36, padding: '4px 8px' }} value={c.attended === null ? '' : c.attended ? 'yes' : 'no'} onChange={(e) => e.target.value && upd.mutate({ id: c.id, body: { attended: e.target.value === 'yes' } })}><option value="">—</option><option value="yes">Attended</option><option value="no">Absent</option></select></td>
+        </tr>
+      ))}
+    </Table>
+  );
+}
+
+function IssueCard({ i }: { i: any }) {
+  const [note, setNote] = useState(i.adminNote ?? '');
+  const upd = useAction((status: string) => apiFetch(`/admin/issues/${i.id}`, { method: 'PATCH', body: JSON.stringify({ status, adminNote: note }) }), [keys.adminData]);
+  return (
+    <div className="card item"><div className="item-body">
+      <div className="row-between"><h3>{i.subject}</h3><Pill status={i.status} /></div>
+      <p className="muted small">{i.reporterName} ({roleLabel(i.reporterRole)}) · {fmtDate(i.createdAt)}</p>
+      {i.details && <p>{i.details}</p>}
+      <textarea className="input" placeholder="Your reply / what you did (the user is notified)" value={note} onChange={(e) => setNote(e.target.value)} />
+      <div className="item-actions">
+        {i.status === 'open' ? <button className="btn btn-green btn-sm" disabled={upd.isPending} onClick={() => upd.mutate('resolved')}>Mark resolved</button> : <button className="btn btn-ghost btn-sm" disabled={upd.isPending} onClick={() => upd.mutate('open')}>Reopen</button>}
+      </div>
+    </div></div>
+  );
+}
+
+function AdminInner() {
+  const q = useQuery<any>({ queryKey: keys.adminData, queryFn: () => apiFetch('/admin/data'), refetchInterval: 60000 });
+  const [tab, setTab] = useState('overview');
+  const [find, setFind] = useState('');
+  if (q.isLoading) return <Loading />;
+  if (q.isError || !q.data) return <ErrorBox message="Could not load the admin data." retry={() => q.refetch()} />;
+  const d = q.data; const o = d.overview;
+  const match = (name: string) => name.toLowerCase().includes(find.trim().toLowerCase());
+  const tabs = [['overview', 'Overview'], ['tutors', 'Tutors'], ['students', 'Students'], ['classes', 'Classes'], ['payments', 'Payments & bills'], ['issues', `Issues${o.openIssues ? ` (${o.openIssues})` : ''}`]];
+  const search = <div className="filter-row"><input className="input" placeholder="Search by name…" value={find} onChange={(e) => setFind(e.target.value)} /></div>;
+  return (
+    <>
+      <div className="tabs">{tabs.map(([k, l]) => <button key={k} className={`tab ${tab === k ? 'active' : ''}`} onClick={() => setTab(k)}>{l}</button>)}</div>
+
+      {tab === 'overview' && (
+        <>
+          <div className="stat-grid">
+            <Stat label="Tutors joined" value={o.tutors} tone="accent" /><Stat label="Students joined" value={o.students} tone="accent" /><Stat label="Parents joined" value={o.parents} tone="accent" />
+            <Stat label="Open requirements" value={o.openRequirements} /><Stat label="Tutors who got work" value={o.workGiven} /><Stat label="Currently teaching" value={o.currentlyTeaching} />
+            <Stat label="Classes confirmed" value={o.classesConfirmed} /><Stat label="Classes completed" value={o.classesCompleted} /><Stat label="Waiting for tutor reply" value={o.pendingClassRequests} />
+            <Stat label="Demo classes" value={o.demoClasses} /><Stat label="Open issues" value={o.openIssues} />
+            <Stat label="Total received" value={money(o.totalReceived)} tone="good" /><Stat label="Learnora 5% earned" value={money(o.platformFeeEarned)} tone="good" /><Stat label="Paid to tutors" value={money(o.tutorSharePaid)} tone="good" />
+          </div>
+          <h2 style={{ fontSize: 20, marginBottom: 12 }}>Who joined recently</h2>
+          <Table head={['Name', 'Type', 'Place', 'Joined']} empty={!d.joined.length}>
+            {d.joined.slice(0, 20).map((p: any) => <tr key={p.profileId}><td><strong>{p.name}</strong></td><td>{roleLabel(p.role)}</td><td>{[p.city, p.state].filter(Boolean).join(', ') || '—'}</td><td>{fmtDate(p.joinedAt)}</td></tr>)}
+          </Table>
+        </>
+      )}
+
+      {tab === 'tutors' && (
+        <>{search}
+          <Table head={['Tutor', 'Joined', 'Applied', 'Got work', 'Classes got', 'Teaching now', 'Classes taken', 'Demos', 'Hours', 'Got payment', 'Paid out', 'Waiting']} empty={!d.tutors.length}>
+            {d.tutors.filter((t: any) => match(t.name)).map((t: any) => (
+              <tr key={t.tutorId}><td><strong>{t.name}</strong><div className="muted small">{[t.city, t.state].filter(Boolean).join(', ')}</div></td><td>{fmtDate(t.joinedAt)}</td><td>{t.applications}</td><td>{t.gotWork}</td><td>{t.classesGot}</td><td>{yes(t.currentlyTeaching)}</td><td>{t.classesTaken}</td><td>{t.demosGiven}</td><td>{t.hoursTaught}</td><td>{yes(t.gotPayment)}</td><td>{money(t.paidOut)}</td><td>{money(t.pendingPayout)}</td></tr>
+            ))}
+          </Table></>
+      )}
+
+      {tab === 'students' && (
+        <>{search}
+          <Table head={['Name', 'Type', 'Joined', 'Requirements', 'Got classes', 'Demos taken', 'Classes taken', 'Attended', 'Missed', 'Total paid']} empty={!d.students.length}>
+            {d.students.filter((s: any) => match(s.name)).map((s: any) => (
+              <tr key={s.profileId}><td><strong>{s.name}</strong><div className="muted small">{[s.city, s.state].filter(Boolean).join(', ')}</div></td><td>{roleLabel(s.role)}</td><td>{fmtDate(s.joinedAt)}</td><td>{s.requirements}</td><td>{s.gotClasses}</td><td>{s.demosTaken}</td><td>{s.classesTaken}</td><td>{s.attended}</td><td>{s.missed}</td><td>{money(s.totalPaid)}</td></tr>
+            ))}
+          </Table></>
+      )}
+
+      {tab === 'classes' && <ClassesTab data={d} />}
+      {tab === 'payments' && <PaymentsTab data={d} />}
+      {tab === 'issues' && (d.issues.length ? <div className="stack">{d.issues.map((i: any) => <IssueCard key={i.id} i={i} />)}</div> : <Empty title="No problems reported" body="Reports from students and tutors appear here." />)}
+    </>
+  );
+}
+
+/** Only the app owner (ADMIN_EMAILS) can open this page. Everyone else sees "not found". */
+export default function AdminPage() {
+  const { isSignedIn, isLoaded } = useAuth();
+  const me = useQuery<{ isAdmin: boolean }>({ queryKey: keys.adminMe, queryFn: () => apiFetch('/admin/me'), enabled: Boolean(isSignedIn), retry: false });
+  if (!isLoaded || (isSignedIn && me.isLoading)) return <Shell><div className="page-wrap page"><Loading count={1} /></div></Shell>;
+  if (!isSignedIn || !me.data?.isAdmin) return <NotFound />;
+  return (
+    <Shell>
+      <div className="page-wrap page">
+        <PageHead title={<><ShieldCheck size={26} style={{ display: 'inline', verticalAlign: '-3px', color: 'var(--accent)' }} /> Owner dashboard</>} sub="Everything happening on Learnora: who joined, who got work and classes, payments and problems." />
+        <AdminInner />
+      </div>
+    </Shell>
+  );
+}

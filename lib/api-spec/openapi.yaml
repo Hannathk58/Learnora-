@@ -1,0 +1,596 @@
+openapi: 3.1.0
+info:
+  # Do not change the title, if the title changes, the import paths will be broken
+  title: Api
+  version: 0.1.0
+  description: Learnora tutoring marketplace API
+servers:
+  - url: /api
+    description: Base API path
+tags:
+  - name: health
+    description: Health operations
+  - name: marketplace
+    description: Public tutor and subject discovery
+  - name: requirements
+    description: Student learning requirements and tutor applications
+  - name: account
+    description: Authenticated Learnora profile and dashboard
+  - name: demos
+    description: Demo requests between students and tutors
+paths:
+  /healthz:
+    get:
+      operationId: healthCheck
+      tags: [health]
+      summary: Health check
+      description: Returns server health status
+      responses:
+        "200":
+          description: Healthy
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthStatus"
+  /marketplace/home:
+    get:
+      operationId: getMarketplaceHome
+      tags: [marketplace]
+      summary: Get featured marketplace content
+      responses:
+        "200":
+          description: Featured subjects, tutors, and marketplace summary
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MarketplaceHome"
+  /tutors:
+    get:
+      operationId: listTutors
+      tags: [marketplace]
+      summary: Search and filter tutor profiles
+      parameters:
+        - in: query
+          name: q
+          schema: { type: string }
+        - in: query
+          name: subject
+          schema: { type: string }
+        - in: query
+          name: level
+          schema: { type: string }
+        - in: query
+          name: qualification
+          schema: { type: string }
+        - in: query
+          name: state
+          schema: { type: string }
+        - in: query
+          name: city
+          schema: { type: string }
+        - in: query
+          name: gender
+          schema: { type: string, enum: [female, male, any] }
+        - in: query
+          name: language
+          schema: { type: string }
+        - in: query
+          name: minFee
+          schema: { type: number, minimum: 0 }
+        - in: query
+          name: maxFee
+          schema: { type: number, minimum: 0 }
+        - in: query
+          name: minExperience
+          schema: { type: number, minimum: 0 }
+        - in: query
+          name: minRating
+          schema: { type: number, minimum: 0, maximum: 5 }
+        - in: query
+          name: verified
+          schema: { type: boolean }
+        - in: query
+          name: available
+          schema: { type: boolean }
+        - in: query
+          name: mode
+          schema: { type: string, enum: [online, offline] }
+        - in: query
+          name: sort
+          schema: { type: string, enum: [recommended, rating, fee-low, fee-high, experience] }
+      responses:
+        "200":
+          description: Matching public tutor profiles
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/Tutor" }
+  /tutors/{id}:
+    get:
+      operationId: getTutor
+      tags: [marketplace]
+      summary: Get a tutor profile
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: Public tutor profile
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Tutor" }
+        "404": { description: Tutor not found }
+  /subjects:
+    get:
+      operationId: listSubjects
+      tags: [marketplace]
+      summary: Search supported subjects
+      parameters:
+        - in: query
+          name: q
+          schema: { type: string }
+        - in: query
+          name: category
+          schema: { type: string }
+      responses:
+        "200":
+          description: Matching subjects
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/Subject" }
+  /subjects/suggestions:
+    post:
+      operationId: suggestSubject
+      tags: [marketplace]
+      summary: Suggest a subject not yet listed
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SubjectSuggestionInput" }
+      responses:
+        "201":
+          description: Subject suggestion received
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SubjectSuggestion" }
+        "401": { description: Sign in required }
+  /requirements:
+    get:
+      operationId: listRequirements
+      tags: [requirements]
+      summary: Browse student requirements
+      parameters:
+        - in: query
+          name: subject
+          schema: { type: string }
+        - in: query
+          name: level
+          schema: { type: string }
+        - in: query
+          name: state
+          schema: { type: string }
+        - in: query
+          name: city
+          schema: { type: string }
+        - in: query
+          name: mode
+          schema: { type: string, enum: [online, offline, either] }
+      responses:
+        "200":
+          description: Open student requirements
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/Requirement" }
+    post:
+      operationId: createRequirement
+      tags: [requirements]
+      summary: Post a student tutoring requirement
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/RequirementInput" }
+      responses:
+        "201":
+          description: Requirement posted
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Requirement" }
+        "401": { description: Sign in required }
+        "403": { description: Student or parent account required }
+  /requirements/{id}:
+    get:
+      operationId: getRequirement
+      tags: [requirements]
+      summary: Get a requirement and its public application count
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: Requirement details
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Requirement" }
+        "404": { description: Requirement not found }
+  /requirements/{id}/applications:
+    get:
+      operationId: listRequirementApplications
+      tags: [requirements]
+      summary: View applications to a requirement
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: Applications visible to the requirement owner
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/Application" }
+        "401": { description: Sign in required }
+        "403": { description: Requirement owner access required }
+  /requirements/{id}/applications/apply:
+    post:
+      operationId: applyToRequirement
+      tags: [requirements]
+      summary: Apply to a student requirement for free
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ApplicationInput" }
+      responses:
+        "201":
+          description: Application submitted
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Application" }
+        "401": { description: Sign in required }
+        "403": { description: Tutor account required }
+        "409": { description: A tutor can only apply once per requirement }
+  /applications:
+    get:
+      operationId: listMyApplications
+      tags: [requirements]
+      summary: List applications for the signed-in account
+      responses:
+        "200":
+          description: Applications made or received by the account
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/Application" }
+        "401": { description: Sign in required }
+  /applications/{id}/status:
+    patch:
+      operationId: updateApplicationStatus
+      tags: [requirements]
+      summary: Shortlist, select, or decline an applicant
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ApplicationStatusInput" }
+      responses:
+        "200":
+          description: Application status updated
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Application" }
+        "401": { description: Sign in required }
+        "403": { description: Requirement owner access required }
+  /demo-requests:
+    get:
+      operationId: listMyDemos
+      tags: [demos]
+      summary: List demo requests for the signed-in account
+      responses:
+        "200":
+          description: Demo requests
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/DemoRequest" }
+        "401": { description: Sign in required }
+    post:
+      operationId: createDemoRequest
+      tags: [demos]
+      summary: Request a free tutor demo
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/DemoRequestInput" }
+      responses:
+        "201":
+          description: Demo request created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DemoRequest" }
+        "401": { description: Sign in required }
+  /account/profile:
+    get:
+      operationId: getAccountProfile
+      tags: [account]
+      summary: Get the signed-in Learnora profile
+      responses:
+        "200":
+          description: Account profile
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AccountProfile" }
+        "401": { description: Sign in required }
+        "404": { description: Profile setup required }
+    put:
+      operationId: saveAccountProfile
+      tags: [account]
+      summary: Create or update the signed-in Learnora profile
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AccountProfileInput" }
+      responses:
+        "200":
+          description: Profile saved
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AccountProfile" }
+        "401": { description: Sign in required }
+        "400": { description: Invalid profile or missing minor consent }
+  /account/dashboard:
+    get:
+      operationId: getAccountDashboard
+      tags: [account]
+      summary: Get account dashboard summary and recent activity
+      responses:
+        "200":
+          description: Role-aware dashboard summary
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AccountDashboard" }
+        "401": { description: Sign in required }
+components:
+  schemas:
+    HealthStatus:
+      type: object
+      properties:
+        status:
+          type: string
+      required:
+        - status
+    Subject:
+      type: object
+      properties:
+        id: { type: string }
+        name: { type: string }
+        category: { type: string }
+        tutorCount: { type: integer }
+      required: [id, name, category, tutorCount]
+    SubjectSuggestion:
+      type: object
+      properties:
+        id: { type: string }
+        name: { type: string }
+        status: { type: string, enum: [pending] }
+      required: [id, name, status]
+    SubjectSuggestionInput:
+      type: object
+      properties:
+        name: { type: string, minLength: 2, maxLength: 80 }
+        category: { type: string, minLength: 2, maxLength: 80 }
+      required: [name, category]
+    Tutor:
+      type: object
+      properties:
+        id: { type: string }
+        displayName: { type: string }
+        photoUrl: { type: ["string", "null"] }
+        education: { type: string }
+        qualifications: { type: array, items: { type: string } }
+        subjects: { type: array, items: { type: string } }
+        skills: { type: array, items: { type: string } }
+        experienceNotes: { type: array, items: { type: string } }
+        experienceYears: { type: number, minimum: 0 }
+        levels: { type: array, items: { type: string } }
+        languages: { type: array, items: { type: string } }
+        gender: { type: string, enum: [female, male, non-binary, prefer-not-to-say] }
+        state: { type: string }
+        city: { type: string }
+        teachingModes: { type: array, items: { type: string, enum: [online, offline] } }
+        availability: { type: array, items: { type: string } }
+        hourlyFee: { type: number, minimum: 0 }
+        demoAvailable: { type: boolean }
+        rating: { type: number, minimum: 0, maximum: 5 }
+        reviewCount: { type: integer, minimum: 0 }
+        verificationStatus: { type: string, enum: [unverified, pending, verified] }
+        teachingHours: { type: number, minimum: 0 }
+      required: [id, displayName, photoUrl, education, qualifications, subjects, skills, experienceYears, levels, languages, gender, state, city, teachingModes, availability, hourlyFee, demoAvailable, rating, reviewCount, verificationStatus, teachingHours]
+    MarketplaceHome:
+      type: object
+      properties:
+        subjects: { type: array, items: { $ref: "#/components/schemas/Subject" } }
+        tutors: { type: array, items: { $ref: "#/components/schemas/Tutor" } }
+        tutorCount: { type: integer, minimum: 0 }
+        requirementCount: { type: integer, minimum: 0 }
+      required: [subjects, tutors, tutorCount, requirementCount]
+    Requirement:
+      type: object
+      properties:
+        id: { type: string }
+        studentDisplayName: { type: string }
+        subjects: { type: array, items: { type: string } }
+        level: { type: string }
+        qualification: { type: ["string", "null"] }
+        budgetMin: { type: ["number", "null"], minimum: 0 }
+        budgetMax: { type: ["number", "null"], minimum: 0 }
+        preferredGender: { type: string, enum: [any, female, male] }
+        state: { type: ["string", "null"] }
+        city: { type: ["string", "null"] }
+        languages: { type: array, items: { type: string } }
+        schedule: { type: array, items: { type: string } }
+        durationMinutes: { type: integer, minimum: 1 }
+        teachingMode: { type: string, enum: [online, offline, either] }
+        details: { type: string }
+        applicantCount: { type: integer, minimum: 0 }
+        createdAt: { type: string, format: date-time }
+      required: [id, studentDisplayName, subjects, level, qualification, budgetMin, budgetMax, preferredGender, state, city, languages, schedule, durationMinutes, teachingMode, details, applicantCount, createdAt]
+    RequirementInput:
+      type: object
+      properties:
+        subjects: { type: array, minItems: 1, items: { type: string, minLength: 1 } }
+        level: { type: string, minLength: 1, maxLength: 100 }
+        qualification: { type: string, maxLength: 120 }
+        budgetMin: { type: number, minimum: 0 }
+        budgetMax: { type: number, minimum: 0 }
+        preferredGender: { type: string, enum: [any, female, male] }
+        state: { type: string }
+        city: { type: string }
+        languages: { type: array, items: { type: string } }
+        schedule: { type: array, minItems: 1, items: { type: string } }
+        durationMinutes: { type: integer, minimum: 1 }
+        teachingMode: { type: string, enum: [online, offline, either] }
+        details: { type: string, maxLength: 2000 }
+      required: [subjects, level, preferredGender, languages, schedule, durationMinutes, teachingMode]
+    Application:
+      type: object
+      properties:
+        id: { type: string }
+        requirementId: { type: string }
+        requirementTitle: { type: string }
+        tutorId: { type: string }
+        tutorName: { type: string }
+        tutorPhotoUrl: { type: ["string", "null"] }
+        tutorEducation: { type: string }
+        tutorExperienceYears: { type: number }
+        tutorRating: { type: number }
+        proposedHourlyFee: { type: number, minimum: 0 }
+        message: { type: string }
+        status: { type: string, enum: [applied, shortlisted, demo_requested, selected, declined] }
+        createdAt: { type: string, format: date-time }
+      required: [id, requirementId, requirementTitle, tutorId, tutorName, tutorPhotoUrl, tutorEducation, tutorExperienceYears, tutorRating, proposedHourlyFee, message, status, createdAt]
+    ApplicationInput:
+      type: object
+      properties:
+        proposedHourlyFee: { type: number, minimum: 0 }
+        message: { type: string, maxLength: 1500 }
+      required: [proposedHourlyFee, message]
+    ApplicationStatusInput:
+      type: object
+      properties:
+        status: { type: string, enum: [shortlisted, selected, declined] }
+      required: [status]
+    DemoRequest:
+      type: object
+      properties:
+        id: { type: string }
+        tutorId: { type: string }
+        tutorName: { type: string }
+        requirementId: { type: ["string", "null"] }
+        subject: { type: string }
+        preferredTimes: { type: array, items: { type: string } }
+        teachingMode: { type: string, enum: [online, offline] }
+        status: { type: string, enum: [requested, proposed, accepted, declined, completed] }
+        createdAt: { type: string, format: date-time }
+      required: [id, tutorId, tutorName, requirementId, subject, preferredTimes, teachingMode, status, createdAt]
+    DemoRequestInput:
+      type: object
+      properties:
+        tutorId: { type: string }
+        requirementId: { type: string }
+        subject: { type: string, minLength: 1, maxLength: 120 }
+        preferredTimes: { type: array, minItems: 1, items: { type: string } }
+        teachingMode: { type: string, enum: [online, offline] }
+      required: [tutorId, subject, preferredTimes, teachingMode]
+    AccountProfile:
+      type: object
+      properties:
+        displayName: { type: string }
+        role: { type: string, enum: [tutor, student, parent] }
+        gender: { type: string, enum: [female, male, non-binary, prefer-not-to-say] }
+        state: { type: string }
+        city: { type: string }
+        languages: { type: array, items: { type: string } }
+        isMinor: { type: boolean }
+        parentConsentGiven: { type: boolean }
+        tutorProfile: { $ref: "#/components/schemas/TutorProfileInput" }
+      required: [displayName, role, gender, state, city, languages, isMinor, parentConsentGiven]
+    AccountProfileInput:
+      type: object
+      properties:
+        displayName: { type: string, minLength: 1, maxLength: 100 }
+        role: { type: string, enum: [tutor, student, parent] }
+        gender: { type: string, enum: [female, male, non-binary, prefer-not-to-say] }
+        state: { type: string, maxLength: 100 }
+        city: { type: string, maxLength: 100 }
+        languages: { type: array, items: { type: string } }
+        isMinor: { type: boolean }
+        parentConsentGiven: { type: boolean }
+        tutorProfile: { $ref: "#/components/schemas/TutorProfileInput" }
+      required: [displayName, role, gender, state, city, languages, isMinor, parentConsentGiven]
+    TutorProfileInput:
+      type: object
+      properties:
+        photoUrl: { type: ["string", "null"] }
+        education: { type: string, maxLength: 200 }
+        qualifications: { type: array, items: { type: string } }
+        subjects: { type: array, items: { type: string } }
+        skills: { type: array, items: { type: string } }
+        experienceNotes: { type: array, items: { type: string } }
+        experienceYears: { type: number, minimum: 0 }
+        levels: { type: array, items: { type: string } }
+        teachingModes: { type: array, minItems: 1, items: { type: string, enum: [online, offline] } }
+        availability: { type: array, items: { type: string } }
+        hourlyFee: { type: number, minimum: 0 }
+        demoAvailable: { type: boolean }
+      required: [education, qualifications, subjects, skills, experienceYears, levels, teachingModes, availability, hourlyFee, demoAvailable]
+    DashboardActivity:
+      type: object
+      properties:
+        id: { type: string }
+        kind: { type: string, enum: [application, requirement, demo] }
+        title: { type: string }
+        status: { type: string }
+        createdAt: { type: string, format: date-time }
+      required: [id, kind, title, status, createdAt]
+    AccountDashboard:
+      type: object
+      properties:
+        role: { type: string, enum: [tutor, student, parent] }
+        activeRequirements: { type: integer, minimum: 0 }
+        applications: { type: integer, minimum: 0 }
+        shortlisted: { type: integer, minimum: 0 }
+        upcomingDemos: { type: integer, minimum: 0 }
+        teachingHours: { type: number, minimum: 0 }
+        certificateEligible: { type: boolean }
+        recentActivity:
+          type: array
+          items: { $ref: "#/components/schemas/DashboardActivity" }
+      required: [role, activeRequirements, applications, shortlisted, upcomingDemos, teachingHours, certificateEligible, recentActivity]
+

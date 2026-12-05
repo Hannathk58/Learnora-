@@ -1,0 +1,332 @@
+import { type FormEvent, useEffect, useMemo, useState } from 'react';
+import { Link, useLocation, useSearch } from 'wouter';
+import { useQueryClient } from '@tanstack/react-query';
+import { Bell, BriefcaseBusiness, Check, FilePlus2, GraduationCap, HeartHandshake, LifeBuoy, MessageCircle, Search, Send } from 'lucide-react';
+import {
+  getGetAccountDashboardQueryKey, getGetAccountProfileQueryKey, useGetAccountDashboard, useGetAccountProfile,
+  useListMyApplications, useSaveAccountProfile,
+} from '@workspace/api-client-react';
+import { Alert, AuthGate, Avatar, CertBanner, Empty, ErrorBox, ListEditor, Loading, PageHead, Pill, Shell } from '@/components/kit';
+import { ApplicationRow } from '@/pages/requirements';
+import {
+  apiFetch, keys, useAction, useClasses, useIssues, useMessages, useNotifications, useSummary, type ChatMessage,
+} from '@/lib/api';
+import { fmtDate, roleLabel } from '@/lib/site';
+
+const errStatus = (e: unknown) => (typeof e === 'object' && e !== null && 'status' in e ? (e as any).status : undefined);
+const clean = (a: string[]) => a.map((s) => s.trim()).filter(Boolean);
+const csv = (v: string) => v.split(',').map((s) => s.trim()).filter(Boolean);
+const when = (iso: string) => new Date(iso).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
+
+/* ================= My details (create / edit) ================= */
+function DetailsForm({ existing, onSaved }: { existing?: any; onSaved?: () => void }) {
+  const qc = useQueryClient();
+  const save = useSaveAccountProfile();
+  const queryRole = new URLSearchParams(window.location.search).get('role');
+  const startRole = existing?.role ?? (['student', 'tutor', 'parent'].includes(queryRole ?? '') ? queryRole : 'student');
+  const tp = existing?.tutorProfile;
+  const [f, setF] = useState({
+    displayName: existing?.displayName ?? '', role: startRole as string, gender: existing?.gender ?? 'prefer-not-to-say',
+    state: existing?.state ?? '', city: existing?.city ?? '', languages: (existing?.languages ?? []).join(', '),
+    isMinor: existing?.isMinor ?? false, parentConsentGiven: existing?.parentConsentGiven ?? false,
+    subjects: (tp?.subjects ?? []).join(', '), hourlyFee: tp?.hourlyFee ? String(tp.hourlyFee) : '',
+    online: tp ? tp.teachingModes.includes('online') : true, offline: tp ? tp.teachingModes.includes('offline') : false,
+  });
+  const [quals, setQuals] = useState<string[]>(tp?.qualifications?.length ? tp.qualifications : ['']);
+  const [exps, setExps] = useState<string[]>(tp?.experienceNotes?.length ? tp.experienceNotes : ['']);
+  const [others, setOthers] = useState<string[]>(tp?.skills?.length ? tp.skills : ['']);
+  const [error, setError] = useState('');
+  const [saved, setSaved] = useState(false);
+  const isTutor = f.role === 'tutor';
+
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    setError(''); setSaved(false);
+    const q = clean(quals);
+    const modes = [...(f.online ? ['online'] : []), ...(f.offline ? ['offline'] : [])] as ('online' | 'offline')[];
+    if (isTutor) {
+      if (!q.length) { setError('Please add at least one qualification.'); return; }
+      if (!csv(f.subjects).length) { setError('Please add the subjects you teach.'); return; }
+      if (!modes.length) { setError('Choose online, in person, or both.'); return; }
+      if (!(Number(f.hourlyFee) > 0)) { setError('Please enter your fee per hour.'); return; }
+    }
+    const tutorProfile = isTutor ? {
+      photoUrl: tp?.photoUrl ?? null, education: q.join(', ').slice(0, 200), qualifications: q, subjects: csv(f.subjects),
+      skills: clean(others), experienceNotes: clean(exps), experienceYears: tp?.experienceYears ?? 0, levels: tp?.levels ?? [],
+      teachingModes: modes, availability: tp?.availability ?? [], hourlyFee: Number(f.hourlyFee), demoAvailable: true,
+    } : undefined;
+    save.mutate({
+      data: {
+        displayName: f.displayName.trim(), role: f.role as 'student' | 'tutor' | 'parent', gender: f.gender as any, state: f.state, city: f.city,
+        languages: csv(f.languages), isMinor: !isTutor && f.isMinor, parentConsentGiven: !isTutor && f.isMinor ? f.parentConsentGiven : false, tutorProfile,
+      },
+    }, {
+      onSuccess: () => {
+        setSaved(true);
+        qc.invalidateQueries({ queryKey: getGetAccountProfileQueryKey() });
+        qc.invalidateQueries({ queryKey: getGetAccountDashboardQueryKey() });
+        qc.invalidateQueries({ queryKey: keys.summary });
+        onSaved?.();
+      },
+      onError: (err: any) => setError(err?.data?.error || err?.message || 'Could not save. Please check your details.'),
+    });
+  };
+
+  return (
+    <form className="card form-card" onSubmit={submit}>
+      {!existing && (
+        <div className="form-section">
+          <h2><span>1</span>I am joining as</h2>
+          <div className="grid-3">
+            {([['student', 'Student', GraduationCap], ['parent', 'Parent / Guardian', HeartHandshake], ['tutor', 'Tutor', BriefcaseBusiness]] as const).map(([val, label, Icon]) => (
+              <button type="button" key={val} className={`card card-link role-card ${f.role === val ? 'is-selected' : ''}`} style={f.role === val ? { borderColor: 'var(--primary)', background: 'var(--primary-soft)' } : undefined} onClick={() => setF({ ...f, role: val })}>
+                <span className="role-icon"><Icon size={22} /></span><strong>{label}</strong>
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
+      <div className="form-section">
+        <h2><span>{existing ? 1 : 2}</span>About you</h2>
+        <div className="field"><label>Your name</label><input required maxLength={100} value={f.displayName} onChange={(e) => setF({ ...f, displayName: e.target.value })} data-testid="input-profile-display-name" /></div>
+        <div className="field-row">
+          <div className="field"><label>City</label><input value={f.city} onChange={(e) => setF({ ...f, city: e.target.value })} /></div>
+          <div className="field"><label>State</label><input value={f.state} onChange={(e) => setF({ ...f, state: e.target.value })} /></div>
+        </div>
+        <div className="field-row">
+          <div className="field"><label>Languages you speak</label><input value={f.languages} onChange={(e) => setF({ ...f, languages: e.target.value })} placeholder="Hindi, English" /></div>
+          <div className="field"><label>Gender <span className="optional-tag">optional</span></label>
+            <select value={f.gender} onChange={(e) => setF({ ...f, gender: e.target.value })}>
+              <option value="prefer-not-to-say">Prefer not to say</option><option value="female">Female</option><option value="male">Male</option><option value="non-binary">Non-binary</option>
+            </select></div>
+        </div>
+        {!isTutor && (
+          <>
+            <label className="check"><input type="checkbox" checked={f.isMinor} onChange={(e) => setF({ ...f, isMinor: e.target.checked })} />The learner is under 18</label>
+            {f.isMinor && <label className="check"><input type="checkbox" checked={f.parentConsentGiven} onChange={(e) => setF({ ...f, parentConsentGiven: e.target.checked })} />A parent or guardian agrees to this account</label>}
+          </>
+        )}
+      </div>
+
+      {isTutor && (
+        <>
+          <div className="form-section">
+            <h2><span>{existing ? 2 : 3}</span>Your teaching details</h2>
+            <div className="field"><label>Qualifications</label><ListEditor values={quals} onChange={setQuals} placeholder="e.g. B.Sc. Mathematics, B.Ed." addLabel="Add qualification" /></div>
+            <div className="field"><label>Experience <span className="optional-tag">optional</span></label><ListEditor values={exps} onChange={setExps} placeholder="e.g. 3 years teaching Class 9–10 Maths" addLabel="Add experience" /></div>
+            <div className="field"><label>Others <span className="optional-tag">optional</span></label><ListEditor values={others} onChange={setOthers} placeholder="e.g. Awards, skills, anything else" addLabel="Add more" /></div>
+          </div>
+          <div className="form-section">
+            <h2><span>{existing ? 3 : 4}</span>What you teach</h2>
+            <div className="field"><label>Subjects</label><input value={f.subjects} onChange={(e) => setF({ ...f, subjects: e.target.value })} placeholder="Maths, Physics" /><small>Separate with commas.</small></div>
+            <div className="field-row">
+              <div className="field"><label>Your fee per hour (₹)</label><input type="number" min="0" value={f.hourlyFee} onChange={(e) => setF({ ...f, hourlyFee: e.target.value })} /></div>
+              <div className="field"><label>You teach</label>
+                <label className="check"><input type="checkbox" checked={f.online} onChange={(e) => setF({ ...f, online: e.target.checked })} />Online</label>
+                <label className="check"><input type="checkbox" checked={f.offline} onChange={(e) => setF({ ...f, offline: e.target.checked })} />In person</label></div>
+            </div>
+          </div>
+        </>
+      )}
+
+      {error && <Alert kind="error">{error}</Alert>}
+      {saved && <Alert kind="ok"><Check size={16} />Saved.</Alert>}
+      <button className="btn btn-primary" disabled={save.isPending} data-testid="button-save-profile">{save.isPending ? 'Saving…' : existing ? 'Save changes' : 'Create my profile'}</button>
+    </form>
+  );
+}
+
+/* ================= Class requests ================= */
+function ClassesTab({ role }: { role: string }) {
+  const q = useClasses();
+  const act = useAction(({ id, body }: any) => apiFetch(`/classes/${id}`, { method: 'PATCH', body: JSON.stringify(body) }), [keys.classes, keys.summary, keys.notifications]);
+  const isTutor = role === 'tutor';
+  if (q.isLoading) return <Loading />;
+  if (q.isError) return <ErrorBox retry={() => q.refetch()} />;
+  if (!q.data?.length) return <Empty title="No class requests yet" body={isTutor ? 'When a student requests a class, it will appear here and you will get a notification.' : 'Find a tutor and send a class request. It will show up here.'} cta={isTutor ? undefined : 'Find a tutor'} href={isTutor ? undefined : '/tutors'} />;
+  const go = (id: string, body: any) => act.mutate({ id, body });
+  return (
+    <div className="stack">
+      {act.isError && <Alert kind="error">{(act.error as Error).message}</Alert>}
+      {q.data.map((c) => (
+        <div className="card item" key={c.id}>
+          <Avatar name={isTutor ? c.studentName : c.tutorName} />
+          <div className="item-body">
+            <div className="row-between"><h3>{isTutor ? c.studentName : c.tutorName}</h3><div className="row" style={{ gap: 6 }}>{c.isDemo && <span className="pill pill-blue">Free demo</span>}<Pill status={c.status} /></div></div>
+            <p><strong>{c.subject}</strong>{c.preferredTime ? ` · ${c.preferredTime}` : ''} · {c.durationMinutes} min</p>
+            {c.note && <p className="muted">“{c.note}”</p>}
+            <span className="muted small">Requested {when(c.createdAt)}{c.status === 'completed' ? ` · ${c.attended === false ? 'Not attended' : 'Attended'}` : ''}</span>
+            <div className="item-actions">
+              {isTutor && c.status === 'requested' && <><button className="btn btn-green btn-sm" disabled={act.isPending} onClick={() => go(c.id, { action: 'confirm' })}>Accept</button><button className="btn btn-danger btn-sm" disabled={act.isPending} onClick={() => go(c.id, { action: 'decline' })}>Decline</button></>}
+              {isTutor && c.status === 'confirmed' && <><button className="btn btn-green btn-sm" disabled={act.isPending} onClick={() => go(c.id, { action: 'complete', attended: true })}>Class done · student attended</button><button className="btn btn-ghost btn-sm" disabled={act.isPending} onClick={() => go(c.id, { action: 'complete', attended: false })}>Student did not attend</button></>}
+              {!isTutor && ['requested', 'confirmed'].includes(c.status) && <button className="btn btn-danger btn-sm" disabled={act.isPending} onClick={() => go(c.id, { action: 'cancel' })}>Cancel request</button>}
+            </div>
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/* ================= Messages ================= */
+function MessagesTab() {
+  const q = useMessages();
+  const [sel, setSel] = useState('');
+  const [text, setText] = useState('');
+  const read = useAction((partnerProfileId: string) => apiFetch('/messages/read', { method: 'POST', body: JSON.stringify({ partnerProfileId }) }), [keys.messages, keys.summary]);
+  const send = useAction((v: any) => apiFetch('/messages', { method: 'POST', body: JSON.stringify(v) }), [keys.messages, keys.summary]);
+  const convos = useMemo(() => {
+    const map = new Map<string, { id: string; name: string; items: ChatMessage[]; unread: number }>();
+    [...(q.data ?? [])].reverse().forEach((m) => {
+      const c = map.get(m.partnerProfileId) ?? { id: m.partnerProfileId, name: m.partnerName, items: [], unread: 0 };
+      c.items.push(m); if (!m.read) c.unread += 1; map.set(m.partnerProfileId, c);
+    });
+    return [...map.values()].sort((a, b) => b.items[b.items.length - 1].createdAt.localeCompare(a.items[a.items.length - 1].createdAt));
+  }, [q.data]);
+  const current = convos.find((c) => c.id === sel) ?? convos[0];
+  useEffect(() => { if (current && current.unread > 0 && !read.isPending) read.mutate(current.id); /* eslint-disable-next-line */ }, [current?.id, current?.unread]);
+  if (q.isLoading) return <Loading />;
+  if (q.isError) return <ErrorBox retry={() => q.refetch()} />;
+  if (!convos.length) return <Empty title="No messages yet" body="Open a tutor's profile and tap “Send a message”. Replies will appear here and you will get a notification." cta="Find a tutor" href="/tutors" />;
+  return (
+    <div className="chat-layout">
+      <div className="card convo-list">
+        {convos.map((c) => (
+          <button key={c.id} className={`convo ${current?.id === c.id ? 'active' : ''}`} onClick={() => setSel(c.id)}>
+            <Avatar name={c.name} /><span className="grow"><strong>{c.name}</strong><small>{c.items[c.items.length - 1].body}</small></span>{c.unread > 0 && <span className="badge-dot">{c.unread}</span>}
+          </button>
+        ))}
+      </div>
+      {current && (
+        <div className="card chat-pane">
+          <strong>{current.name}</strong>
+          <div className="bubbles">{current.items.map((m) => <div key={m.id} className={`bubble ${m.fromMe ? 'me' : ''}`}>{m.body}<small>{when(m.createdAt)}</small></div>)}</div>
+          <form className="row" style={{ flexWrap: 'nowrap' }} onSubmit={(e) => { e.preventDefault(); if (!text.trim()) return; send.mutate({ toProfileId: current.id, body: text }, { onSuccess: () => setText('') }); }}>
+            <input className="input grow" value={text} onChange={(e) => setText(e.target.value)} placeholder="Write a reply…" maxLength={2000} />
+            <button className="btn btn-primary" disabled={send.isPending || !text.trim()}><Send size={16} />Send</button>
+          </form>
+          {send.isError && <Alert kind="error">{(send.error as Error).message}</Alert>}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/* ================= Notifications ================= */
+function NoticesTab() {
+  const q = useNotifications();
+  const mark = useAction(() => apiFetch('/notifications/read', { method: 'POST' }), [keys.notifications, keys.summary]);
+  if (q.isLoading) return <Loading />;
+  if (q.isError) return <ErrorBox retry={() => q.refetch()} />;
+  const unread = q.data?.filter((n) => !n.read).length ?? 0;
+  return (
+    <div className="stack">
+      <div className="row-between">
+        <p className="muted">You are notified here whenever you get a new message or class request.</p>
+        {unread > 0 && <button className="btn btn-soft btn-sm" onClick={() => mark.mutate(undefined)}>Mark all as read</button>}
+      </div>
+      {q.data?.length ? q.data.map((n) => (
+        <div key={n.id} className={`card item ${n.read ? '' : 'unread'}`}>
+          <span className="notice-icon"><Bell size={18} /></span>
+          <div className="item-body"><strong>{n.title}</strong>{n.body && <span className="muted">{n.body}</span>}<span className="muted small">{when(n.createdAt)}</span></div>
+        </div>
+      )) : <Empty title="Nothing new" body="Your notifications will show up here." />}
+    </div>
+  );
+}
+
+/* ================= Applications ================= */
+function ApplicationsTab({ role }: { role: string }) {
+  const q = useListMyApplications();
+  if (q.isLoading) return <Loading />;
+  if (q.isError) return <ErrorBox retry={() => q.refetch()} />;
+  return q.data?.length
+    ? <div className="stack">{q.data.map((a) => <ApplicationRow key={a.id} app={a} ownerView={role !== 'tutor'} />)}</div>
+    : role === 'tutor'
+      ? <Empty title="No applications yet" body="Find students who need a tutor and apply for free." cta="Find students" href="/requirements" />
+      : <Empty title="No applications yet" body="Post what you need and tutors will apply." cta="Post a requirement" href="/requirements/new" />;
+}
+
+/* ================= Help (report a problem) ================= */
+function HelpTab() {
+  const issues = useIssues();
+  const [subject, setSubject] = useState('');
+  const [details, setDetails] = useState('');
+  const send = useAction((v: any) => apiFetch('/issues', { method: 'POST', body: JSON.stringify(v) }), [keys.issues]);
+  return (
+    <div className="stack">
+      <form className="card form-card" onSubmit={(e) => { e.preventDefault(); send.mutate({ subject, details }, { onSuccess: () => { setSubject(''); setDetails(''); } }); }}>
+        <h2 style={{ fontSize: 20 }}>Report a problem</h2>
+        <p className="muted">Tell us what went wrong. The Learnora team will look into it and reply here.</p>
+        <div className="field"><label>What is the problem?</label><input required value={subject} onChange={(e) => setSubject(e.target.value)} maxLength={150} /></div>
+        <div className="field"><label>More details <span className="optional-tag">optional</span></label><textarea value={details} onChange={(e) => setDetails(e.target.value)} maxLength={2000} /></div>
+        {send.isSuccess && <Alert kind="ok"><Check size={16} />Thank you. We received your report.</Alert>}
+        {send.isError && <Alert kind="error">{(send.error as Error).message}</Alert>}
+        <button className="btn btn-primary" disabled={send.isPending || !subject.trim()}>Send report</button>
+        <p className="muted small">In a hurry? <Link href="/contact" className="chip">Contact us</Link></p>
+      </form>
+      {issues.data?.map((i) => (
+        <div className="card item" key={i.id}><div className="item-body">
+          <div className="row-between"><h3>{i.subject}</h3><Pill status={i.status} /></div>
+          {i.details && <p className="muted">{i.details}</p>}
+          {i.adminNote && <Alert kind="info">Learnora team: {i.adminNote}</Alert>}
+          <span className="muted small">{fmtDate(i.createdAt)}</span>
+        </div></div>
+      ))}
+    </div>
+  );
+}
+
+/* ================= The page ================= */
+function Hub({ profile }: { profile: any }) {
+  const search = useSearch();
+  const [, go] = useLocation();
+  const summary = useSummary(true);
+  const dash = useGetAccountDashboard();
+  const role = profile.role as string;
+  const tab = new URLSearchParams(search).get('tab') ?? 'classes';
+  const badges: Record<string, number> = { classes: summary.data?.pendingClassRequests ?? 0, messages: summary.data?.unreadMessages ?? 0, notices: summary.data?.unreadNotifications ?? 0 };
+  const tabs = [['classes', 'Class requests'], ['messages', 'Messages'], ['notices', 'Notifications'], ['applications', 'Applications'], ['details', 'My details'], ['help', 'Help']] as const;
+  return (
+    <div className="page-wrap page">
+      <div className="card card-pad row" style={{ marginBottom: 20, flexWrap: 'nowrap' }}>
+        <Avatar name={profile.displayName} photo={profile.tutorProfile?.photoUrl} large />
+        <div className="grow"><h1 className="page-title" style={{ fontSize: 26 }}>Hi, {profile.displayName.split(' ')[0]}</h1>
+          <div className="row" style={{ gap: 8, marginTop: 6 }}><span className="pill pill-blue">{roleLabel(role)}</span><span className="muted small">{[profile.city, profile.state].filter(Boolean).join(', ')}</span></div></div>
+        {role === 'tutor' ? <Link href="/requirements" className="btn btn-primary hide-mobile"><Search size={16} />Find students</Link>
+          : <Link href="/tutors" className="btn btn-primary hide-mobile"><Search size={16} />Find a tutor</Link>}
+        {role !== 'tutor' && <Link href="/requirements/new" className="btn btn-ghost hide-mobile"><FilePlus2 size={16} />Post requirement</Link>}
+      </div>
+      {role === 'tutor' && <div style={{ marginBottom: 20 }}><CertBanner signedIn hours={dash.data?.teachingHours ?? 0} /></div>}
+      <div style={{ marginBottom: 16 }}><Alert kind="info"><MessageCircle size={16} />Messages and class requests appear below, and we also send you a notification when you get a new one.</Alert></div>
+      <div className="tabs" role="tablist">
+        {tabs.map(([key, label]) => (
+          <button key={key} role="tab" aria-selected={tab === key} className={`tab ${tab === key ? 'active' : ''}`} onClick={() => go(`/profile?tab=${key}`, { replace: true })}>
+            {key === 'help' && <LifeBuoy size={15} />}{label}{badges[key] > 0 && <span className="badge-dot">{badges[key]}</span>}
+          </button>
+        ))}
+      </div>
+      {tab === 'classes' && <ClassesTab role={role} />}
+      {tab === 'messages' && <MessagesTab />}
+      {tab === 'notices' && <NoticesTab />}
+      {tab === 'applications' && <ApplicationsTab role={role} />}
+      {tab === 'details' && <div className="page-narrow"><DetailsForm existing={profile} /></div>}
+      {tab === 'help' && <div className="page-narrow"><HelpTab /></div>}
+    </div>
+  );
+}
+
+function ProfileInner() {
+  const q = useGetAccountProfile({ query: { queryKey: getGetAccountProfileQueryKey(), retry: false } });
+  if (q.isLoading) return <div className="page-wrap page"><Loading /></div>;
+  if (errStatus(q.error) === 404 || (!q.data && !q.isError)) {
+    return <div className="page-wrap page page-narrow"><PageHead title="Welcome to Learnora" sub="Tell us a little about yourself to get started." /><DetailsForm /></div>;
+  }
+  if (q.isError || !q.data) return <div className="page-wrap page"><ErrorBox message="We could not load your profile." retry={() => q.refetch()} /></div>;
+  return <Hub profile={q.data} />;
+}
+
+export default function ProfilePage() {
+  return <Shell><AuthGate><ProfileInner /></AuthGate></Shell>;
+}

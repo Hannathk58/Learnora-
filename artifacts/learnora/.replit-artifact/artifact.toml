@@ -1,0 +1,28 @@
+kind = "web"
+previewPath = "/"
+title = "Learnora — Learn. Teach. Grow."
+description = "A responsive India-focused tutoring marketplace where students and parents find tutors, tutors apply to learning requests, and both sides manage demos, agreements, and classes."
+version = "1.0.0"
+id = "artifacts/learnora"
+router = "path"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 21534
+
+[services.development]
+run = "pnpm --filter @workspace/learnora run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/learnora", "run", "build" ]
+serve = "static"
+publicDir = "artifacts/learnora/dist/public"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "21534"
+BASE_PATH = "/"

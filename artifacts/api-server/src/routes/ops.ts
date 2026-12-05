@@ -1,0 +1,399 @@
+import { and, desc, eq, inArray, isNull, or, sql, type SQL } from "drizzle-orm";
+import { Router, type IRouter, type Response } from "express";
+import {
+  accountProfilesTable,
+  classSessionsTable,
+  db,
+  issuesTable,
+  messagesTable,
+  notificationsTable,
+  tutorsTable,
+} from "@workspace/db";
+import { getCurrentProfile, requireAuth } from "../lib/auth";
+import { notify } from "../lib/notify";
+
+const router: IRouter = Router();
+
+function text(value: unknown, max: number): string {
+  return typeof value === "string" ? value.trim().slice(0, max) : "";
+}
+
+async function needProfile(res: Response) {
+  const profile = await getCurrentProfile(res);
+  if (!profile) {
+    res.status(404).json({ error: "Complete your Learnora profile first." });
+    return undefined;
+  }
+  return profile;
+}
+
+async function myTutorRow(profileId: string) {
+  const [tutor] = await db
+    .select()
+    .from(tutorsTable)
+    .where(eq(tutorsTable.profileId, profileId))
+    .limit(1);
+  return tutor;
+}
+
+/* ------------------------------------------------------------------ */
+/* Summary (numbers for the little red badges)                         */
+/* ------------------------------------------------------------------ */
+router.get("/me/summary", requireAuth, async (_req, res): Promise<void> => {
+  const profile = await getCurrentProfile(res);
+  if (!profile) {
+    res.json({ hasProfile: false, unreadMessages: 0, unreadNotifications: 0, pendingClassRequests: 0 });
+    return;
+  }
+  const [messages] = await db
+    .select({ n: sql<number>`count(*)::int` })
+    .from(messagesTable)
+    .where(and(eq(messagesTable.toProfileId, profile.id), isNull(messagesTable.readAt)));
+  const [notes] = await db
+    .select({ n: sql<number>`count(*)::int` })
+    .from(notificationsTable)
+    .where(and(eq(notificationsTable.profileId, profile.id), isNull(notificationsTable.readAt)));
+  let pending = 0;
+  if (profile.role === "tutor") {
+    const tutor = await myTutorRow(profile.id);
+    if (tutor) {
+      const [row] = await db
+        .select({ n: sql<number>`count(*)::int` })
+        .from(classSessionsTable)
+        .where(and(eq(classSessionsTable.tutorId, tutor.id), eq(classSessionsTable.status, "requested")));
+      pending = row?.n ?? 0;
+    }
+  }
+  res.json({
+    hasProfile: true,
+    unreadMessages: messages?.n ?? 0,
+    unreadNotifications: notes?.n ?? 0,
+    pendingClassRequests: pending,
+  });
+});
+
+/* ------------------------------------------------------------------ */
+/* Messages                                                            */
+/* ------------------------------------------------------------------ */
+router.get("/messages", requireAuth, async (_req, res): Promise<void> => {
+  const profile = await needProfile(res);
+  if (!profile) return;
+  const rows = await db
+    .select()
+    .from(messagesTable)
+    .where(or(eq(messagesTable.fromProfileId, profile.id), eq(messagesTable.toProfileId, profile.id)))
+    .orderBy(desc(messagesTable.createdAt))
+    .limit(400);
+  const partnerIds = [
+    ...new Set(rows.map((m) => (m.fromProfileId === profile.id ? m.toProfileId : m.fromProfileId))),
+  ];
+  const partners = partnerIds.length
+    ? await db
+        .select({ id: accountProfilesTable.id, name: accountProfilesTable.displayName, role: accountProfilesTable.role })
+        .from(accountProfilesTable)
+        .where(inArray(accountProfilesTable.id, partnerIds))
+    : [];
+  const byId = new Map(partners.map((p) => [p.id, p]));
+  res.json(
+    rows.map((m) => {
+      const fromMe = m.fromProfileId === profile.id;
+      const partnerId = fromMe ? m.toProfileId : m.fromProfileId;
+      return {
+        id: m.id,
+        fromMe,
+        partnerProfileId: partnerId,
+        partnerName: byId.get(partnerId)?.name ?? "Learnora user",
+        partnerRole: byId.get(partnerId)?.role ?? "",
+        body: m.body,
+        read: fromMe || Boolean(m.readAt),
+        createdAt: m.createdAt.toISOString(),
+      };
+    }),
+  );
+});
+
+router.post("/messages", requireAuth, async (req, res): Promise<void> => {
+  const profile = await needProfile(res);
+  if (!profile) return;
+  const body = text(req.body?.body, 2000);
+  if (!body) {
+    res.status(400).json({ error: "Write a message first." });
+    return;
+  }
+  let toProfileId = text(req.body?.toProfileId, 60);
+  const tutorId = text(req.body?.tutorId, 60);
+  if (!toProfileId && tutorId) {
+    const [tutor] = await db
+      .select({ profileId: tutorsTable.profileId })
+      .from(tutorsTable)
+      .where(eq(tutorsTable.id, tutorId))
+      .limit(1);
+    toProfileId = tutor?.profileId ?? "";
+  }
+  if (!toProfileId || toProfileId === profile.id) {
+    res.status(400).json({ error: "Choose who to message." });
+    return;
+  }
+  const [target] = await db
+    .select({ id: accountProfilesTable.id })
+    .from(accountProfilesTable)
+    .where(eq(accountProfilesTable.id, toProfileId))
+    .limit(1);
+  if (!target) {
+    res.status(404).json({ error: "That person was not found." });
+    return;
+  }
+  const [created] = await db
+    .insert(messagesTable)
+    .values({ fromProfileId: profile.id, toProfileId, body })
+    .returning();
+  await notify(toProfileId, `New message from ${profile.displayName}`, body.slice(0, 120), "message");
+  res.status(201).json({ id: created.id });
+});
+
+router.post("/messages/read", requireAuth, async (req, res): Promise<void> => {
+  const profile = await needProfile(res);
+  if (!profile) return;
+  const partner = text(req.body?.partnerProfileId, 60);
+  if (!partner) {
+    res.status(400).json({ error: "Missing conversation." });
+    return;
+  }
+  await db
+    .update(messagesTable)
+    .set({ readAt: new Date() })
+    .where(
+      and(
+        eq(messagesTable.toProfileId, profile.id),
+        eq(messagesTable.fromProfileId, partner),
+        isNull(messagesTable.readAt),
+      ),
+    );
+  res.json({ ok: true });
+});
+
+/* ------------------------------------------------------------------ */
+/* Notifications                                                       */
+/* ------------------------------------------------------------------ */
+router.get("/notifications", requireAuth, async (_req, res): Promise<void> => {
+  const profile = await needProfile(res);
+  if (!profile) return;
+  const rows = await db
+    .select()
+    .from(notificationsTable)
+    .where(eq(notificationsTable.profileId, profile.id))
+    .orderBy(desc(notificationsTable.createdAt))
+    .limit(60);
+  res.json(
+    rows.map((n) => ({
+      id: n.id,
+      title: n.title,
+      body: n.body,
+      kind: n.kind,
+      read: Boolean(n.readAt),
+      createdAt: n.createdAt.toISOString(),
+    })),
+  );
+});
+
+router.post("/notifications/read", requireAuth, async (_req, res): Promise<void> => {
+  const profile = await needProfile(res);
+  if (!profile) return;
+  await db
+    .update(notificationsTable)
+    .set({ readAt: new Date() })
+    .where(and(eq(notificationsTable.profileId, profile.id), isNull(notificationsTable.readAt)));
+  res.json({ ok: true });
+});
+
+/* ------------------------------------------------------------------ */
+/* Class requests and classes                                          */
+/* ------------------------------------------------------------------ */
+async function loadClasses(where: SQL) {
+  const rows = await db
+    .select()
+    .from(classSessionsTable)
+    .where(where)
+    .orderBy(desc(classSessionsTable.createdAt))
+    .limit(200);
+  if (!rows.length) return [];
+  const tutorIds = [...new Set(rows.map((r) => r.tutorId))];
+  const studentIds = [...new Set(rows.map((r) => r.studentProfileId))];
+  const tutors = await db
+    .select({ id: tutorsTable.id, profileId: tutorsTable.profileId, name: accountProfilesTable.displayName })
+    .from(tutorsTable)
+    .innerJoin(accountProfilesTable, eq(tutorsTable.profileId, accountProfilesTable.id))
+    .where(inArray(tutorsTable.id, tutorIds));
+  const students = await db
+    .select({ id: accountProfilesTable.id, name: accountProfilesTable.displayName })
+    .from(accountProfilesTable)
+    .where(inArray(accountProfilesTable.id, studentIds));
+  const tutorById = new Map(tutors.map((t) => [t.id, t]));
+  const studentById = new Map(students.map((s) => [s.id, s]));
+  return rows.map((r) => ({
+    id: r.id,
+    tutorId: r.tutorId,
+    tutorProfileId: tutorById.get(r.tutorId)?.profileId ?? "",
+    tutorName: tutorById.get(r.tutorId)?.name ?? "Tutor",
+    studentProfileId: r.studentProfileId,
+    studentName: studentById.get(r.studentProfileId)?.name ?? "Student",
+    subject: r.subject,
+    preferredTime: r.preferredTime,
+    note: r.note,
+    durationMinutes: r.durationMinutes,
+    isDemo: r.isDemo,
+    status: r.status,
+    attended: r.attended,
+    createdAt: r.createdAt.toISOString(),
+  }));
+}
+
+router.get("/classes", requireAuth, async (_req, res): Promise<void> => {
+  const profile = await needProfile(res);
+  if (!profile) return;
+  if (profile.role === "tutor") {
+    const tutor = await myTutorRow(profile.id);
+    res.json(tutor ? await loadClasses(eq(classSessionsTable.tutorId, tutor.id)) : []);
+    return;
+  }
+  res.json(await loadClasses(eq(classSessionsTable.studentProfileId, profile.id)));
+});
+
+router.post("/classes", requireAuth, async (req, res): Promise<void> => {
+  const profile = await needProfile(res);
+  if (!profile) return;
+  if (!["student", "parent"].includes(profile.role)) {
+    res.status(403).json({ error: "Only students and parents can request a class." });
+    return;
+  }
+  if (profile.isMinor && !profile.parentConsentGiven) {
+    res.status(400).json({ error: "A parent or guardian must confirm consent first." });
+    return;
+  }
+  const tutorId = text(req.body?.tutorId, 60);
+  const subject = text(req.body?.subject, 120);
+  if (!tutorId || !subject) {
+    res.status(400).json({ error: "Tell the tutor which subject you need." });
+    return;
+  }
+  const [tutor] = await db.select().from(tutorsTable).where(eq(tutorsTable.id, tutorId)).limit(1);
+  if (!tutor) {
+    res.status(404).json({ error: "Tutor not found." });
+    return;
+  }
+  const duration = Math.min(240, Math.max(15, Number(req.body?.durationMinutes) || 60));
+  const [created] = await db
+    .insert(classSessionsTable)
+    .values({
+      tutorId: tutor.id,
+      studentProfileId: profile.id,
+      subject,
+      preferredTime: text(req.body?.preferredTime, 200),
+      note: text(req.body?.note, 1000),
+      durationMinutes: duration,
+      isDemo: Boolean(req.body?.isDemo),
+    })
+    .returning();
+  await notify(
+    tutor.profileId,
+    `New ${created.isDemo ? "demo " : ""}class request from ${profile.displayName}`,
+    `${subject}${created.preferredTime ? ` · ${created.preferredTime}` : ""}`,
+    "class_request",
+  );
+  res.status(201).json({ id: created.id });
+});
+
+router.patch("/classes/:id", requireAuth, async (req, res): Promise<void> => {
+  const profile = await needProfile(res);
+  if (!profile) return;
+  const [session] = await db
+    .select()
+    .from(classSessionsTable)
+    .where(eq(classSessionsTable.id, String(req.params.id)))
+    .limit(1);
+  if (!session) {
+    res.status(404).json({ error: "Class not found." });
+    return;
+  }
+  const action = text(req.body?.action, 20);
+  const [tutor] = await db.select().from(tutorsTable).where(eq(tutorsTable.id, session.tutorId)).limit(1);
+  const isTutor = Boolean(tutor && tutor.profileId === profile.id);
+  const isStudent = session.studentProfileId === profile.id;
+  if (!isTutor && !isStudent) {
+    res.status(403).json({ error: "This class is not yours." });
+    return;
+  }
+  const other = isTutor ? session.studentProfileId : tutor?.profileId;
+  let status = session.status;
+  let attended = session.attended;
+
+  if (isTutor && action === "confirm" && session.status === "requested") status = "confirmed";
+  else if (isTutor && action === "decline" && session.status === "requested") status = "declined";
+  else if (isTutor && action === "complete" && session.status === "confirmed") {
+    status = "completed";
+    attended = req.body?.attended === false ? false : true;
+  } else if (isStudent && action === "cancel" && ["requested", "confirmed"].includes(session.status)) status = "cancelled";
+  else {
+    res.status(400).json({ error: "That action is not available for this class." });
+    return;
+  }
+
+  await db.update(classSessionsTable).set({ status, attended }).where(eq(classSessionsTable.id, session.id));
+  if (status === "completed" && attended && tutor) {
+    await db
+      .update(tutorsTable)
+      .set({ teachingHours: tutor.teachingHours + session.durationMinutes / 60 })
+      .where(eq(tutorsTable.id, tutor.id));
+  }
+  if (other) {
+    const labels: Record<string, string> = {
+      confirmed: "confirmed",
+      declined: "declined",
+      completed: "marked as completed",
+      cancelled: "cancelled",
+    };
+    await notify(other, `Class ${labels[status] ?? status}`, `${session.subject} · by ${profile.displayName}`, "class_update");
+  }
+  res.json({ ok: true, status });
+});
+
+/* ------------------------------------------------------------------ */
+/* Issues ("report a problem")                                         */
+/* ------------------------------------------------------------------ */
+router.get("/issues", requireAuth, async (_req, res): Promise<void> => {
+  const profile = await needProfile(res);
+  if (!profile) return;
+  const rows = await db
+    .select()
+    .from(issuesTable)
+    .where(eq(issuesTable.reportedByProfileId, profile.id))
+    .orderBy(desc(issuesTable.createdAt))
+    .limit(50);
+  res.json(
+    rows.map((i) => ({
+      id: i.id,
+      subject: i.subject,
+      details: i.details,
+      status: i.status,
+      adminNote: i.adminNote,
+      createdAt: i.createdAt.toISOString(),
+    })),
+  );
+});
+
+router.post("/issues", requireAuth, async (req, res): Promise<void> => {
+  const profile = await needProfile(res);
+  if (!profile) return;
+  const subject = text(req.body?.subject, 150);
+  if (!subject) {
+    res.status(400).json({ error: "Tell us briefly what the problem is." });
+    return;
+  }
+  const [created] = await db
+    .insert(issuesTable)
+    .values({ reportedByProfileId: profile.id, subject, details: text(req.body?.details, 2000) })
+    .returning();
+  res.status(201).json({ id: created.id });
+});
+
+export default router;

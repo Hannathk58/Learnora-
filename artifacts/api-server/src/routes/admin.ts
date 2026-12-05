@@ -1,0 +1,297 @@
+import { desc, eq } from "drizzle-orm";
+import { Router, type IRouter } from "express";
+import {
+  accountProfilesTable,
+  applicationsTable,
+  classSessionsTable,
+  db,
+  demoRequestsTable,
+  issuesTable,
+  paymentsTable,
+  requirementsTable,
+  tutorsTable,
+} from "@workspace/db";
+import { getAuth } from "@clerk/express";
+import { isAdminUser, requireAdmin } from "../lib/admin";
+import { notify } from "../lib/notify";
+
+const router: IRouter = Router();
+
+/** Anyone signed in may ask "am I the owner?". Only the owner ever gets `true`. */
+router.get("/admin/me", async (req, res): Promise<void> => {
+  const userId = getAuth(req).userId;
+  res.json({ isAdmin: userId ? await isAdminUser(userId) : false });
+});
+
+const PLATFORM_FEE = 0.05; // 5% to Learnora, 95% to the tutor
+
+function text(value: unknown, max: number): string {
+  return typeof value === "string" ? value.trim().slice(0, max) : "";
+}
+const round2 = (n: number) => Math.round(n * 100) / 100;
+
+router.get("/admin/data", requireAdmin, async (_req, res): Promise<void> => {
+  const [profiles, tutors, requirements, applications, demos, classes, payments, issues] =
+    await Promise.all([
+      db.select().from(accountProfilesTable).orderBy(desc(accountProfilesTable.createdAt)).limit(5000),
+      db.select().from(tutorsTable).limit(5000),
+      db.select().from(requirementsTable).limit(5000),
+      db.select().from(applicationsTable).limit(10000),
+      db.select().from(demoRequestsTable).limit(10000),
+      db.select().from(classSessionsTable).orderBy(desc(classSessionsTable.createdAt)).limit(10000),
+      db.select().from(paymentsTable).orderBy(desc(paymentsTable.createdAt)).limit(10000),
+      db.select().from(issuesTable).orderBy(desc(issuesTable.createdAt)).limit(2000),
+    ]);
+
+  const profileById = new Map(profiles.map((p) => [p.id, p]));
+  const tutorById = new Map(tutors.map((t) => [t.id, t]));
+  const nameOfProfile = (id: string) => profileById.get(id)?.displayName ?? "Unknown";
+  const nameOfTutor = (id: string) => {
+    const t = tutorById.get(id);
+    return t ? nameOfProfile(t.profileId) : "Unknown";
+  };
+
+  /* ---- Tutors ---- */
+  const tutorRows = tutors.map((t) => {
+    const profile = profileById.get(t.profileId);
+    const myClasses = classes.filter((c) => c.tutorId === t.id);
+    const myApps = applications.filter((a) => a.tutorId === t.id);
+    const myPayments = payments.filter((p) => p.tutorId === t.id);
+    return {
+      tutorId: t.id,
+      profileId: t.profileId,
+      name: profile?.displayName ?? "Unknown",
+      city: profile?.city ?? "",
+      state: profile?.state ?? "",
+      joinedAt: (profile?.createdAt ?? t.createdAt).toISOString(),
+      applications: myApps.length,
+      gotWork: myApps.filter((a) => a.status === "selected").length,
+      classesGot: myClasses.filter((c) => ["confirmed", "completed"].includes(c.status)).length,
+      currentlyTeaching: myClasses.some((c) => c.status === "confirmed"),
+      classesTaken: myClasses.filter((c) => c.status === "completed" && c.attended !== false).length,
+      demosGiven:
+        myClasses.filter((c) => c.isDemo && ["confirmed", "completed"].includes(c.status)).length +
+        demos.filter((d) => d.tutorId === t.id).length,
+      hoursTaught: round2(t.teachingHours),
+      gotPayment: myPayments.some((p) => p.status === "paid_out"),
+      paidOut: round2(myPayments.filter((p) => p.status === "paid_out").reduce((s, p) => s + p.tutorShare, 0)),
+      pendingPayout: round2(
+        myPayments.filter((p) => p.status === "received").reduce((s, p) => s + p.tutorShare, 0),
+      ),
+    };
+  });
+
+  /* ---- Students / parents ---- */
+  const studentRows = profiles
+    .filter((p) => p.role !== "tutor")
+    .map((p) => {
+      const myClasses = classes.filter((c) => c.studentProfileId === p.id);
+      const myPayments = payments.filter((x) => x.studentProfileId === p.id);
+      return {
+        profileId: p.id,
+        name: p.displayName,
+        role: p.role,
+        city: p.city,
+        state: p.state,
+        joinedAt: p.createdAt.toISOString(),
+        requirements: requirements.filter((r) => r.ownerProfileId === p.id).length,
+        gotClasses: myClasses.filter((c) => ["confirmed", "completed"].includes(c.status)).length,
+        classesTaken: myClasses.filter((c) => c.status === "completed").length,
+        attended: myClasses.filter((c) => c.attended === true).length,
+        missed: myClasses.filter((c) => c.attended === false).length,
+        demosTaken:
+          myClasses.filter((c) => c.isDemo && c.status !== "declined").length +
+          demos.filter((d) => d.requestedByProfileId === p.id).length,
+        totalPaid: round2(
+          myPayments.filter((x) => x.status !== "pending").reduce((s, x) => s + x.amount, 0),
+        ),
+      };
+    });
+
+  const joined = profiles.slice(0, 100).map((p) => ({
+    profileId: p.id,
+    name: p.displayName,
+    role: p.role,
+    city: p.city,
+    state: p.state,
+    joinedAt: p.createdAt.toISOString(),
+  }));
+
+  const classRows = classes.map((c) => ({
+    id: c.id,
+    tutorId: c.tutorId,
+    tutorName: nameOfTutor(c.tutorId),
+    studentProfileId: c.studentProfileId,
+    studentName: nameOfProfile(c.studentProfileId),
+    subject: c.subject,
+    preferredTime: c.preferredTime,
+    durationMinutes: c.durationMinutes,
+    isDemo: c.isDemo,
+    status: c.status,
+    attended: c.attended,
+    createdAt: c.createdAt.toISOString(),
+  }));
+
+  const paymentRows = payments.map((p) => ({
+    id: p.id,
+    billNumber: p.billNumber,
+    tutorId: p.tutorId,
+    tutorName: nameOfTutor(p.tutorId),
+    studentProfileId: p.studentProfileId,
+    studentName: nameOfProfile(p.studentProfileId),
+    classSessionId: p.classSessionId,
+    amount: p.amount,
+    platformFee: p.platformFee,
+    tutorShare: p.tutorShare,
+    status: p.status,
+    method: p.method,
+    note: p.note,
+    createdAt: p.createdAt.toISOString(),
+  }));
+
+  const issueRows = issues.map((i) => {
+    const reporter = profileById.get(i.reportedByProfileId);
+    return {
+      id: i.id,
+      reporterName: reporter?.displayName ?? "Unknown",
+      reporterRole: reporter?.role ?? "",
+      subject: i.subject,
+      details: i.details,
+      status: i.status,
+      adminNote: i.adminNote,
+      createdAt: i.createdAt.toISOString(),
+      resolvedAt: i.resolvedAt ? i.resolvedAt.toISOString() : null,
+    };
+  });
+
+  const paidPayments = payments.filter((p) => p.status !== "pending");
+  const overview = {
+    students: profiles.filter((p) => p.role === "student").length,
+    parents: profiles.filter((p) => p.role === "parent").length,
+    tutors: profiles.filter((p) => p.role === "tutor").length,
+    requirements: requirements.length,
+    openRequirements: requirements.filter((r) => r.status === "open").length,
+    applications: applications.length,
+    workGiven: applications.filter((a) => a.status === "selected").length,
+    classesConfirmed: classes.filter((c) => c.status === "confirmed").length,
+    classesCompleted: classes.filter((c) => c.status === "completed").length,
+    pendingClassRequests: classes.filter((c) => c.status === "requested").length,
+    demoClasses: classes.filter((c) => c.isDemo).length + demos.length,
+    currentlyTeaching: tutorRows.filter((t) => t.currentlyTeaching).length,
+    openIssues: issues.filter((i) => i.status === "open").length,
+    totalReceived: round2(paidPayments.reduce((s, p) => s + p.amount, 0)),
+    platformFeeEarned: round2(paidPayments.reduce((s, p) => s + p.platformFee, 0)),
+    tutorSharePaid: round2(payments.filter((p) => p.status === "paid_out").reduce((s, p) => s + p.tutorShare, 0)),
+  };
+
+  res.json({
+    overview,
+    joined,
+    tutors: tutorRows,
+    students: studentRows,
+    classes: classRows,
+    payments: paymentRows,
+    issues: issueRows,
+  });
+});
+
+router.patch("/admin/classes/:id", requireAdmin, async (req, res): Promise<void> => {
+  const [session] = await db
+    .select()
+    .from(classSessionsTable)
+    .where(eq(classSessionsTable.id, String(req.params.id)))
+    .limit(1);
+  if (!session) {
+    res.status(404).json({ error: "Class not found." });
+    return;
+  }
+  const allowed = ["requested", "confirmed", "completed", "declined", "cancelled"];
+  const status = allowed.includes(req.body?.status) ? (req.body.status as string) : session.status;
+  const attended = typeof req.body?.attended === "boolean" ? (req.body.attended as boolean) : session.attended;
+  await db.update(classSessionsTable).set({ status, attended }).where(eq(classSessionsTable.id, session.id));
+  if (status === "completed" && session.status !== "completed" && attended !== false) {
+    const [tutor] = await db.select().from(tutorsTable).where(eq(tutorsTable.id, session.tutorId)).limit(1);
+    if (tutor) {
+      await db
+        .update(tutorsTable)
+        .set({ teachingHours: tutor.teachingHours + session.durationMinutes / 60 })
+        .where(eq(tutorsTable.id, tutor.id));
+    }
+  }
+  res.json({ ok: true });
+});
+
+router.post("/admin/payments", requireAdmin, async (req, res): Promise<void> => {
+  const tutorId = text(req.body?.tutorId, 60);
+  const studentProfileId = text(req.body?.studentProfileId, 60);
+  const amount = Number(req.body?.amount);
+  if (!tutorId || !studentProfileId || !Number.isFinite(amount) || amount <= 0) {
+    res.status(400).json({ error: "Choose a tutor, a student and a valid amount." });
+    return;
+  }
+  const status = ["pending", "received", "paid_out"].includes(req.body?.status) ? req.body.status : "received";
+  const platformFee = round2(amount * PLATFORM_FEE);
+  const stamp = new Date().toISOString().slice(0, 10).replaceAll("-", "");
+  const billNumber = `LRN-${stamp}-${Math.floor(1000 + Math.random() * 9000)}`;
+  const classSessionId = text(req.body?.classSessionId, 60) || null;
+  const [created] = await db
+    .insert(paymentsTable)
+    .values({
+      billNumber,
+      tutorId,
+      studentProfileId,
+      classSessionId,
+      amount: round2(amount),
+      platformFee,
+      tutorShare: round2(amount - platformFee),
+      status,
+      method: text(req.body?.method, 60),
+      note: text(req.body?.note, 300),
+    })
+    .returning();
+  res.status(201).json({ id: created.id, billNumber });
+});
+
+router.patch("/admin/payments/:id", requireAdmin, async (req, res): Promise<void> => {
+  const status = req.body?.status;
+  if (!["pending", "received", "paid_out"].includes(status)) {
+    res.status(400).json({ error: "Invalid payment status." });
+    return;
+  }
+  const [payment] = await db
+    .update(paymentsTable)
+    .set({ status })
+    .where(eq(paymentsTable.id, String(req.params.id)))
+    .returning();
+  if (!payment) {
+    res.status(404).json({ error: "Payment not found." });
+    return;
+  }
+  if (status === "paid_out") {
+    const [tutor] = await db.select().from(tutorsTable).where(eq(tutorsTable.id, payment.tutorId)).limit(1);
+    if (tutor) {
+      await notify(tutor.profileId, "Payment sent to you", `Bill ${payment.billNumber} · ₹${payment.tutorShare}`, "general");
+    }
+  }
+  res.json({ ok: true });
+});
+
+router.patch("/admin/issues/:id", requireAdmin, async (req, res): Promise<void> => {
+  const adminNote = text(req.body?.adminNote, 1000);
+  const status = req.body?.status === "open" ? "open" : "resolved";
+  const [issue] = await db
+    .update(issuesTable)
+    .set({ status, adminNote, resolvedAt: status === "resolved" ? new Date() : null })
+    .where(eq(issuesTable.id, String(req.params.id)))
+    .returning();
+  if (!issue) {
+    res.status(404).json({ error: "Issue not found." });
+    return;
+  }
+  if (status === "resolved") {
+    await notify(issue.reportedByProfileId, "Your problem was looked at", adminNote || issue.subject, "issue");
+  }
+  res.json({ ok: true });
+});
+
+export default router;
