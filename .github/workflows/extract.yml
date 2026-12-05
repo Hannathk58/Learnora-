@@ -15,25 +15,27 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Extract ZIP file
+      - name: Extract complete Learnora project
         run: |
           mkdir -p "$RUNNER_TEMP/learnora"
           unzip -q "Learnora-Tutoring-Marketplace-updated.zip" -d "$RUNNER_TEMP/learnora"
 
-          PACKAGE=$(find "$RUNNER_TEMP/learnora" -name package.json -not -path '*/node_modules/*' -print -quit)
+          WORKSPACE=$(find "$RUNNER_TEMP/learnora" -name pnpm-workspace.yaml -print -quit)
 
-          if [ -z "$PACKAGE" ]; then
-            echo "package.json not found"
+          if [ -z "$WORKSPACE" ]; then
+            echo "pnpm-workspace.yaml not found"
             exit 1
           fi
 
-          SOURCE_DIR=$(dirname "$PACKAGE")
+          SOURCE_DIR=$(dirname "$WORKSPACE")
           cp -a "$SOURCE_DIR/." .
+
+          rm -rf node_modules
 
       - name: Save files to GitHub
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A
-          git diff --cached --quiet || git commit -m "Extract Learnora project"
+          git commit -m "Extract complete Learnora workspace" || echo "No changes to commit"
           git push
