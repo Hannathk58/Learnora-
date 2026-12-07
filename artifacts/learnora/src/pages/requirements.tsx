@@ -117,12 +117,23 @@ export function RequirementDetail({ id }: { id: string }) {
               <h1 className="page-title" style={{ fontSize: 28 }}>{r.subjects.join(' + ')} tutor wanted</h1>
               <p>{r.details || 'A learner is looking for a supportive tutor.'}</p>
               <div className="meta-line">
-                <span>{r.studentDisplayName}</span>
+                <span>Posted by: <strong>{r.studentDisplayName}</strong></span>
                 <span><MapPin size={14} />{[r.city, r.state].filter(Boolean).join(', ') || 'Any location'}</span>
                 <span><Video size={14} />{modeText(r.teachingMode)}</span>
                 <span><Clock3 size={14} />{r.durationMinutes} min classes</span>
               </div>
-              {r.schedule.length > 0 && <p className="muted small">Preferred time: {r.schedule.join(' · ')}</p>}
+              <div className="stack-sm" style={{ marginTop: 12 }}>
+                <h3 style={{ fontSize: 16 }}>Student's posted details</h3>
+                <p><strong>Subject(s):</strong> {r.subjects.join(', ')}</p>
+                <p><strong>Class / level:</strong> {r.level}</p>
+                <p><strong>Budget:</strong> {r.budgetMin != null ? `₹${r.budgetMin}` : 'Not specified'} – {r.budgetMax != null ? `₹${r.budgetMax}` : 'Flexible'} per hour</p>
+                <p><strong>Preferred tutor gender:</strong> {r.preferredGender === 'any' ? 'No preference' : r.preferredGender}</p>
+                {r.qualification && <p><strong>Required qualification:</strong> {r.qualification}</p>}
+                {r.languages?.length > 0 && <p><strong>Preferred language(s):</strong> {r.languages.join(', ')}</p>}
+                {r.schedule.length > 0 && <p><strong>Preferred time:</strong> {r.schedule.join(' · ')}</p>}
+                <p><strong>Class mode:</strong> {modeText(r.teachingMode)}</p>
+                {r.details && <p><strong>Additional details:</strong> {r.details}</p>}
+              </div>
             </div>
             {isOwnerRole && (
               <div className="stack-sm">
