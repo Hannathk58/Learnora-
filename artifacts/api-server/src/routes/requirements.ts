@@ -297,6 +297,20 @@ router.post("/requirements", requireAuth, async (req, res): Promise<void> => {
       details: data.details ?? "",
     })
     .returning();
+  // Notify every tutor account that a new student/parent requirement is available.
+  const tutorProfiles = await db
+    .select({ profileId: tutorsTable.profileId })
+    .from(tutorsTable);
+  const subjectLabel = data.subjects.join(", ") || "a new subject";
+  const locationLabel = [data.city?.trim(), data.state?.trim()].filter(Boolean).join(", ");
+  const notificationBody = locationLabel
+    ? `New requirement for ${subjectLabel} in ${locationLabel}. Open Find Students to view and apply.`
+    : `New requirement for ${subjectLabel}. Open Find Students to view and apply.`;
+  await Promise.all(
+    tutorProfiles.map((tutor) =>
+      notify(tutor.profileId, "New tutoring requirement", notificationBody, "general"),
+    ),
+  );
   const response = mapRequirement(
     {
       ...created,
