@@ -144,6 +144,44 @@ function ContactDetailsTab() {
     <button className="btn btn-primary" disabled={save.isPending}>{save.isPending ? 'Saving…' : 'Save contact details'}</button>
   </form>;
 }
+
+function PushSetupTab() {
+  const status = useQuery<{ configured: boolean }>({
+    queryKey: ['admin-push-key-status'],
+    queryFn: () => apiFetch('/admin/push-key-status'),
+    retry: false,
+  });
+  const [keys, setKeys] = useState<{ publicKey: string; privateKey: string; subject: string; warning: string } | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const generate = async () => {
+    setBusy(true); setError('');
+    try {
+      const result = await apiFetch<{ publicKey: string; privateKey: string; subject: string; warning: string }>('/admin/push-keys/generate', { method: 'POST' });
+      setKeys(result);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Could not generate keys.');
+    } finally { setBusy(false); }
+  };
+  if (status.isLoading) return <Loading count={1} />;
+  return <div className="card form-card">
+    <h2 style={{ fontSize: 19 }}>Tutor phone notifications</h2>
+    <p className="muted">This free setup uses browser push notifications. No paid notification provider is needed.</p>
+    {status.data?.configured
+      ? <Alert kind="ok"><Check size={16} />Push keys are configured on the server.</Alert>
+      : <Alert kind="info">Push keys are not configured yet. Generate them once, then add them privately to Render.</Alert>}
+    {!status.data?.configured && !keys && <button className="btn btn-primary" disabled={busy} onClick={generate}>{busy ? 'Generating…' : 'Generate secure keys'}</button>}
+    {error && <Alert kind="error">{error}</Alert>}
+    {keys && <>
+      <Alert kind="info">{keys.warning}</Alert>
+      <div className="field"><label>VAPID_PUBLIC_KEY</label><textarea readOnly value={keys.publicKey} /></div>
+      <div className="field"><label>VAPID_PRIVATE_KEY (keep secret)</label><textarea readOnly value={keys.privateKey} /></div>
+      <div className="field"><label>VAPID_SUBJECT</label><input readOnly value={keys.subject} /></div>
+      <p className="muted small">Add these three values in Render → Learnora web service → Environment. Do not paste the private key into ChatGPT or GitHub.</p>
+    </>}
+  </div>;
+}
+
 function AdminInner() {
   const q = useQuery<any>({ queryKey: keys.adminData, queryFn: () => apiFetch('/admin/data'), refetchInterval: 60000 });
   const [tab, setTab] = useState('overview');
@@ -152,7 +190,7 @@ function AdminInner() {
   if (q.isError || !q.data) return <ErrorBox message="Could not load the admin data." retry={() => q.refetch()} />;
   const d = q.data; const o = d.overview;
   const match = (name: string) => name.toLowerCase().includes(find.trim().toLowerCase());
-  const tabs = [['overview', 'Overview'], ['tutors', 'Tutors'], ['students', 'Students'], ['classes', 'Classes'], ['payments', 'Payments & bills'], ['issues', `Issues${o.openIssues ? ` (${o.openIssues})` : ''}`], ['contact', 'Contact Details']];
+  const tabs = [['overview', 'Overview'], ['tutors', 'Tutors'], ['students', 'Students'], ['classes', 'Classes'], ['payments', 'Payments & bills'], ['issues', `Issues${o.openIssues ? ` (${o.openIssues})` : ''}`], ['contact', 'Contact Details'], ['push', 'Phone Notifications']];
   const search = <div className="filter-row"><input className="input" placeholder="Search by name…" value={find} onChange={(e) => setFind(e.target.value)} /></div>;
   return (
     <>
@@ -196,6 +234,7 @@ function AdminInner() {
       {tab === 'payments' && <PaymentsTab data={d} />}
       {tab === 'issues' && (d.issues.length ? <div className="stack">{d.issues.map((i: any) => <IssueCard key={i.id} i={i} />)}</div> : <Empty title="No problems reported" body="Reports from students and tutors appear here." />)}
       {tab === 'contact' && <ContactDetailsTab />}
+      {tab === 'push' && <PushSetupTab />}
     </>
   );
 }
