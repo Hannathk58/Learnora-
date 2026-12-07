@@ -115,7 +115,7 @@ export async function sendTutorPush(
   subscription: StoredSubscription,
   title: string,
   body: string,
-): Promise<boolean> {
+): Promise<"sent" | "expired" | "retry"> {
   try {
     if (!process.env.VAPID_PUBLIC_KEY || !process.env.VAPID_PRIVATE_KEY || !process.env.VAPID_SUBJECT) {
       return false;
@@ -135,9 +135,10 @@ export async function sendTutorPush(
       },
       body: encrypted,
     });
-    return response.status !== 404 && response.status !== 410;
+    if (response.status === 404 || response.status === 410) return "expired";
+    return response.ok ? "sent" : "retry";
   } catch {
-    return false;
+    return "retry";
   }
 }
 
@@ -156,8 +157,8 @@ export async function sendPushToProfile(
       .where(eq(pushSubscriptionsTable.profileId, profileId));
     await Promise.all(
       subscriptions.map(async (row) => {
-        const valid = await sendTutorPush(row.subscription, title, body);
-        if (!valid) {
+        const result = await sendTutorPush(row.subscription, title, body);
+        if (result === "expired") {
           await db
             .delete(pushSubscriptionsTable)
             .where(eq(pushSubscriptionsTable.id, row.id))
