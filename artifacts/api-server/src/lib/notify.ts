@@ -1,4 +1,5 @@
 import { db, notificationsTable } from "@workspace/db";
+import { sendPushToProfile } from "./push-send";
 
 export type NotificationKind =
   | "message"
@@ -16,6 +17,7 @@ export async function notify(
 ): Promise<void> {
   try {
     await db.insert(notificationsTable).values({ profileId, title, body, kind });
+    await sendPushToProfile(profileId, title, body);
   } catch {
     /* ignore */
   }
