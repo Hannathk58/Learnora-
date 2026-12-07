@@ -14,10 +14,11 @@ export async function notify(
   title: string,
   body = "",
   kind: NotificationKind = "general",
+  targetUrl = "/profile?tab=notices",
 ): Promise<void> {
   try {
-    await db.insert(notificationsTable).values({ profileId, title, body, kind });
-    void sendPushToProfile(profileId, title, body);
+    await db.insert(notificationsTable).values({ profileId, title, body, kind, targetUrl });
+    void sendPushToProfile(profileId, title, body, targetUrl);
   } catch {
     /* ignore */
   }
