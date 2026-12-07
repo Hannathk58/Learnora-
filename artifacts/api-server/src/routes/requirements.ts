@@ -308,7 +308,7 @@ router.post("/requirements", requireAuth, async (req, res): Promise<void> => {
     : `New requirement for ${subjectLabel}. Open Find Students to view and apply.`;
   await Promise.all(
     tutorProfiles.map((tutor) =>
-      notify(tutor.profileId, "New tutoring requirement", notificationBody, "general"),
+      notify(tutor.profileId, "New tutoring requirement", notificationBody, "general", "/requirements"),
     ),
   );
   const response = mapRequirement(
@@ -514,6 +514,7 @@ router.patch(
         `Your application was ${parsed.data.status}`,
         `${profile.displayName} updated your application.`,
         "general",
+        "/profile?tab=applications",
       );
     }
     const row = (await fetchApplications()).find(
