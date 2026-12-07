@@ -115,6 +115,7 @@ export async function sendTutorPush(
   subscription: StoredSubscription,
   title: string,
   body: string,
+  targetUrl = "/profile?tab=notices",
 ): Promise<"sent" | "expired" | "retry"> {
   try {
     if (!process.env.VAPID_PUBLIC_KEY || !process.env.VAPID_PRIVATE_KEY || !process.env.VAPID_SUBJECT) {
@@ -123,7 +124,7 @@ export async function sendTutorPush(
     const token = vapidToken(subscription.endpoint);
     const encrypted = encryptPayload(
       subscription,
-      JSON.stringify({ title, body, url: "/profile?tab=notices" }),
+      JSON.stringify({ title, body, url: targetUrl }),
     );
     const response = await fetch(subscription.endpoint, {
       method: "POST",
@@ -146,6 +147,7 @@ export async function sendPushToProfile(
   profileId: string,
   title: string,
   body: string,
+  targetUrl = "/profile?tab=notices",
 ): Promise<void> {
   try {
     if (!process.env.VAPID_PUBLIC_KEY || !process.env.VAPID_PRIVATE_KEY || !process.env.VAPID_SUBJECT) {
@@ -157,7 +159,7 @@ export async function sendPushToProfile(
       .where(eq(pushSubscriptionsTable.profileId, profileId));
     await Promise.all(
       subscriptions.map(async (row) => {
-        const result = await sendTutorPush(row.subscription, title, body);
+        const result = await sendTutorPush(row.subscription, title, body, targetUrl);
         if (result === "expired") {
           await db
             .delete(pushSubscriptionsTable)
