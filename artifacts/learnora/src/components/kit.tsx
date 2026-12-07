@@ -116,13 +116,13 @@ export function ContactSection() {
   const details = q.data ?? {
     phone: SITE.phone,
     email: 'learnora.support2026@gmail.com',
-    whatsapp: '919000000000',
+    whatsapp: '',
     instagram: 'learnora.official.in',
   };
   const items = [
-    { cls: '', Icon: Phone, label: 'Call us', value: details.phone, href: `tel:${details.phone.replace(/[^+\\d]/g, '')}` },
+    { cls: '', Icon: Phone, label: 'Call us', value: details.phone || 'Not added yet', href: details.phone ? `tel:${details.phone.replace(/[^+\\d]/g, '')}` : '#' },
     { cls: '', Icon: Mail, label: 'Email us', value: details.email, href: `mailto:${details.email}` },
-    { cls: 'wa', Icon: FaWhatsapp, label: 'WhatsApp (direct chat)', value: 'Message us on WhatsApp', href: `https://wa.me/${details.whatsapp.replace(/\\D/g, '')}?text=${encodeURIComponent('Hi Learnora, I need some help.')}` },
+    { cls: 'wa', Icon: FaWhatsapp, label: 'WhatsApp (direct chat)', value: details.whatsapp ? 'Message us on WhatsApp' : 'Not added yet', href: details.whatsapp ? `https://wa.me/${details.whatsapp.replace(/\\D/g, '')}?text=${encodeURIComponent('Hi Learnora, I need some help.')}` : '#' },
     { cls: 'ig', Icon: FaInstagram, label: 'Instagram', value: `@${details.instagram.replace(/^@/, '')}`, href: `https://instagram.com/${details.instagram.replace(/^@/, '')}` },
   ];
   return (
