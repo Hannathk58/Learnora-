@@ -20,7 +20,7 @@ router.post("/admin/push-keys/generate", requireAdmin, (_req, res) => {
     }
     const ecdh = createECDH("prime256v1");
     ecdh.generateKeys();
-    const encode = (value: Buffer) => value.toString("base64").replace(/\\+/g, "-").replace(/\\//g, "_");
+    const encode = (value: Buffer) => value.toString("base64").replaceAll("+", "-").replaceAll("/", "_").replace(/=+$/g, "");
     res.json({
       publicKey: encode(ecdh.getPublicKey()),
       privateKey: encode(ecdh.getPrivateKey()),
