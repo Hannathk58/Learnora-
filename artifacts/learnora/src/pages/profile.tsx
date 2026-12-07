@@ -172,7 +172,8 @@ function ClassesTab({ role }: { role: string }) {
 /* ================= Messages ================= */
 function MessagesTab() {
   const q = useMessages();
-  const [sel, setSel] = useState('');
+  const search = useSearch();
+  const [sel, setSel] = useState(new URLSearchParams(search).get('with') ?? '');
   const [text, setText] = useState('');
   const read = useAction((partnerProfileId: string) => apiFetch('/messages/read', { method: 'POST', body: JSON.stringify({ partnerProfileId }) }), [keys.messages, keys.summary]);
   const send = useAction((v: any) => apiFetch('/messages', { method: 'POST', body: JSON.stringify(v) }), [keys.messages, keys.summary]);
@@ -227,13 +228,21 @@ function NoticesTab() {
         {unread > 0 && <button className="btn btn-soft btn-sm" onClick={() => mark.mutate(undefined)}>Mark all as read</button>}
       </div>
       {q.data?.length ? q.data.map((n) => (
-        <div key={n.id} className={`card item ${n.read ? '' : 'unread'}`}>
+        <button type="button" key={n.id} className={`card item ${n.read ? '' : 'unread'}`} style={{ width: '100%', textAlign: 'left', cursor: 'pointer' }} onClick={() => { if (!n.read) mark.mutate(undefined); window.location.href = n.targetUrl || '/profile?tab=notices'; }}>
           <span className="notice-icon"><Bell size={18} /></span>
-          <div className="item-body"><strong>{n.title}</strong>{n.body && <span className="muted">{n.body}</span>}<span className="muted small">{when(n.createdAt)}</span></div>
-        </div>
+          <div className="item-body"><strong>{n.title}</strong>{n.body && <span className="muted">{n.body}</span>}<span className="muted small">{when(n.createdAt)} · Tap to open</span></div>
+        </button>
       )) : <Empty title="Nothing new" body="Your notifications will show up here." />}
     </div>
   );
+}
+
+function TutorCertificateTab() {
+  const q = useQuery<any>({ queryKey: ['my-experience-certificate'], queryFn: () => apiFetch('/tutor/certificate'), retry: false });
+  if (q.isLoading) return <Loading />;
+  if (q.isError) return <ErrorBox message="Could not load your certificate details." retry={() => q.refetch()} />;
+  if (!q.data?.certificateIssuedAt) return <div className="card form-card"><h2>Teaching Experience Certificate</h2><p>Your certificate will be available after you complete 100 verified teaching hours and the Learnora admin approves it.</p><p><strong>{Math.round((q.data?.hours ?? 0) * 10) / 10} / 100 hours</strong></p></div>;
+  return <div className="card form-card" id="learnora-certificate"><div style={{ border: '6px double #b58b45', padding: 28, textAlign: 'center' }}><strong style={{ fontSize: 24 }}>learnora.</strong><h2>Teaching Experience Certificate</h2><p>This is to certify that</p><h2>{q.data.name}</h2><p>has completed at least <strong>100 verified teaching hours</strong> on Learnora.</p><p>Issued on {fmtDate(q.data.certificateIssuedAt)}</p><p>Learn. Teach. Grow.</p><p>Authorised by Learnora</p></div><button className="btn btn-primary" style={{ marginTop: 14 }} onClick={() => window.print()}>Print / Save as PDF</button></div>;
 }
 
 /* ================= Applications ================= */
@@ -352,7 +361,7 @@ function Hub({ profile }: { profile: any }) {
   const role = profile.role as string;
   const tab = new URLSearchParams(search).get('tab') ?? 'classes';
   const badges: Record<string, number> = { classes: summary.data?.pendingClassRequests ?? 0, messages: summary.data?.unreadMessages ?? 0, notices: summary.data?.unreadNotifications ?? 0 };
-  const tabs = [['classes', 'Class requests'], ['messages', 'Messages'], ['notices', 'Notifications'], ['applications', 'Applications'], ...(role === 'tutor' ? [] : [['fees', 'Pay Fees'] as const]), ['details', 'My details'], ['help', 'Help']] as const;
+  const tabs = [['classes', 'Class requests'], ['messages', 'Messages'], ['notices', 'Notifications'], ...(role === 'tutor' ? [['certificate', 'Experience Certificate'] as const] : []), ['applications', 'Applications'], ...(role === 'tutor' ? [] : [['fees', 'Pay Fees'] as const]), ['details', 'My details'], ['help', 'Help']] as const;
   return (
     <div className="page-wrap page">
       <div className="card card-pad row" style={{ marginBottom: 20, flexWrap: 'nowrap' }}>
@@ -376,6 +385,7 @@ function Hub({ profile }: { profile: any }) {
       {tab === 'classes' && <ClassesTab role={role} />}
       {tab === 'messages' && <MessagesTab />}
       {tab === 'notices' && <NoticesTab />}
+      {tab === 'certificate' && role === 'tutor' && <TutorCertificateTab />}
       {tab === 'applications' && <ApplicationsTab role={role} />}
       {tab === 'fees' && role !== 'tutor' && <PayFeesTab />}
       {tab === 'details' && <div className="page-narrow"><DetailsForm existing={profile} /></div>}
