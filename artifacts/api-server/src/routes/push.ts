@@ -1,9 +1,32 @@
 import { and, eq } from "drizzle-orm";
+import { createECDH } from "node:crypto";
+import { requireAdmin } from "../lib/admin";
+
 import { Router, type IRouter } from "express";
 import { db, pushSubscriptionsTable } from "@workspace/db";
 import { getCurrentProfile, requireAuth } from "../lib/auth";
 
 const router: IRouter = Router();
+
+router.get("/admin/push-key-status", requireAdmin, (_req, res) => {
+  res.json({ configured: Boolean(process.env.VAPID_PUBLIC_KEY && process.env.VAPID_PRIVATE_KEY && process.env.VAPID_SUBJECT) });
+});
+
+router.post("/admin/push-keys/generate", requireAdmin, (_req, res) => {
+  if (process.env.VAPID_PUBLIC_KEY || process.env.VAPID_PRIVATE_KEY) {
+    res.status(409).json({ error: "Push keys already exist in the server settings. Do not replace them unless you intend to reset tutor subscriptions." });
+    return;
+  }
+  const ecdh = createECDH("prime256v1");
+  ecdh.generateKeys();
+  const encode = (value: Buffer) => value.toString("base64").replace(/=/g, "").replace(/\\+/g, "-").replace(/\\//g, "_");
+  res.json({
+    publicKey: encode(ecdh.getPublicKey()),
+    privateKey: encode(ecdh.getPrivateKey()),
+    subject: "mailto:learnora.support2026@gmail.com",
+    warning: "Copy the private key directly into Render environment settings. Never share it in a chat or public place. This key is shown only once.",
+  });
+});
 
 router.get("/push/public-key", (_req, res) => {
   res.json({ publicKey: process.env.VAPID_PUBLIC_KEY ?? "" });
