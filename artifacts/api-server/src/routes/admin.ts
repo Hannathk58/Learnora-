@@ -74,6 +74,7 @@ router.get("/admin/data", requireAdmin, async (_req, res): Promise<void> => {
         myClasses.filter((c) => c.isDemo && ["confirmed", "completed"].includes(c.status)).length +
         demos.filter((d) => d.tutorId === t.id).length,
       hoursTaught: round2(t.teachingHours),
+      certificateIssuedAt: t.certificateIssuedAt?.toISOString() ?? null,
       gotPayment: myPayments.some((p) => p.status === "paid_out"),
       paidOut: round2(myPayments.filter((p) => p.status === "paid_out").reduce((s, p) => s + p.tutorShare, 0)),
       pendingPayout: round2(
@@ -220,6 +221,21 @@ router.patch("/admin/classes/:id", requireAdmin, async (req, res): Promise<void>
     }
   }
   res.json({ ok: true });
+});
+
+router.get("/tutor/certificate", requireAdmin, async (_req, res): Promise<void> => {
+  res.status(403).json({ error: "This route is for tutor accounts." });
+});
+
+router.patch("/admin/tutors/:id/certificate", requireAdmin, async (req, res): Promise<void> => {
+  const [tutor] = await db.select().from(tutorsTable).where(eq(tutorsTable.id, String(req.params.id))).limit(1);
+  if (!tutor) { res.status(404).json({ error: "Tutor not found." }); return; }
+  if (tutor.teachingHours < 100) { res.status(400).json({ error: "The tutor must complete 100 verified teaching hours first." }); return; }
+  const issuedAt = tutor.certificateIssuedAt ?? new Date();
+  await db.update(tutorsTable).set({ certificateIssuedAt: issuedAt }).where(eq(tutorsTable.id, tutor.id));
+  const [profile] = await db.select().from(accountProfilesTable).where(eq(accountProfilesTable.id, tutor.profileId)).limit(1);
+  if (profile) await notify(tutor.profileId, "Your Learnora experience certificate is approved", "Your 100-hour teaching experience certificate is ready in your profile.", "general", "/profile?tab=certificate");
+  res.json({ ok: true, certificateIssuedAt: issuedAt.toISOString() });
 });
 
 router.post("/admin/payments", requireAdmin, async (req, res): Promise<void> => {
