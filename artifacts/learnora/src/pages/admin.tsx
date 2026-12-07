@@ -124,6 +124,27 @@ function IssueCard({ i }: { i: any }) {
   );
 }
 
+function ContactDetailsTab() {
+  const q = useQuery<any>({ queryKey: ['admin-contact-details'], queryFn: () => apiFetch('/admin/contact-details'), retry: false });
+  const [f, setF] = useState({ phone: '', email: '', whatsapp: '', instagram: '' });
+  const [loaded, setLoaded] = useState(false);
+  const save = useAction((v: typeof f) => apiFetch('/admin/contact-details', { method: 'PATCH', body: JSON.stringify(v) }), [['admin-contact-details']]);
+  if (q.isLoading) return <Loading count={1} />;
+  if (q.isError) return <ErrorBox message="Could not load contact details." retry={() => q.refetch()} />;
+  if (!loaded && q.data) { setF(q.data); setLoaded(true); }
+  const submit = (e: FormEvent) => { e.preventDefault(); save.mutate(f); };
+  return <form className="card form-card" onSubmit={submit}>
+    <h2 style={{ fontSize: 19 }}>Public Contact Details</h2>
+    <p className="muted">These details appear on the Contact Us page. Changes are saved to Learnora.</p>
+    <div className="field"><label>Phone number</label><input required value={f.phone} onChange={e => setF({...f, phone:e.target.value})} placeholder="+91..." /></div>
+    <div className="field"><label>Support email</label><input required type="email" value={f.email} onChange={e => setF({...f, email:e.target.value})} /></div>
+    <div className="field"><label>WhatsApp number (with country code)</label><input required value={f.whatsapp} onChange={e => setF({...f, whatsapp:e.target.value})} placeholder="91..." /></div>
+    <div className="field"><label>Instagram username</label><input required value={f.instagram} onChange={e => setF({...f, instagram:e.target.value.replace(/^@/, '')})} placeholder="learnora..." /></div>
+    {save.isSuccess && <Alert kind="ok"><Check size={16} />Contact details saved successfully.</Alert>}
+    {save.isError && <Alert kind="error">{(save.error as Error).message}</Alert>}
+    <button className="btn btn-primary" disabled={save.isPending}>{save.isPending ? 'Saving…' : 'Save contact details'}</button>
+  </form>;
+}
 function AdminInner() {
   const q = useQuery<any>({ queryKey: keys.adminData, queryFn: () => apiFetch('/admin/data'), refetchInterval: 60000 });
   const [tab, setTab] = useState('overview');
@@ -132,7 +153,7 @@ function AdminInner() {
   if (q.isError || !q.data) return <ErrorBox message="Could not load the admin data." retry={() => q.refetch()} />;
   const d = q.data; const o = d.overview;
   const match = (name: string) => name.toLowerCase().includes(find.trim().toLowerCase());
-  const tabs = [['overview', 'Overview'], ['tutors', 'Tutors'], ['students', 'Students'], ['classes', 'Classes'], ['payments', 'Payments & bills'], ['issues', `Issues${o.openIssues ? ` (${o.openIssues})` : ''}`]];
+  const tabs = [['overview', 'Overview'], ['tutors', 'Tutors'], ['students', 'Students'], ['classes', 'Classes'], ['payments', 'Payments & bills'], ['issues', `Issues${o.openIssues ? ` (${o.openIssues})` : ''}`], ['contact', 'Contact Details']];
   const search = <div className="filter-row"><input className="input" placeholder="Search by name…" value={find} onChange={(e) => setFind(e.target.value)} /></div>;
   return (
     <>
@@ -175,6 +196,7 @@ function AdminInner() {
       {tab === 'classes' && <ClassesTab data={d} />}
       {tab === 'payments' && <PaymentsTab data={d} />}
       {tab === 'issues' && (d.issues.length ? <div className="stack">{d.issues.map((i: any) => <IssueCard key={i.id} i={i} />)}</div> : <Empty title="No problems reported" body="Reports from students and tutors appear here." />)}
+      {tab === 'contact' && <ContactDetailsTab />}
     </>
   );
 }
