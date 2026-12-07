@@ -1,4 +1,4 @@
-import { type ReactNode } from 'react';
+import React, { type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { FaInstagram, FaWhatsapp } from 'react-icons/fa';
 import { Link, useLocation } from 'wouter';
@@ -142,6 +142,33 @@ export function ContactSection() {
   );
 }
 
+
+/* ---------- Install Learnora on a phone ---------- */
+type InstallPromptEvent = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }> };
+export function InstallLearnora() {
+  const [installPrompt, setInstallPrompt] = React.useState<InstallPromptEvent | null>(null);
+  const [message, setMessage] = React.useState('');
+  React.useEffect(() => {
+    const handler = (event: Event) => { event.preventDefault(); setInstallPrompt(event as InstallPromptEvent); };
+    window.addEventListener('beforeinstallprompt', handler);
+    const installed = () => { setInstallPrompt(null); setMessage('Learnora is installed on this device.'); };
+    window.addEventListener('appinstalled', installed);
+    return () => { window.removeEventListener('beforeinstallprompt', handler); window.removeEventListener('appinstalled', installed); };
+  }, []);
+  const install = async () => {
+    if (installPrompt) {
+      await installPrompt.prompt();
+      const choice = await installPrompt.userChoice;
+      setInstallPrompt(null);
+      setMessage(choice.outcome === 'accepted' ? 'Learnora installation started.' : 'You can install Learnora later from your browser menu.');
+      return;
+    }
+    const ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
+    setMessage(ios ? 'On iPhone: open this page in Safari, tap Share, then Add to Home Screen.' : 'Open your browser menu and choose Install app or Add to Home Screen.');
+  };
+  return <div className="install-learnora"><button type="button" className="btn btn-soft btn-sm" onClick={install}>Install Learnora</button>{message && <span className="muted small" role="status">{message}</span>}</div>;
+}
+
 /* ---------- Page frame: top bar, mobile bottom bar, footer ---------- */
 function Brand({ light = false }: { light?: boolean }) {
   return <Link href="/" className="brand" aria-label="Learnora home" style={light ? { color: '#fff' } : undefined}><span className="brand-mark"><BookOpen size={19} /></span><span>learnora<b>.</b></span></Link>;
@@ -173,6 +200,7 @@ export function Shell({ children }: { children: ReactNode }) {
             {links.map(({ href, label, Icon }) => <Link key={href} href={href} className={`navlink ${active(href) ? 'active' : ''}`}><Icon size={16} />{label}</Link>)}
           </nav>
           <div className="nav-right">
+            <InstallLearnora />
             {isAdmin && <Link href="/admin" className="navlink navlink-admin" data-testid="link-admin"><ShieldCheck size={16} />Admin</Link>}
             {signed ? (
               <>
