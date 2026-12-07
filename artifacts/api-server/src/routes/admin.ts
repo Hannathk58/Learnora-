@@ -7,6 +7,7 @@ import {
   db,
   demoRequestsTable,
   issuesTable,
+  messagesTable,
   paymentsTable,
   paymentMethodsTable,
   requirementsTable,
@@ -195,6 +196,27 @@ router.get("/admin/data", requireAdmin, async (_req, res): Promise<void> => {
     payments: paymentRows,
     issues: issueRows,
   });
+});
+
+
+/** Admin-only, read-only archive of all in-app conversations for dispute review. */
+router.get("/admin/chat-records", requireAdmin, async (_req, res): Promise<void> => {
+  const [messages, profiles] = await Promise.all([
+    db.select().from(messagesTable).orderBy(desc(messagesTable.createdAt)).limit(20000),
+    db.select({ id: accountProfilesTable.id, name: accountProfilesTable.displayName, role: accountProfilesTable.role }).from(accountProfilesTable).limit(10000),
+  ]);
+  const profileById = new Map(profiles.map((p) => [p.id, p]));
+  res.json(messages.map((m) => ({
+    id: m.id,
+    fromProfileId: m.fromProfileId,
+    toProfileId: m.toProfileId,
+    fromName: profileById.get(m.fromProfileId)?.name ?? "Former Learnora user",
+    fromRole: profileById.get(m.fromProfileId)?.role ?? "",
+    toName: profileById.get(m.toProfileId)?.name ?? "Former Learnora user",
+    toRole: profileById.get(m.toProfileId)?.role ?? "",
+    body: m.body,
+    createdAt: m.createdAt.toISOString(),
+  })));
 });
 
 router.patch("/admin/classes/:id", requireAdmin, async (req, res): Promise<void> => {
