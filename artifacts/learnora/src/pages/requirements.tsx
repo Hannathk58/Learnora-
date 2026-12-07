@@ -40,8 +40,10 @@ export function RequirementsPage() {
   return (
     <Shell>
       <div className="page-wrap page">
-        <PageHead title="Find students" sub="Students and parents who are looking for a tutor. Applying is free."
-          action={!isTutor && <Link href="/requirements/new" className="btn btn-primary"><FilePlus2 size={18} />Post what you need</Link>} />
+        <div className="requirements-page-head">
+          <PageHead title="Find students" sub="Students and parents who are looking for a tutor. Applying is free."
+            action={!isTutor && <Link href="/requirements/new" className="btn btn-primary requirement-post-btn"><FilePlus2 size={18} />Post what you need</Link>} />
+        </div>
         {(!isSignedIn || isTutor) && <div style={{ marginBottom: 22 }}><CertBanner signedIn={Boolean(isSignedIn)} hours={undefined} /></div>}
         <div className="filter-row">
           <select className="input" value={f.subject} onChange={(e) => setF({ ...f, subject: e.target.value })}><option value="">All subjects</option>{subjects.data?.map((s) => <option key={s.id}>{s.name}</option>)}</select>
