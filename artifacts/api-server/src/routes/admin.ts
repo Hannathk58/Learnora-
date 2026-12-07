@@ -8,6 +8,7 @@ import {
   demoRequestsTable,
   issuesTable,
   paymentsTable,
+  paymentMethodsTable,
   requirementsTable,
   tutorsTable,
 } from "@workspace/db";
@@ -292,6 +293,47 @@ router.patch("/admin/issues/:id", requireAdmin, async (req, res): Promise<void> 
     await notify(issue.reportedByProfileId, "Your problem was looked at", adminNote || issue.subject, "issue");
   }
   res.json({ ok: true });
+});
+
+
+const DEFAULT_PAYMENT_METHODS = [
+  { id: "upi", name: "Google Pay / UPI", instructions: "Add your UPI ID and payment instructions here.", enabled: false },
+  { id: "bank", name: "Bank transfer", instructions: "Add your bank account details and transfer instructions here.", enabled: false },
+];
+
+async function getPaymentMethods() {
+  const [row] = await db.select().from(paymentMethodsTable).where(eq(paymentMethodsTable.id, "main")).limit(1);
+  return row?.methods ?? DEFAULT_PAYMENT_METHODS;
+}
+
+router.get("/payment-methods", async (_req, res): Promise<void> => {
+  const methods = await getPaymentMethods();
+  res.json(methods.filter((method) => method.enabled));
+});
+
+router.get("/admin/payment-methods", requireAdmin, async (_req, res): Promise<void> => {
+  res.json({ methods: await getPaymentMethods() });
+});
+
+router.put("/admin/payment-methods", requireAdmin, async (req, res): Promise<void> => {
+  const incoming = Array.isArray(req.body?.methods) ? req.body.methods : null;
+  if (!incoming || incoming.length > 20) {
+    res.status(400).json({ error: "Provide up to 20 payment methods." });
+    return;
+  }
+  const methods = incoming.map((method: any, index: number) => ({
+    id: text(method?.id, 40) || `method-${index + 1}`,
+    name: text(method?.name, 80),
+    instructions: text(method?.instructions, 1000),
+    enabled: method?.enabled === true,
+  }));
+  if (methods.some((method) => !method.name)) {
+    res.status(400).json({ error: "Every payment method needs a name." });
+    return;
+  }
+  const [saved] = await db.insert(paymentMethodsTable).values({ id: "main", methods, updatedAt: new Date() })
+    .onConflictDoUpdate({ target: paymentMethodsTable.id, set: { methods, updatedAt: new Date() } }).returning();
+  res.json({ methods: saved.methods });
 });
 
 export default router;
