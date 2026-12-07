@@ -118,7 +118,7 @@ export async function sendTutorPush(
 ): Promise<"sent" | "expired" | "retry"> {
   try {
     if (!process.env.VAPID_PUBLIC_KEY || !process.env.VAPID_PRIVATE_KEY || !process.env.VAPID_SUBJECT) {
-      return false;
+      return "retry";
     }
     const token = vapidToken(subscription.endpoint);
     const encrypted = encryptPayload(
