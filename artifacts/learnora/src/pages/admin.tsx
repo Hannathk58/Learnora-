@@ -70,6 +70,11 @@ function PaymentsTab({ data }: { data: any }) {
           <div className="field"><label>Amount paid (₹)</label><input required type="number" min="1" value={f.amount} onChange={(e) => setF({ ...f, amount: e.target.value })} /><small>5% goes to Learnora, 95% to the tutor.</small></div>
           <div className="field"><label>Status</label><select value={f.status} onChange={(e) => setF({ ...f, status: e.target.value })}>{Object.entries(PAY_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></div>
         </div>
+        {Number(f.amount) > 0 && Number.isFinite(Number(f.amount)) && <div className="card form-card" style={{ padding: 14, marginTop: 4 }}>
+          <strong>Automatic payment split</strong>
+          <div className="row-between" style={{ marginTop: 8 }}><span>Learnora (5%)</span><strong>{money(Math.round(Number(f.amount) * 0.05 * 100) / 100)}</strong></div>
+          <div className="row-between"><span>Tutor (95%)</span><strong>{money(Math.round(Number(f.amount) * 0.95 * 100) / 100)}</strong></div>
+        </div>}
         <div className="field-row">
           <div className="field"><label>Method <span className="optional-tag">optional</span></label><input value={f.method} onChange={(e) => setF({ ...f, method: e.target.value })} placeholder="UPI, cash, bank…" /></div>
           <div className="field"><label>Note <span className="optional-tag">optional</span></label><input value={f.note} onChange={(e) => setF({ ...f, note: e.target.value })} /></div>
