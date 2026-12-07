@@ -1,4 +1,4 @@
-import { type FormEvent, type ReactNode, useState } from 'react';
+import { type FormEvent, type ReactNode, useEffect, useState } from 'react';
 import { useAuth } from '@clerk/react';
 import { useQuery } from '@tanstack/react-query';
 import { Check, Printer, ShieldCheck, X } from 'lucide-react';
@@ -127,11 +127,10 @@ function IssueCard({ i }: { i: any }) {
 function ContactDetailsTab() {
   const q = useQuery<any>({ queryKey: ['admin-contact-details'], queryFn: () => apiFetch('/admin/contact-details'), retry: false });
   const [f, setF] = useState({ phone: '', email: '', whatsapp: '', instagram: '' });
-  const [loaded, setLoaded] = useState(false);
+  useEffect(() => { if (q.data) setF(q.data); }, [q.data]);
   const save = useAction((v: typeof f) => apiFetch('/admin/contact-details', { method: 'PATCH', body: JSON.stringify(v) }), [['admin-contact-details']]);
   if (q.isLoading) return <Loading count={1} />;
   if (q.isError) return <ErrorBox message="Could not load contact details." retry={() => q.refetch()} />;
-  if (!loaded && q.data) { setF(q.data); setLoaded(true); }
   const submit = (e: FormEvent) => { e.preventDefault(); save.mutate(f); };
   return <form className="card form-card" onSubmit={submit}>
     <h2 style={{ fontSize: 19 }}>Public Contact Details</h2>
