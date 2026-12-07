@@ -110,8 +110,7 @@ async function applicantCounts() {
 function mapRequirement(row: RequirementRow, counts: Map<string, number>) {
   return {
     id: row.id,
-    studentDisplayName:
-      row.role === "parent" ? "Parent / guardian" : "Student",
+    studentDisplayName: row.displayName,
     subjects: row.subjects ?? [],
     level: row.level,
     qualification: row.qualification,
@@ -304,8 +303,8 @@ router.post("/requirements", requireAuth, async (req, res): Promise<void> => {
   const subjectLabel = data.subjects.join(", ") || "a new subject";
   const locationLabel = [data.city?.trim(), data.state?.trim()].filter(Boolean).join(", ");
   const notificationBody = locationLabel
-    ? `New requirement for ${subjectLabel} in ${locationLabel}. Open Find Students to view and apply.`
-    : `New requirement for ${subjectLabel}. Open Find Students to view and apply.`;
+    ? `New requirement for ${subjectLabel} in ${locationLabel}. Tap to view the student's details and apply.`
+    : `New requirement for ${subjectLabel}. Tap to view the student's details and apply.`;
   await Promise.all(
     tutorProfiles.map((tutor) =>
       notify(tutor.profileId, "New tutoring requirement", notificationBody, "general", `/requirements/${created.id}`),
