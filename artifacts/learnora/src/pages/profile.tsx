@@ -284,12 +284,15 @@ function TutorPushSettings() {
   const [status, setStatus] = useState('Checking notification support…');
   const [busy, setBusy] = useState(false);
   const [supported, setSupported] = useState(false);
+  const [permissionDenied, setPermissionDenied] = useState(false);
 
   useEffect(() => {
     const ok = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
     setSupported(ok);
+    const denied = ok && Notification.permission === 'denied';
+    setPermissionDenied(denied);
     if (!ok) setStatus('Phone notifications are not supported by this browser.');
-    else if (Notification.permission === 'denied') setStatus('Notifications are blocked in your browser settings.');
+    else if (denied) setStatus('Notifications are blocked in your browser settings.');
     else setStatus('Enable phone notifications to receive new student requirements.');
   }, []);
 
@@ -299,6 +302,7 @@ function TutorPushSettings() {
     try {
       if (!supported) throw new Error('This browser does not support push notifications.');
       const permission = await Notification.requestPermission();
+      setPermissionDenied(permission === 'denied');
       if (permission !== 'granted') throw new Error('Please allow notifications in your browser.');
       const { publicKey } = await apiFetch<{ publicKey: string }>('/push/public-key');
       if (!publicKey) throw new Error('Phone notifications are not configured on the Learnora server yet.');
@@ -321,7 +325,7 @@ function TutorPushSettings() {
     <div className="card form-card" style={{ marginBottom: 20 }}>
       <h2 style={{ fontSize: 19 }}>Phone notifications</h2>
       <p className="muted">Allow Learnora to notify you when students post new tutoring requirements.</p>
-      <button type="button" className="btn btn-primary" disabled={busy || !supported || Notification.permission === 'denied'} onClick={enable}>
+      <button type="button" className="btn btn-primary" disabled={busy || !supported || permissionDenied} onClick={enable}>
         {busy ? 'Enabling…' : 'Enable Phone Notifications'}
       </button>
       {status && <p className="muted small" role="status" style={{ marginTop: 10 }}>{status}</p>}
