@@ -7,6 +7,7 @@ import accountRouter from "./account";
 import opsRouter from "./ops";
 import adminRouter from "./admin";
 import contactRouter from "./contact";
+import pushRouter from "./push";
 
 const router: IRouter = Router();
 
@@ -18,5 +19,6 @@ router.use(accountRouter);
 router.use(opsRouter);
 router.use(adminRouter);
 router.use(contactRouter);
+router.use(pushRouter);
 
 export default router;
