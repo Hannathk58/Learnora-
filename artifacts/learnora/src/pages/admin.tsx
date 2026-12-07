@@ -275,6 +275,46 @@ function AdminMessagesTab({ data }: { data: any }) {
   </div>;
 }
 
+function ChatRecordsTab() {
+  const q = useQuery<any[]>({ queryKey: ['admin-chat-records'], queryFn: () => apiFetch('/admin/chat-records'), refetchInterval: 30000, retry: false });
+  const [find, setFind] = useState('');
+  const [selected, setSelected] = useState('');
+  const messages = q.data ?? [];
+  const conversations = useMemo(() => {
+    const map = new Map<string, any>();
+    messages.forEach((m) => {
+      const key = [m.fromProfileId, m.toProfileId].sort().join(':');
+      const row = map.get(key) ?? { id: key, aId: m.fromProfileId, bId: m.toProfileId, aName: m.fromName, aRole: m.fromRole, bName: m.toName, bRole: m.toRole, items: [] };
+      row.items.push(m);
+      map.set(key, row);
+    });
+    return [...map.values()].sort((a, b) => b.items[b.items.length - 1].createdAt.localeCompare(a.items[a.items.length - 1].createdAt));
+  }, [messages]);
+  const filtered = conversations.filter((c) => `${c.aName} ${c.bName}`.toLowerCase().includes(find.trim().toLowerCase()));
+  const current = conversations.find((c) => c.id === selected);
+  if (q.isLoading) return <Loading />;
+  if (q.isError) return <ErrorBox message="Could not load chat records." retry={() => q.refetch()} />;
+  return <div className="stack">
+    <div className="card form-card">
+      <h2 style={{ fontSize: 19 }}>Student–tutor chat history</h2>
+      <p className="muted">Read-only records of in-app messages, available to the admin for reviewing reported problems. Messages are shown with their original timestamps.</p>
+      <div className="field"><label>Search by either person's name</label><input className="input" value={find} onChange={(e) => setFind(e.target.value)} placeholder="Search student or tutor…" /></div>
+      {filtered.length ? <div className="stack">
+        {filtered.map((c) => <button type="button" key={c.id} className={`card item ${selected === c.id ? 'unread' : ''}`} style={{ width: '100%', textAlign: 'left', cursor: 'pointer' }} onClick={() => setSelected(c.id)}>
+          <div className="item-body"><strong>{c.aName} ({roleLabel(c.aRole)}) ↔ {c.bName} ({roleLabel(c.bRole)})</strong><span className="muted small">{c.items.length} messages · Last: {when(c.items[c.items.length - 1].createdAt)}</span></div>
+        </button>)}
+      </div> : <Empty title="No chat records found" body="Conversations appear here after users exchange in-app messages." />}
+    </div>
+    {current && <div className="card form-card">
+      <div className="row-between"><strong>{current.aName} ↔ {current.bName}</strong><button className="btn btn-ghost btn-sm" onClick={() => setSelected('')}>Close</button></div>
+      <p className="muted small">Read-only conversation · {current.items.length} messages</p>
+      <div className="bubbles" style={{ minHeight: 180 }}>
+        {current.items.slice().sort((a: any,b: any) => a.createdAt.localeCompare(b.createdAt)).map((m: any) => <div key={m.id} className={`bubble ${m.fromProfileId === current.aId ? 'me' : ''}`}><strong>{m.fromName}</strong><div>{m.body}</div><small>{when(m.createdAt)}</small></div>)}
+      </div>
+    </div>}
+  </div>;
+}
+
 function AdminInner() {
   const q = useQuery<any>({ queryKey: keys.adminData, queryFn: () => apiFetch('/admin/data'), refetchInterval: 60000 });
   const [tab, setTab] = useState('overview');
@@ -283,7 +323,7 @@ function AdminInner() {
   if (q.isError || !q.data) return <ErrorBox message="Could not load the admin data." retry={() => q.refetch()} />;
   const d = q.data; const o = d.overview;
   const match = (name: string) => name.toLowerCase().includes(find.trim().toLowerCase());
-  const tabs = [['overview', 'Overview'], ['tutors', 'Tutors'], ['certificates', 'Experience Certificates'], ['students', 'Students'], ['messages', 'Messages'], ['classes', 'Classes'], ['payments', 'Payments & bills'], ['paymentMethods', 'Payment Methods'], ['issues', `Issues${o.openIssues ? ` (${o.openIssues})` : ''}`], ['contact', 'Contact Details'], ['push', 'Phone Notifications']];
+  const tabs = [['overview', 'Overview'], ['tutors', 'Tutors'], ['certificates', 'Experience Certificates'], ['students', 'Students'], ['messages', 'Messages'], ['chatRecords', 'Chat Records'], ['classes', 'Classes'], ['payments', 'Payments & bills'], ['paymentMethods', 'Payment Methods'], ['issues', `Issues${o.openIssues ? ` (${o.openIssues})` : ''}`], ['contact', 'Contact Details'], ['push', 'Phone Notifications']];
   const search = <div className="filter-row"><input className="input" placeholder="Search by name…" value={find} onChange={(e) => setFind(e.target.value)} /></div>;
   return (
     <>
@@ -323,7 +363,7 @@ function AdminInner() {
           </Table></>
       )}
 
-      {tab === 'classes' && <ClassesTab data={d} />}\n      {tab === 'messages' && <AdminMessagesTab data={d} />}
+      {tab === 'classes' && <ClassesTab data={d} />}\n      {tab === 'messages' && <AdminMessagesTab data={d} />}\n      {tab === 'chatRecords' && <ChatRecordsTab />}
       {tab === 'certificates' && <ExperienceCertificatesTab tutors={d.tutors} onUpdated={() => q.refetch()} />}
       {tab === 'payments' && <PaymentsTab data={d} />}\n      {tab === 'paymentMethods' && <PaymentMethodsTab />}
       {tab === 'issues' && (d.issues.length ? <div className="stack">{d.issues.map((i: any) => <IssueCard key={i.id} i={i} />)}</div> : <Empty title="No problems reported" body="Reports from students and tutors appear here." />)}
