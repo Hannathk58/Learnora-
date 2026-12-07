@@ -147,7 +147,7 @@ router.post("/messages", requireAuth, async (req, res): Promise<void> => {
     .insert(messagesTable)
     .values({ fromProfileId: profile.id, toProfileId, body })
     .returning();
-  await notify(toProfileId, `New message from ${profile.displayName}`, body.slice(0, 120), "message");
+  await notify(toProfileId, `New message from ${profile.displayName}`, body.slice(0, 120), "message", `/profile?tab=messages&with=${profile.id}`);
   res.status(201).json({ id: created.id });
 });
 
@@ -190,6 +190,7 @@ router.get("/notifications", requireAuth, async (_req, res): Promise<void> => {
       title: n.title,
       body: n.body,
       kind: n.kind,
+      targetUrl: n.targetUrl,
       read: Boolean(n.readAt),
       createdAt: n.createdAt.toISOString(),
     })),
@@ -299,6 +300,7 @@ router.post("/classes", requireAuth, async (req, res): Promise<void> => {
     `New ${created.isDemo ? "demo " : ""}class request from ${profile.displayName}`,
     `${subject}${created.preferredTime ? ` · ${created.preferredTime}` : ""}`,
     "class_request",
+    "/profile?tab=classes",
   );
   res.status(201).json({ id: created.id });
 });
@@ -352,7 +354,7 @@ router.patch("/classes/:id", requireAuth, async (req, res): Promise<void> => {
       completed: "marked as completed",
       cancelled: "cancelled",
     };
-    await notify(other, `Class ${labels[status] ?? status}`, `${session.subject} · by ${profile.displayName}`, "class_update");
+    await notify(other, `Class ${labels[status] ?? status}`, `${session.subject} · by ${profile.displayName}`, "class_update", "/profile?tab=classes");
   }
   res.json({ ok: true, status });
 });
