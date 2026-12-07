@@ -120,6 +120,7 @@ export const notificationsTable = pgTable(
     body: text("body").notNull().default(""),
     // message | class_request | class_update | issue | general
     kind: text("kind").notNull().default("general"),
+    targetUrl: text("target_url").notNull().default("/profile?tab=notices"),
     readAt: timestamp("read_at", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()
