@@ -1,6 +1,6 @@
 import { type FormEvent, useEffect, useMemo, useState } from 'react';
 import { Link, useLocation, useSearch } from 'wouter';
-import { useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Bell, BriefcaseBusiness, Check, FilePlus2, GraduationCap, HeartHandshake, LifeBuoy, MessageCircle, Search, Send } from 'lucide-react';
 import {
   getGetAccountDashboardQueryKey, getGetAccountProfileQueryKey, useGetAccountDashboard, useGetAccountProfile,
@@ -333,6 +333,16 @@ function TutorPushSettings() {
   );
 }
 
+function PayFeesTab() {
+  const q = useQuery<{ id: string; name: string; instructions: string; enabled: boolean }[]>({ queryKey: ['public-payment-methods'], queryFn: () => apiFetch('/payment-methods'), retry: false });
+  if (q.isLoading) return <Loading />;
+  if (q.isError) return <ErrorBox message="Could not load payment options." retry={() => q.refetch()} />;
+  return <div className="page-narrow"><div className="card form-card">
+    <h2>Pay Fees</h2>
+    <p className="muted">Use only the payment options listed here. After paying, keep your transaction reference so Learnora can verify it.</p>
+    {q.data?.length ? <div className="stack">{q.data.map(method => <div className="card form-card" key={method.id}><h3>{method.name}</h3><p style={{ whiteSpace: 'pre-wrap' }}>{method.instructions}</p></div>)}</div> : <Alert kind="info">Payment options are not available yet. Please do not send money to anyone claiming to collect Learnora fees.</Alert>}
+  </div></div>;
+}
 /* ================= The page ================= */
 function Hub({ profile }: { profile: any }) {
   const search = useSearch();
@@ -367,7 +377,7 @@ function Hub({ profile }: { profile: any }) {
       {tab === 'messages' && <MessagesTab />}
       {tab === 'notices' && <NoticesTab />}
       {tab === 'applications' && <ApplicationsTab role={role} />}
-      {tab === 'fees' && role !== 'tutor' && <div className="page-narrow"><div className="card form-card"><h2>Pay Fees</h2><p className="muted">Your Learnora class fees and payment options will appear here.</p><Alert kind="info">Online payment is not enabled yet. Please do not send money to anyone claiming to collect Learnora fees. We will announce secure payment options here when they are ready.</Alert></div></div>}
+      {tab === 'fees' && role !== 'tutor' && <PayFeesTab />}
       {tab === 'details' && <div className="page-narrow"><DetailsForm existing={profile} /></div>}
       {tab === 'help' && <div className="page-narrow"><HelpTab /></div>}
     </div>
