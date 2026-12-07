@@ -60,6 +60,7 @@ export const tutorsTable = pgTable(
       .notNull()
       .default("unverified"),
     teachingHours: doublePrecision("teaching_hours").notNull().default(0),
+    certificateIssuedAt: timestamp("certificate_issued_at", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()
       .defaultNow(),
