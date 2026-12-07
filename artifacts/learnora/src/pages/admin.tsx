@@ -217,6 +217,23 @@ function PushSetupTab() {
   </div>;
 }
 
+function ExperienceCertificatesTab({ tutors, onUpdated }: { tutors: any[]; onUpdated: () => void }) {
+  const approve = useAction((id: string) => apiFetch(`/admin/tutors/${id}/certificate`, { method: "PATCH" }), []);
+  const eligible = tutors.filter((t: any) => t.hoursTaught >= 100);
+  return <div className="stack">
+    <p className="muted">Tutors appear here after completing 100 verified teaching hours. Approve a certificate to make it available in their profile.</p>
+    <Table head={["Tutor", "Teaching hours", "Certificate", "Action"]} empty={!eligible.length}>
+      {eligible.map((t: any) => <tr key={t.tutorId}>
+        <td><strong>{t.name}</strong><div className="muted small">{[t.city, t.state].filter(Boolean).join(", ")}</div></td>
+        <td>{t.hoursTaught} / 100</td>
+        <td>{t.certificateIssuedAt ? <Pill status="approved" /> : <Pill status="pending" />}</td>
+        <td>{t.certificateIssuedAt ? <span className="muted small">Issued {fmtDate(t.certificateIssuedAt)}</span> : <button className="btn btn-primary btn-sm" disabled={approve.isPending} onClick={() => approve.mutate(t.tutorId, { onSuccess: onUpdated })}>Approve certificate</button>}</td>
+      </tr>)}
+    </Table>
+    {approve.isError && <Alert kind="error">{(approve.error as Error).message}</Alert>}
+  </div>;
+}
+
 function AdminInner() {
   const q = useQuery<any>({ queryKey: keys.adminData, queryFn: () => apiFetch('/admin/data'), refetchInterval: 60000 });
   const [tab, setTab] = useState('overview');
@@ -225,7 +242,7 @@ function AdminInner() {
   if (q.isError || !q.data) return <ErrorBox message="Could not load the admin data." retry={() => q.refetch()} />;
   const d = q.data; const o = d.overview;
   const match = (name: string) => name.toLowerCase().includes(find.trim().toLowerCase());
-  const tabs = [['overview', 'Overview'], ['tutors', 'Tutors'], ['students', 'Students'], ['classes', 'Classes'], ['payments', 'Payments & bills'], ['paymentMethods', 'Payment Methods'], ['issues', `Issues${o.openIssues ? ` (${o.openIssues})` : ''}`], ['contact', 'Contact Details'], ['push', 'Phone Notifications']];
+  const tabs = [['overview', 'Overview'], ['tutors', 'Tutors'], ['certificates', 'Experience Certificates'], ['students', 'Students'], ['classes', 'Classes'], ['payments', 'Payments & bills'], ['paymentMethods', 'Payment Methods'], ['issues', `Issues${o.openIssues ? ` (${o.openIssues})` : ''}`], ['contact', 'Contact Details'], ['push', 'Phone Notifications']];
   const search = <div className="filter-row"><input className="input" placeholder="Search by name…" value={find} onChange={(e) => setFind(e.target.value)} /></div>;
   return (
     <>
@@ -266,6 +283,7 @@ function AdminInner() {
       )}
 
       {tab === 'classes' && <ClassesTab data={d} />}
+      {tab === 'certificates' && <ExperienceCertificatesTab tutors={d.tutors} onUpdated={() => q.refetch()} />}
       {tab === 'payments' && <PaymentsTab data={d} />}\n      {tab === 'paymentMethods' && <PaymentMethodsTab />}
       {tab === 'issues' && (d.issues.length ? <div className="stack">{d.issues.map((i: any) => <IssueCard key={i.id} i={i} />)}</div> : <Empty title="No problems reported" body="Reports from students and tutors appear here." />)}
       {tab === 'contact' && <ContactDetailsTab />}
