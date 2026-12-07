@@ -13,19 +13,24 @@ router.get("/admin/push-key-status", requireAdmin, (_req, res) => {
 });
 
 router.post("/admin/push-keys/generate", requireAdmin, (_req, res) => {
-  if (process.env.VAPID_PUBLIC_KEY || process.env.VAPID_PRIVATE_KEY) {
-    res.status(409).json({ error: "Push keys already exist in the server settings. Do not replace them unless you intend to reset tutor subscriptions." });
-    return;
+  try {
+    if (process.env.VAPID_PUBLIC_KEY || process.env.VAPID_PRIVATE_KEY) {
+      res.status(409).json({ error: "Push keys already exist in the server settings. Do not replace them unless you intend to reset tutor subscriptions." });
+      return;
+    }
+    const ecdh = createECDH("prime256v1");
+    ecdh.generateKeys();
+    const encode = (value: Buffer) => value.toString("base64").replace(/\\+/g, "-").replace(/\\//g, "_");
+    res.json({
+      publicKey: encode(ecdh.getPublicKey()),
+      privateKey: encode(ecdh.getPrivateKey()),
+      subject: "mailto:learnora.support2026@gmail.com",
+      warning: "Copy the private key directly into Render environment settings. Never share it in a chat or public place. This key is shown only once.",
+    });
+  } catch (error) {
+    console.error("[Learnora] VAPID key generation failed:", error);
+    res.status(500).json({ error: "The server could not generate push keys. Check the Render logs for the detailed error." });
   }
-  const ecdh = createECDH("prime256v1");
-  ecdh.generateKeys();
-  const encode = (value: Buffer) => value.toString("base64").replace(/=/g, "").replace(/\\+/g, "-").replace(/\\//g, "_");
-  res.json({
-    publicKey: encode(ecdh.getPublicKey()),
-    privateKey: encode(ecdh.getPrivateKey()),
-    subject: "mailto:learnora.support2026@gmail.com",
-    warning: "Copy the private key directly into Render environment settings. Never share it in a chat or public place. This key is shown only once.",
-  });
 });
 
 router.get("/push/public-key", (_req, res) => {
