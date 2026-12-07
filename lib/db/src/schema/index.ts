@@ -27,3 +27,5 @@ export * from "./ops";
 export * from "./contact";
 
 export * from "./push";
+
+export * from "./payment_methods";
