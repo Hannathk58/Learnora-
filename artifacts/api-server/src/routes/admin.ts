@@ -223,8 +223,14 @@ router.patch("/admin/classes/:id", requireAdmin, async (req, res): Promise<void>
   res.json({ ok: true });
 });
 
-router.get("/tutor/certificate", requireAdmin, async (_req, res): Promise<void> => {
-  res.status(403).json({ error: "This route is for tutor accounts." });
+router.get("/tutor/certificate", async (req, res): Promise<void> => {
+  const clerkUserId = getAuth(req).userId;
+  if (!clerkUserId) { res.status(401).json({ error: "Please sign in." }); return; }
+  const [profile] = await db.select().from(accountProfilesTable).where(eq(accountProfilesTable.clerkUserId, clerkUserId)).limit(1);
+  if (!profile) { res.status(404).json({ error: "Tutor profile not found." }); return; }
+  const [tutor] = await db.select().from(tutorsTable).where(eq(tutorsTable.profileId, profile.id)).limit(1);
+  if (!tutor) { res.status(404).json({ error: "Tutor profile not found." }); return; }
+  res.json({ name: profile.displayName, hours: tutor.teachingHours, certificateIssuedAt: tutor.certificateIssuedAt?.toISOString() ?? null });
 });
 
 router.patch("/admin/tutors/:id/certificate", requireAdmin, async (req, res): Promise<void> => {
