@@ -145,6 +145,36 @@ function ContactDetailsTab() {
   </form>;
 }
 
+
+function PaymentMethodsTab() {
+  type Method = { id: string; name: string; instructions: string; enabled: boolean };
+  const q = useQuery<{ methods: Method[] }>({ queryKey: ['admin-payment-methods'], queryFn: () => apiFetch('/admin/payment-methods'), retry: false });
+  const [methods, setMethods] = useState<Method[]>([]);
+  useEffect(() => { if (q.data) setMethods(q.data.methods); }, [q.data]);
+  const save = useAction((v: Method[]) => apiFetch('/admin/payment-methods', { method: 'PUT', body: JSON.stringify({ methods: v }) }), [['admin-payment-methods']]);
+  if (q.isLoading) return <Loading count={1} />;
+  if (q.isError) return <ErrorBox message="Could not load payment methods." retry={() => q.refetch()} />;
+  const update = (index: number, patch: Partial<Method>) => setMethods(current => current.map((m, i) => i === index ? { ...m, ...patch } : m));
+  const add = () => setMethods(current => [...current, { id: `custom-${Date.now()}`, name: '', instructions: '', enabled: false }]);
+  const remove = (index: number) => setMethods(current => current.filter((_, i) => i !== index));
+  return <div className="stack">
+    <div className="card form-card">
+      <h2 style={{ fontSize: 19 }}>Payment methods shown to students</h2>
+      <p className="muted">Edit names and instructions here. Only enabled methods appear on the student Pay Fees page. Keep methods disabled until you are ready to accept payments.</p>
+      {methods.map((m, i) => <div key={m.id} className="card form-card" style={{ marginBottom: 12 }}>
+        <div className="row-between"><strong>Payment method {i + 1}</strong><button type="button" className="btn btn-ghost btn-sm" onClick={() => remove(i)}>Remove</button></div>
+        <label className="check"><input type="checkbox" checked={m.enabled} onChange={e => update(i, { enabled: e.target.checked })} />Show this payment method to students</label>
+        <div className="field"><label>Method name</label><input value={m.name} onChange={e => update(i, { name: e.target.value })} placeholder="Google Pay / UPI, Bank transfer…" /></div>
+        <div className="field"><label>Payment details and instructions</label><textarea value={m.instructions} onChange={e => update(i, { instructions: e.target.value })} placeholder="Add UPI ID, bank details, or instructions…" /></div>
+      </div>)}
+      <button type="button" className="btn btn-soft" onClick={add}>Add payment method</button>
+      {save.isSuccess && <Alert kind="ok"><Check size={16} />Payment methods saved.</Alert>}
+      {save.isError && <Alert kind="error">{(save.error as Error).message}</Alert>}
+      <button className="btn btn-primary" disabled={save.isPending || methods.length > 20} onClick={() => save.mutate(methods)}>{save.isPending ? 'Saving…' : 'Save payment methods'}</button>
+    </div>
+  </div>;
+}
+
 function PushSetupTab() {
   const status = useQuery<{ configured: boolean }>({
     queryKey: ['admin-push-key-status'],
@@ -190,7 +220,7 @@ function AdminInner() {
   if (q.isError || !q.data) return <ErrorBox message="Could not load the admin data." retry={() => q.refetch()} />;
   const d = q.data; const o = d.overview;
   const match = (name: string) => name.toLowerCase().includes(find.trim().toLowerCase());
-  const tabs = [['overview', 'Overview'], ['tutors', 'Tutors'], ['students', 'Students'], ['classes', 'Classes'], ['payments', 'Payments & bills'], ['issues', `Issues${o.openIssues ? ` (${o.openIssues})` : ''}`], ['contact', 'Contact Details'], ['push', 'Phone Notifications']];
+  const tabs = [['overview', 'Overview'], ['tutors', 'Tutors'], ['students', 'Students'], ['classes', 'Classes'], ['payments', 'Payments & bills'], ['paymentMethods', 'Payment Methods'], ['issues', `Issues${o.openIssues ? ` (${o.openIssues})` : ''}`], ['contact', 'Contact Details'], ['push', 'Phone Notifications']];
   const search = <div className="filter-row"><input className="input" placeholder="Search by name…" value={find} onChange={(e) => setFind(e.target.value)} /></div>;
   return (
     <>
@@ -231,7 +261,7 @@ function AdminInner() {
       )}
 
       {tab === 'classes' && <ClassesTab data={d} />}
-      {tab === 'payments' && <PaymentsTab data={d} />}
+      {tab === 'payments' && <PaymentsTab data={d} />}\n      {tab === 'paymentMethods' && <PaymentMethodsTab />}
       {tab === 'issues' && (d.issues.length ? <div className="stack">{d.issues.map((i: any) => <IssueCard key={i.id} i={i} />)}</div> : <Empty title="No problems reported" body="Reports from students and tutors appear here." />)}
       {tab === 'contact' && <ContactDetailsTab />}
       {tab === 'push' && <PushSetupTab />}
