@@ -580,6 +580,12 @@ table.data tr:last-child td { border-bottom: 0; }
   .bill { position: absolute; inset: 0 auto auto 0; width: 100%; border: 0; }
 }
 
+
+@media (max-width: 760px) {
+  .requirements-page-head .page-head { flex-direction: column; align-items: stretch; }
+  .requirements-page-head .requirement-post-btn { width: 100%; min-height: 50px; }
+}
+
 /* ---------- Responsive ---------- */
 @media (max-width: 900px) {
   .hero-inner { grid-template-columns: 1fr; padding-block: 36px 40px; }
