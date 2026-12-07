@@ -308,7 +308,7 @@ router.post("/requirements", requireAuth, async (req, res): Promise<void> => {
     : `New requirement for ${subjectLabel}. Open Find Students to view and apply.`;
   await Promise.all(
     tutorProfiles.map((tutor) =>
-      notify(tutor.profileId, "New tutoring requirement", notificationBody, "general", "/requirements"),
+      notify(tutor.profileId, "New tutoring requirement", notificationBody, "general", `/requirements/${created.id}`),
     ),
   );
   const response = mapRequirement(
