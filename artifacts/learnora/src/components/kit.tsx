@@ -1,4 +1,5 @@
 import { type ReactNode } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { FaInstagram, FaWhatsapp } from 'react-icons/fa';
 import { Link, useLocation } from 'wouter';
 import { Show, useAuth, useClerk } from '@clerk/react';
@@ -8,7 +9,8 @@ import {
 } from 'lucide-react';
 import { getGetAccountProfileQueryKey, useGetAccountProfile } from '@workspace/api-client-react';
 import { useIsAdmin, useSummary } from '@/lib/api';
-import { SITE, basePath, contactLinks } from '@/lib/site';
+import { SITE, basePath } from '@/lib/site';
+import { apiFetch } from '@/lib/api';
 
 /* ---------- Small building blocks ---------- */
 export function Avatar({ name, photo, large = false }: { name: string; photo?: string | null; large?: boolean }) {
@@ -106,11 +108,22 @@ export function CertBanner({ hours, signedIn = false }: { hours?: number; signed
 
 /* ---------- Contact us ---------- */
 export function ContactSection() {
+  const q = useQuery<{ phone: string; email: string; whatsapp: string; instagram: string }>({
+    queryKey: ['public-contact-details'],
+    queryFn: () => apiFetch('/contact-details'),
+    staleTime: 60000,
+  });
+  const details = q.data ?? {
+    phone: SITE.phone,
+    email: 'learnora.support2026@gmail.com',
+    whatsapp: '919000000000',
+    instagram: 'learnora.official.in',
+  };
   const items = [
-    { cls: '', Icon: Phone, label: 'Call us', value: SITE.phone, href: contactLinks.phone },
-    { cls: '', Icon: Mail, label: 'Email us', value: SITE.email, href: contactLinks.email },
-    { cls: 'wa', Icon: FaWhatsapp, label: 'WhatsApp (direct chat)', value: 'Message us on WhatsApp', href: contactLinks.whatsapp },
-    { cls: 'ig', Icon: FaInstagram, label: 'Instagram', value: `@${SITE.instagram.replace(/^@/, '')}`, href: contactLinks.instagram },
+    { cls: '', Icon: Phone, label: 'Call us', value: details.phone, href: `tel:${details.phone.replace(/[^+\\d]/g, '')}` },
+    { cls: '', Icon: Mail, label: 'Email us', value: details.email, href: `mailto:${details.email}` },
+    { cls: 'wa', Icon: FaWhatsapp, label: 'WhatsApp (direct chat)', value: 'Message us on WhatsApp', href: `https://wa.me/${details.whatsapp.replace(/\\D/g, '')}?text=${encodeURIComponent('Hi Learnora, I need some help.')}` },
+    { cls: 'ig', Icon: FaInstagram, label: 'Instagram', value: `@${details.instagram.replace(/^@/, '')}`, href: `https://instagram.com/${details.instagram.replace(/^@/, '')}` },
   ];
   return (
     <section className="contact-section" id="contact">
