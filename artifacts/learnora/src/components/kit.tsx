@@ -91,7 +91,7 @@ export function CertBanner({ hours, signedIn = false }: { hours?: number; signed
       <div className="cert-seal"><Award size={36} /></div>
       <div className="grow" style={{ position: 'relative', zIndex: 1 }}>
         <h3>Teach with us. Earn your Experience Certificate.</h3>
-        <p>Complete {SITE.certificateHours} teaching hours on Learnora and receive an official Teaching Experience Certificate for your career.</p>
+        <p>Complete {SITE.certificateHours} verified teaching hours on Learnora. Your certificate will be issued after admin approval.</p>
         {hours !== undefined && (
           <>
             <div className="progress" aria-label="Certificate progress"><div className="progress-bar" style={{ width: `${pct}%` }} /></div>
