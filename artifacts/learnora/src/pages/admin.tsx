@@ -1,4 +1,4 @@
-import { type FormEvent, type ReactNode, useEffect, useState } from 'react';
+import { type FormEvent, type ReactNode, useEffect, useMemo, useState } from 'react';
 import { useAuth } from '@clerk/react';
 import { useQuery } from '@tanstack/react-query';
 import { Check, Printer, ShieldCheck, X, Send } from 'lucide-react';
@@ -261,7 +261,7 @@ function AdminMessagesTab({ data }: { data: any }) {
         <div className="card chat-pane">
           <strong>Conversation with {current.name}</strong>
           <div className="bubbles" style={{ minHeight: 180 }}>
-            {thread.length ? thread.map((m: any) => <div key={m.id} className={`bubble ${m.fromMe ? 'me' : ''}`}>{m.body}<small>{when(m.createdAt)}</small></div>) : <p className="muted small">No messages yet. Send the first message below.</p>}
+            {thread.length ? thread.map((m: any) => <div key={m.id} className={`bubble ${m.fromMe ? 'me' : ''}`}>{m.body}<small>{fmtDate(m.createdAt)}</small></div>) : <p className="muted small">No messages yet. Send the first message below.</p>}
           </div>
           <form className="row" style={{ flexWrap: 'nowrap' }} onSubmit={(e) => { e.preventDefault(); if (!body.trim()) return; send.mutate({ toProfileId: selected, body }, { onSuccess: () => { setBody(''); q.refetch(); } }); }}>
             <input className="input grow" value={body} onChange={(e) => setBody(e.target.value)} placeholder="Write a message…" maxLength={2000} />
@@ -301,7 +301,7 @@ function ChatRecordsTab() {
       <div className="field"><label>Search by either person's name</label><input className="input" value={find} onChange={(e) => setFind(e.target.value)} placeholder="Search student or tutor…" /></div>
       {filtered.length ? <div className="stack">
         {filtered.map((c) => <button type="button" key={c.id} className={`card item ${selected === c.id ? 'unread' : ''}`} style={{ width: '100%', textAlign: 'left', cursor: 'pointer' }} onClick={() => setSelected(c.id)}>
-          <div className="item-body"><strong>{c.aName} ({roleLabel(c.aRole)}) ↔ {c.bName} ({roleLabel(c.bRole)})</strong><span className="muted small">{c.items.length} messages · Last: {when(c.items[c.items.length - 1].createdAt)}</span></div>
+          <div className="item-body"><strong>{c.aName} ({roleLabel(c.aRole)}) ↔ {c.bName} ({roleLabel(c.bRole)})</strong><span className="muted small">{c.items.length} messages · Last: {fmtDate(c.items[c.items.length - 1].createdAt)}</span></div>
         </button>)}
       </div> : <Empty title="No chat records found" body="Conversations appear here after users exchange in-app messages." />}
     </div>
@@ -309,7 +309,7 @@ function ChatRecordsTab() {
       <div className="row-between"><strong>{current.aName} ↔ {current.bName}</strong><button className="btn btn-ghost btn-sm" onClick={() => setSelected('')}>Close</button></div>
       <p className="muted small">Read-only conversation · {current.items.length} messages</p>
       <div className="bubbles" style={{ minHeight: 180 }}>
-        {current.items.slice().sort((a: any,b: any) => a.createdAt.localeCompare(b.createdAt)).map((m: any) => <div key={m.id} className={`bubble ${m.fromProfileId === current.aId ? 'me' : ''}`}><strong>{m.fromName}</strong><div>{m.body}</div><small>{when(m.createdAt)}</small></div>)}
+        {current.items.slice().sort((a: any,b: any) => a.createdAt.localeCompare(b.createdAt)).map((m: any) => <div key={m.id} className={`bubble ${m.fromProfileId === current.aId ? 'me' : ''}`}><strong>{m.fromName}</strong><div>{m.body}</div><small>{fmtDate(m.createdAt)}</small></div>)}
       </div>
     </div>}
   </div>;
