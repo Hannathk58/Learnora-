@@ -278,6 +278,57 @@ function HelpTab() {
   );
 }
 
+
+/* ================= Phone notifications ================= */
+function TutorPushSettings() {
+  const [status, setStatus] = useState('Checking notification support…');
+  const [busy, setBusy] = useState(false);
+  const [supported, setSupported] = useState(false);
+
+  useEffect(() => {
+    const ok = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+    setSupported(ok);
+    if (!ok) setStatus('Phone notifications are not supported by this browser.');
+    else if (Notification.permission === 'denied') setStatus('Notifications are blocked in your browser settings.');
+    else setStatus('Enable phone notifications to receive new student requirements.');
+  }, []);
+
+  const enable = async () => {
+    setBusy(true);
+    setStatus('');
+    try {
+      if (!supported) throw new Error('This browser does not support push notifications.');
+      const permission = await Notification.requestPermission();
+      if (permission !== 'granted') throw new Error('Please allow notifications in your browser.');
+      const { publicKey } = await apiFetch<{ publicKey: string }>('/push/public-key');
+      if (!publicKey) throw new Error('Phone notifications are not configured on the Learnora server yet.');
+      const registration = await navigator.serviceWorker.ready;
+      const existing = await registration.pushManager.getSubscription();
+      const subscription = existing ?? await registration.pushManager.subscribe({
+        userVisibleOnly: true,
+        applicationServerKey: Uint8Array.from(atob(publicKey.replace(/-/g, '+').replace(/_/g, '/')), (ch) => ch.charCodeAt(0)),
+      });
+      await apiFetch('/push/subscribe', { method: 'POST', body: JSON.stringify({ subscription: subscription.toJSON() }) });
+      setStatus('Phone notification permission saved for this tutor account.');
+    } catch (error) {
+      setStatus(error instanceof Error ? error.message : 'Could not enable notifications. Please try again.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="card form-card" style={{ marginBottom: 20 }}>
+      <h2 style={{ fontSize: 19 }}>Phone notifications</h2>
+      <p className="muted">Allow Learnora to notify you when students post new tutoring requirements.</p>
+      <button type="button" className="btn btn-primary" disabled={busy || !supported || Notification.permission === 'denied'} onClick={enable}>
+        {busy ? 'Enabling…' : 'Enable Phone Notifications'}
+      </button>
+      {status && <p className="muted small" role="status" style={{ marginTop: 10 }}>{status}</p>}
+    </div>
+  );
+}
+
 /* ================= The page ================= */
 function Hub({ profile }: { profile: any }) {
   const search = useSearch();
@@ -299,6 +350,7 @@ function Hub({ profile }: { profile: any }) {
         {role !== 'tutor' && <Link href="/requirements/new" className="btn btn-ghost hide-mobile"><FilePlus2 size={16} />Post requirement</Link>}
       </div>
       {role === 'tutor' && <div style={{ marginBottom: 20 }}><CertBanner signedIn hours={dash.data?.teachingHours ?? 0} /></div>}
+      {role === 'tutor' && <TutorPushSettings />}
       <div style={{ marginBottom: 16 }}><Alert kind="info"><MessageCircle size={16} />Messages and class requests appear below, and we also send you a notification when you get a new one.</Alert></div>
       <div className="tabs" role="tablist">
         {tabs.map(([key, label]) => (
