@@ -293,7 +293,7 @@ router.patch("/admin/payments/:id", requireAdmin, async (req, res): Promise<void
   if (status === "paid_out") {
     const [tutor] = await db.select().from(tutorsTable).where(eq(tutorsTable.id, payment.tutorId)).limit(1);
     if (tutor) {
-      await notify(tutor.profileId, "Payment sent to you", `Bill ${payment.billNumber} · ₹${payment.tutorShare}`, "general");
+      await notify(tutor.profileId, "Payment sent to you", `Bill ${payment.billNumber} · ₹${payment.tutorShare}`, "general", "/profile?tab=notices");
     }
   }
   res.json({ ok: true });
@@ -312,7 +312,7 @@ router.patch("/admin/issues/:id", requireAdmin, async (req, res): Promise<void> 
     return;
   }
   if (status === "resolved") {
-    await notify(issue.reportedByProfileId, "Your problem was looked at", adminNote || issue.subject, "issue");
+    await notify(issue.reportedByProfileId, "Your problem was looked at", adminNote || issue.subject, "issue", "/profile?tab=help");
   }
   res.json({ ok: true });
 });
