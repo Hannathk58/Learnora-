@@ -1,7 +1,7 @@
 import { type FormEvent, type ReactNode, useEffect, useState } from 'react';
 import { useAuth } from '@clerk/react';
 import { useQuery } from '@tanstack/react-query';
-import { Check, Printer, ShieldCheck, X } from 'lucide-react';
+import { Check, Printer, ShieldCheck, X, Send } from 'lucide-react';
 import { Alert, Empty, ErrorBox, Loading, PageHead, Pill, Shell } from '@/components/kit';
 import { apiFetch, keys, useAction } from '@/lib/api';
 import { fmtDate, roleLabel } from '@/lib/site';
@@ -234,6 +234,47 @@ function ExperienceCertificatesTab({ tutors, onUpdated }: { tutors: any[]; onUpd
   </div>;
 }
 
+function AdminMessagesTab({ data }: { data: any }) {
+  const people = [
+    ...data.students.map((p: any) => ({ id: p.profileId, name: p.name, role: p.role })),
+    ...data.tutors.map((p: any) => ({ id: p.profileId, name: p.name, role: 'tutor' })),
+  ];
+  const q = useQuery<any[]>({ queryKey: keys.messages, queryFn: () => apiFetch('/messages'), refetchInterval: 15000, retry: false });
+  const [selected, setSelected] = useState('');
+  const [body, setBody] = useState('');
+  const send = useAction((v: any) => apiFetch('/messages', { method: 'POST', body: JSON.stringify(v) }), [keys.messages]);
+  const current = people.find((p) => p.id === selected);
+  const thread = (q.data ?? []).filter((m: any) => m.partnerProfileId === selected).slice().reverse();
+  if (q.isLoading) return <Loading />;
+  if (q.isError) return <ErrorBox message="Could not open admin messages. Make sure the admin account has completed its Learnora profile." retry={() => q.refetch()} />;
+  return <div className="stack">
+    <div className="card form-card">
+      <h2 style={{ fontSize: 19 }}>Message a student or tutor</h2>
+      <p className="muted">Choose a person to start a private in-app conversation. They will receive a Learnora message notification.</p>
+      <div className="field"><label>Choose student / parent / tutor</label>
+        <select value={selected} onChange={(e) => setSelected(e.target.value)}>
+          <option value="">Select a person…</option>
+          {people.map((p) => <option key={p.id} value={p.id}>{p.name} · {roleLabel(p.role)}</option>)}
+        </select>
+      </div>
+      {current && <>
+        <div className="card chat-pane">
+          <strong>Conversation with {current.name}</strong>
+          <div className="bubbles" style={{ minHeight: 180 }}>
+            {thread.length ? thread.map((m: any) => <div key={m.id} className={`bubble ${m.fromMe ? 'me' : ''}`}>{m.body}<small>{when(m.createdAt)}</small></div>) : <p className="muted small">No messages yet. Send the first message below.</p>}
+          </div>
+          <form className="row" style={{ flexWrap: 'nowrap' }} onSubmit={(e) => { e.preventDefault(); if (!body.trim()) return; send.mutate({ toProfileId: selected, body }, { onSuccess: () => { setBody(''); q.refetch(); } }); }}>
+            <input className="input grow" value={body} onChange={(e) => setBody(e.target.value)} placeholder="Write a message…" maxLength={2000} />
+            <button className="btn btn-primary" disabled={send.isPending || !body.trim()}><Send size={16} />Send</button>
+          </form>
+          {send.isError && <Alert kind="error">{(send.error as Error).message}</Alert>}
+        </div>
+      </>}
+      {!current && <Empty title="Choose someone to message" body="You can contact any student, parent or tutor from this list." />}
+    </div>
+  </div>;
+}
+
 function AdminInner() {
   const q = useQuery<any>({ queryKey: keys.adminData, queryFn: () => apiFetch('/admin/data'), refetchInterval: 60000 });
   const [tab, setTab] = useState('overview');
@@ -242,7 +283,7 @@ function AdminInner() {
   if (q.isError || !q.data) return <ErrorBox message="Could not load the admin data." retry={() => q.refetch()} />;
   const d = q.data; const o = d.overview;
   const match = (name: string) => name.toLowerCase().includes(find.trim().toLowerCase());
-  const tabs = [['overview', 'Overview'], ['tutors', 'Tutors'], ['certificates', 'Experience Certificates'], ['students', 'Students'], ['classes', 'Classes'], ['payments', 'Payments & bills'], ['paymentMethods', 'Payment Methods'], ['issues', `Issues${o.openIssues ? ` (${o.openIssues})` : ''}`], ['contact', 'Contact Details'], ['push', 'Phone Notifications']];
+  const tabs = [['overview', 'Overview'], ['tutors', 'Tutors'], ['certificates', 'Experience Certificates'], ['students', 'Students'], ['messages', 'Messages'], ['classes', 'Classes'], ['payments', 'Payments & bills'], ['paymentMethods', 'Payment Methods'], ['issues', `Issues${o.openIssues ? ` (${o.openIssues})` : ''}`], ['contact', 'Contact Details'], ['push', 'Phone Notifications']];
   const search = <div className="filter-row"><input className="input" placeholder="Search by name…" value={find} onChange={(e) => setFind(e.target.value)} /></div>;
   return (
     <>
@@ -282,7 +323,7 @@ function AdminInner() {
           </Table></>
       )}
 
-      {tab === 'classes' && <ClassesTab data={d} />}
+      {tab === 'classes' && <ClassesTab data={d} />}\n      {tab === 'messages' && <AdminMessagesTab data={d} />}
       {tab === 'certificates' && <ExperienceCertificatesTab tutors={d.tutors} onUpdated={() => q.refetch()} />}
       {tab === 'payments' && <PaymentsTab data={d} />}\n      {tab === 'paymentMethods' && <PaymentMethodsTab />}
       {tab === 'issues' && (d.issues.length ? <div className="stack">{d.issues.map((i: any) => <IssueCard key={i.id} i={i} />)}</div> : <Empty title="No problems reported" body="Reports from students and tutors appear here." />)}
