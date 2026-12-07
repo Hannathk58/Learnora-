@@ -287,7 +287,7 @@ function Hub({ profile }: { profile: any }) {
   const role = profile.role as string;
   const tab = new URLSearchParams(search).get('tab') ?? 'classes';
   const badges: Record<string, number> = { classes: summary.data?.pendingClassRequests ?? 0, messages: summary.data?.unreadMessages ?? 0, notices: summary.data?.unreadNotifications ?? 0 };
-  const tabs = [['classes', 'Class requests'], ['messages', 'Messages'], ['notices', 'Notifications'], ['applications', 'Applications'], ['details', 'My details'], ['help', 'Help']] as const;
+  const tabs = [['classes', 'Class requests'], ['messages', 'Messages'], ['notices', 'Notifications'], ['applications', 'Applications'], ...(role === 'tutor' ? [] : [['fees', 'Pay Fees'] as const]), ['details', 'My details'], ['help', 'Help']] as const;
   return (
     <div className="page-wrap page">
       <div className="card card-pad row" style={{ marginBottom: 20, flexWrap: 'nowrap' }}>
@@ -311,6 +311,7 @@ function Hub({ profile }: { profile: any }) {
       {tab === 'messages' && <MessagesTab />}
       {tab === 'notices' && <NoticesTab />}
       {tab === 'applications' && <ApplicationsTab role={role} />}
+      {tab === 'fees' && role !== 'tutor' && <div className="page-narrow"><div className="card form-card"><h2>Pay Fees</h2><p className="muted">Your Learnora class fees and payment options will appear here.</p><Alert kind="info">Online payment is not enabled yet. Please do not send money to anyone claiming to collect Learnora fees. We will announce secure payment options here when they are ready.</Alert></div></div>}
       {tab === 'details' && <div className="page-narrow"><DetailsForm existing={profile} /></div>}
       {tab === 'help' && <div className="page-narrow"><HelpTab /></div>}
     </div>
