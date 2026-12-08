@@ -246,20 +246,59 @@ function AchievementsTab({ role }: { role: string }) {
   const awards = (q.data ?? []).filter(a => role === 'tutor' ? a.category === 'tutor' : a.category === 'student');
   const issued = awards.filter(a => a.status === 'issued');
   const count = progress.data?.completedClasses ?? 0;
-  if (role === 'tutor') return <div className="stack">
-    <div className="card form-card">
-      <h2>My tutor achievement journey</h2>
-      <p className="muted">Your verified teaching-hour and active-teaching milestones appear here. Earned rewards remain permanent.</p>
-      <div className="stat-grid"><div className="card stat"><span>Tutor achievements</span><strong>{awards.length}</strong></div><div className="card stat"><span>Approved</span><strong>{issued.length}</strong></div></div>
-      <div className="stack">{awards.length ? awards.map(a => <div className="card item" key={a.id}>
-        <span className="notice-icon"><GraduationCap size={20}/></span><div className="item-body">
-          <div className="row-between"><strong>{a.title}</strong><Pill status={a.status === 'issued' ? 'approved' : 'pending'} /></div>
-          <span className="muted small">Tutor milestone · Earned {fmtDate(a.earnedAt)}</span>
-          <span className="muted small">{a.certificateType === 'badge+appreciation+experience' ? 'Badge + Appreciation + Experience Certificate' : 'Badge + Appreciation Certificate'}</span>
-          {a.issuedAt && <span className="muted small">Approved {fmtDate(a.issuedAt)}</span>}
-        </div></div>) : <Empty title="Your tutor journey starts here" body="Complete verified teaching hours to unlock tutor achievements." />}</div>
-    </div>
-  </div>;
+  if (role === 'tutor') {
+    const hours = Number(progress.data?.teachingHours ?? 0);
+    const activeMonths = Number(progress.data?.activeMonths ?? 0);
+    const tutorLevels = [
+      { key: 'hours-50', label: '50 teaching hours', value: 50, current: hours, unit: 'hours' },
+      { key: 'hours-100', label: '100 teaching hours', value: 100, current: hours, unit: 'hours' },
+      ...Array.from({ length: Math.max(10, Math.ceil(activeMonths / 6) + 1) }, (_, i) => {
+        const months = (i + 1) * 6;
+        return { key: `service-${months}`, label: months % 12 === 0 ? `${months / 12} year${months === 12 ? '' : 's'} active teaching` : `${months} months active teaching`, value: months, current: activeMonths, unit: 'months' };
+      }),
+    ];
+    const next = tutorLevels.find(level => level.current < level.value);
+    const progressPct = next ? Math.min(100, Math.round(next.current / next.value * 100)) : 100;
+    return <div className="stack">
+      <div className="card form-card">
+        <h2>My tutor achievement journey</h2>
+        <p className="muted">Your verified classes, teaching hours and active-teaching milestones appear here. Earned rewards remain permanent.</p>
+        <div className="stat-grid">
+          <div className="card stat"><span>Verified classes completed</span><strong>{count}</strong></div>
+          <div className="card stat"><span>Verified teaching hours</span><strong>{hours.toFixed(1)}</strong></div>
+          <div className="card stat"><span>Active teaching months</span><strong>{activeMonths}</strong></div>
+          <div className="card stat"><span>Achievements earned</span><strong>{awards.length}</strong></div>
+        </div>
+        <div className="card" style={{ padding: 16, marginBottom: 16 }}>
+          <div className="row-between"><strong>{next ? `${Math.max(0, next.value - next.current)} ${next.unit} to next milestone` : 'All current milestones completed'}</strong><span className="muted small">{progressPct}%</span></div>
+          <div style={{ height: 9, borderRadius: 20, background: 'var(--border)', overflow: 'hidden', marginTop: 10 }}><div style={{ width: `${progressPct}%`, height: '100%', borderRadius: 20, background: 'var(--accent)' }} /></div>
+          {next && <p className="muted small" style={{ marginBottom: 0 }}>Next: {next.label}</p>}
+        </div>
+        <h3>Tutor milestone path</h3>
+        <div className="stack" style={{ gap: 10 }}>
+          {tutorLevels.map(level => {
+            const done = level.current >= level.value;
+            const type = level.unit === 'hours' ? (level.value === 100 ? 'Badge + Appreciation + Experience Certificate' : 'Badge + Appreciation Certificate') : 'Badge + Appreciation + Experience Certificate';
+            return <div className="card item" key={level.key} style={{ borderColor: done ? 'var(--accent)' : 'var(--border)', opacity: done ? 1 : 0.78 }}>
+              <span className="notice-icon" style={{ background: done ? 'var(--accent-soft)' : 'var(--surface)' }}><GraduationCap size={20}/></span>
+              <div className="item-body"><div className="row-between"><strong>{level.label}</strong><Pill status={done ? 'approved' : 'pending'} /></div>
+                <span className="muted small">{level.current} / {level.value} {level.unit} · {done ? 'Unlocked' : 'In progress'}</span>
+                <span className="muted small">{type}</span>
+              </div>
+            </div>;
+          })}
+        </div>
+        <h3 style={{ marginTop: 22 }}>My earned tutor rewards</h3>
+        <div className="stack">{awards.length ? awards.map(a => <div className="card item" key={a.id}>
+          <span className="notice-icon"><GraduationCap size={20}/></span><div className="item-body">
+            <div className="row-between"><strong>{a.title}</strong><Pill status={a.status === 'issued' ? 'approved' : 'pending'} /></div>
+            <span className="muted small">Tutor milestone · Earned {fmtDate(a.earnedAt)}</span>
+            <span className="muted small">{a.certificateType === 'badge+appreciation+experience' ? 'Badge + Appreciation + Experience Certificate' : 'Badge + Appreciation Certificate'}</span>
+            {a.issuedAt && <span className="muted small">Approved {fmtDate(a.issuedAt)}</span>}
+          </div></div>) : <Empty title="Your tutor journey starts here" body="Complete verified teaching hours to unlock tutor achievements." />}</div>
+      </div>
+    </div>;
+  }
   const levels = [
     { n: 1, title: 'First Step' }, { n: 5, title: 'Learning Explorer' }, { n: 10, title: 'Rising Star' },
     { n: 25, title: 'Knowledge Seeker' }, { n: 50, title: 'Super Learner' }, { n: 100, title: 'Learnora Champion' },
@@ -455,7 +494,8 @@ function Hub({ profile }: { profile: any }) {
       </div>
       {tab === 'classes' && <ClassesTab role={role} />}
       {tab === 'messages' && <MessagesTab />}
-      {tab === 'notices' && <NoticesTab />}\n      {tab === 'achievements' && <AchievementsTab role={role} />}
+      {tab === 'notices' && <NoticesTab />}
+      {tab === 'achievements' && <AchievementsTab role={role} />}
       {tab === 'certificate' && role === 'tutor' && <TutorCertificateTab />}
       {tab === 'applications' && <ApplicationsTab role={role} />}
       {tab === 'fees' && role !== 'tutor' && <PayFeesTab />}
