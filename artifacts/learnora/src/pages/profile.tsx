@@ -265,7 +265,7 @@ function AchievementsTab({ role }: { role: string }) {
     const tutorLevels = [
       { key: 'hours-50', label: '50 teaching hours', value: 50, current: hours, unit: 'hours' },
       { key: 'hours-100', label: '100 teaching hours', value: 100, current: hours, unit: 'hours' },
-      ...Array.from({ length: Math.max(10, Math.ceil(activeMonths / 6) + 1) }, (_, i) => {
+      ...Array.from({ length: Math.max(40, Math.ceil(activeMonths / 6) + 1) }, (_, i) => {
         const months = (i + 1) * 6;
         return { key: `service-${months}`, label: months % 12 === 0 ? `${months / 12} year${months === 12 ? '' : 's'} active teaching` : `${months} months active teaching`, value: months, current: activeMonths, unit: 'months' };
       }),
@@ -327,20 +327,24 @@ function AchievementsTab({ role }: { role: string }) {
       <h2>My achievement journey</h2>
       <p className="muted">Every verified completed class moves you forward. Your earned rewards stay with you permanently.</p>
       <div className="stat-grid"><div className="card stat"><span>Classes completed</span><strong>{count}</strong></div><div className="card stat"><span>Rewards earned</span><strong>{awards.length}</strong></div></div>
-      <div className="card" style={{ padding: 16, marginBottom: 16 }}>
-        <div className="row-between"><strong>{next ? `${next.n - count} classes to next badge` : 'All current milestones completed'}</strong><span className="muted small">{percent}%</span></div>
-        <div style={{ height: 9, borderRadius: 20, background: 'var(--border)', overflow: 'hidden', marginTop: 10 }}><div style={{ width: `${percent}%`, height: '100%', borderRadius: 20, background: 'var(--accent)' }} /></div>
-        {next && <p className="muted small" style={{ marginBottom: 0 }}>Next: {next.title} · {next.n} completed classes</p>}
+      <div className="card" style={{ padding: 18, marginBottom: 16, background: 'linear-gradient(135deg, var(--accent-soft), var(--surface))' }}>
+        <div className="row-between"><strong>{next ? `${next.n - count} classes to your next reward` : 'You completed every displayed level!'}</strong><span className="muted small">{percent}%</span></div>
+        <div style={{ height: 12, borderRadius: 20, background: 'var(--border)', overflow: 'hidden', marginTop: 12 }}><div style={{ width: `${percent}%`, height: '100%', borderRadius: 20, background: 'var(--accent)', transition: 'width .3s' }} /></div>
+        {next && <p className="muted small" style={{ marginBottom: 0, marginTop: 9 }}>Next stop: {next.title} · {next.n} completed classes</p>}
       </div>
-      <h3>Milestone road</h3>
-      <div className="stack" style={{ gap: 10 }}>
+      <h3>🏆 Your learning adventure</h3>
+      <p className="muted small">Move along the path, unlock badges and collect special certificates. Locked rewards show what is waiting ahead.</p>
+      <div className="stack" style={{ gap: 12 }}>
         {levels.map((level, index) => {
           const done = count >= level.n;
           const special = level.n % 100 === 0;
-          return <div key={level.n} className="card item" style={{ borderColor: done ? 'var(--accent)' : 'var(--border)', opacity: done ? 1 : 0.78 }}>
-            <span className="notice-icon" style={{ background: done ? 'var(--accent-soft)' : 'var(--surface)' }}><GraduationCap size={20}/></span>
-            <div className="item-body"><div className="row-between"><strong>{level.title}</strong><Pill status={done ? 'approved' : 'pending'} /></div>
-              <span className="muted small">{level.n} completed classes · {done ? 'Unlocked' : 'Locked'}{special ? ' · Appreciation Certificate milestone' : ' · Badge milestone'}</span>
+          const current = !done && (!levels[index - 1] || count >= levels[index - 1].n);
+          return <div key={level.n} className="card" style={{ padding: 14, border: `1px solid ${done || current ? 'var(--accent)' : 'var(--border)'}`, background: done ? 'var(--accent-soft)' : 'var(--surface)', opacity: done || current ? 1 : 0.72, marginLeft: index % 2 ? 22 : 0, marginRight: index % 2 ? 0 : 22 }}>
+            <div className="row" style={{ gap: 12, alignItems: 'center' }}>
+              <div style={{ width: 48, height: 48, flexShrink: 0, borderRadius: 16, display: 'grid', placeItems: 'center', fontSize: 25, background: done ? 'var(--accent)' : 'var(--border)', color: done ? 'white' : 'var(--muted)' }}>{done ? '🏅' : current ? '⭐' : '🔒'}</div>
+              <div className="item-body"><div className="row-between"><strong>{level.title}</strong><Pill status={done ? 'approved' : current ? 'pending' : 'locked'} /></div>
+                <span className="muted small">{level.n} completed classes · {special ? 'Badge + Appreciation Certificate' : 'Achievement badge'}</span>
+              </div>
             </div>
           </div>;
         })}
