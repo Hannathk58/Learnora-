@@ -332,7 +332,7 @@ function RecognitionTab() {
     <Table head={['User','Role','Achievement','Reward','Eligible','Status','Action']} empty={!rows.length}>
       {rows.map(a => <tr key={a.id}>
         <td><strong>{a.name}</strong></td><td>{roleLabel(a.role)}</td><td>{a.title}</td>
-        <td>{a.certificateType === 'badge' ? 'Badge' : a.certificateType === 'appreciation+experience' ? 'Appreciation + Experience certificate' : 'Appreciation certificate'}</td>
+        <td>{a.certificateType === 'badge' ? 'Badge' : a.certificateType === 'badge+appreciation+experience' ? 'Badge + Appreciation + Experience certificate' : a.certificateType === 'badge+appreciation' ? 'Badge + Appreciation certificate' : a.certificateType === 'appreciation+experience' ? 'Appreciation + Experience certificate' : a.certificateType === 'badge' ? 'Badge' : 'Appreciation certificate'}</td>
         <td>{fmtDate(a.earnedAt)}</td><td>{a.status === 'issued' ? <Pill status="approved" /> : <Pill status="pending" />}</td>
         <td>{a.status === 'issued' ? <span className="muted small">Issued {fmtDate(a.issuedAt)}</span> : <button className="btn btn-primary btn-sm" disabled={issue.isPending} onClick={() => issue.mutate(a.id)}>Approve & issue</button>}</td>
       </tr>)}
