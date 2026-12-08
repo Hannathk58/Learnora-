@@ -13,6 +13,7 @@ import {
   requirementsTable,
   tutorsTable,
   achievementAwardsTable,
+  classFeedbackTable,
 } from "@workspace/db";
 import { getAuth } from "@clerk/express";
 import { isAdminUser, requireAdmin } from "../lib/admin";
@@ -434,3 +435,16 @@ router.patch("/admin/recognition/:id/issue", requireAdmin, async (req, res): Pro
   }
   res.json({ok:true});
 });
+
+router.get("/admin/feedback-reports", requireAdmin, async (_req, res): Promise<void> => {
+  const rows = await db.select().from(classFeedbackTable).orderBy(desc(classFeedbackTable.reportedAt)).limit(1000);
+  res.json(rows.filter(row => row.reportedAt).map(row => ({ ...row, scores: (() => { try { return JSON.parse(row.scores); } catch { return {}; } })() })));
+});
+
+router.patch("/admin/feedback-reports/:id/clear", requireAdmin, async (req, res): Promise<void> => {
+  const [row] = await db.select().from(classFeedbackTable).where(eq(classFeedbackTable.id, String(req.params.id))).limit(1);
+  if (!row) { res.status(404).json({ error: "Feedback not found." }); return; }
+  await db.update(classFeedbackTable).set({ reportedAt: null, reportReason: "" }).where(eq(classFeedbackTable.id, row.id));
+  res.json({ ok: true });
+});
+
