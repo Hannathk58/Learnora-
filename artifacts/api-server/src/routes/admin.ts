@@ -12,6 +12,7 @@ import {
   paymentMethodsTable,
   requirementsTable,
   tutorsTable,
+  achievementAwardsTable,
 } from "@workspace/db";
 import { getAuth } from "@clerk/express";
 import { isAdminUser, requireAdmin } from "../lib/admin";
@@ -381,3 +382,51 @@ router.put("/admin/payment-methods", requireAdmin, async (req, res): Promise<voi
 });
 
 export default router;
+
+
+/** Recognition queue: calculate earned milestones and keep one permanent record per milestone. */
+router.get("/admin/recognition", requireAdmin, async (_req, res): Promise<void> => {
+  const [profiles, tutors, classes, existing] = await Promise.all([
+    db.select().from(accountProfilesTable).limit(5000),
+    db.select().from(tutorsTable).limit(5000),
+    db.select().from(classSessionsTable).where(eq(classSessionsTable.status, "completed")).limit(20000),
+    db.select().from(achievementAwardsTable).limit(20000),
+  ]);
+  const profileById = new Map(profiles.map(p => [p.id, p]));
+  const tutorByProfile = new Map(tutors.map(t => [t.profileId, t]));
+  const completed = classes.filter(c => c.attended !== false);
+  const earned: Array<{profileId:string;code:string;title:string;category:string;certificateType:string}> = [];
+  const addAward = (profileId:string, code:string, title:string, category:string, certificateType:string) => earned.push({profileId,code,title,category,certificateType});
+  for (const profile of profiles) {
+    const mine = completed.filter(c => c.studentProfileId === profile.id);
+    if (profile.role !== "tutor") {
+      const count = mine.length;
+      const levels = [{n:1,t:"First Step"},{n:5,t:"Learning Explorer"},{n:10,t:"Rising Star"},{n:25,t:"Knowledge Seeker"},{n:50,t:"Super Learner"},{n:100,t:"Learnora Champion"},{n:150,t:"Learning Hero"},{n:200,t:"Master Learner"},{n:250,t:"Brilliant Achiever"},{n:300,t:"Learning Legend"}];
+      for (const n of Array.from({length: Math.max(0, Math.floor((count-300)/50)+1)},(_,i)=>350+i*50)) levels.push({n,t:`Learning Level ${n}`});
+      for (const level of levels) if (count >= level.n) addAward(profile.id,`student-classes-${level.n}`,level.t,"student",level.n%100===0?"appreciation":"badge");
+    } else {
+      const tutor = tutorByProfile.get(profile.id);
+      if (!tutor) continue;
+      for (const h of [50,100]) if (tutor.teachingHours >= h) addAward(profile.id,`tutor-hours-${h}`,`${h} Teaching Hours`,"tutor",h===100?"appreciation+experience":"appreciation");
+      const my = completed.filter(c => c.tutorId === tutor.id);
+      const months = [...new Set(my.map(c => `${c.createdAt.getUTCFullYear()}-${c.createdAt.getUTCMonth()}`))].length;
+      for (let m=6;m<=months;m+=6) addAward(profile.id,`tutor-active-months-${m}`,m<12?`6 Months Teaching`:`${m/12}${m%12?".5":""} Year Teaching`,"tutor","appreciation+experience");
+    }
+  }
+  const known = new Set(existing.map(a=>`${a.profileId}:${a.code}`));
+  const fresh = earned.filter(a=>!known.has(`${a.profileId}:${a.code}`));
+  if (fresh.length) await db.insert(achievementAwardsTable).values(fresh.map(a=>({ ...a, status:"pending" }))).onConflictDoNothing();
+  const rows = await db.select().from(achievementAwardsTable).orderBy(desc(achievementAwardsTable.earnedAt)).limit(20000);
+  res.json(rows.map(a=>({...a, name:profileById.get(a.profileId)?.displayName ?? "Unknown", role:profileById.get(a.profileId)?.role ?? ""})));
+});
+
+router.patch("/admin/recognition/:id/issue", requireAdmin, async (req, res): Promise<void> => {
+  const [award] = await db.select().from(achievementAwardsTable).where(eq(achievementAwardsTable.id,String(req.params.id))).limit(1);
+  if (!award) { res.status(404).json({error:"Achievement not found."}); return; }
+  if (award.status !== "issued") {
+    const issuedAt = new Date();
+    await db.update(achievementAwardsTable).set({status:"issued",issuedAt}).where(eq(achievementAwardsTable.id,award.id));
+    await notify(award.profileId,"Learnora achievement approved",`${award.title} has been approved. Your badge and certificate record is now available.`,"general","/profile?tab=achievements");
+  }
+  res.json({ok:true});
+});
