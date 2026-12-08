@@ -57,6 +57,7 @@ export const classSessionsTable = pgTable(
     status: text("status").notNull().default("requested"),
     // null = not marked yet
     attended: boolean("attended"),
+    completedAt: timestamp("completed_at", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()
       .defaultNow(),
