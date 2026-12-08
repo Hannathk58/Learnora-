@@ -327,7 +327,7 @@ function RecognitionRecordsTab() {
     <p className="muted">Full achievement records for students, parents and tutors, including class totals, tutor hours, issued awards and student sticker collections.</p>
     <input className="input" placeholder="Search a student or tutor…" value={find} onChange={e => setFind(e.target.value)} />
     {rows.map(person => <div className="card form-card" key={person.profileId}>
-      <div className="row-between"><div><strong>{person.name}</strong><div className="muted small">{roleLabel(person.role)}</div></div><Pill status="approved">{person.completedClasses} classes</Pill></div>
+      <div className="row-between"><div><strong>{person.name}</strong><div className="muted small">{roleLabel(person.role)}</div></div><Pill status="approved" /> <span className="muted small">{person.completedClasses} classes</span></div>
       {person.role === 'tutor' && <div className="stat-grid"><Stat label="Teaching hours" value={Number(person.teachingHours).toFixed(1)} /><Stat label="Active months" value={person.activeMonths} /></div>}
       <div className="stat-grid"><Stat label="Achievements" value={person.achievements.length} /><Stat label="Student stickers" value={person.stickerCount} /></div>
       <h4>Achievements & certificates</h4>
