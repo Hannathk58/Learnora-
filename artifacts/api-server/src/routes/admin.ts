@@ -504,8 +504,10 @@ router.get("/admin/recognition/records", requireAdmin, async (_req, res): Promis
     const myAwards = awards.filter(a => a.profileId === profile.id);
     const myStickers = stickers.filter(a => a.studentProfileId === profile.id);
     const activeMonths = new Set(mine.map(c => { const d = c.completedAt ?? c.updatedAt ?? c.createdAt; return `${d.getUTCFullYear()}-${d.getUTCMonth()}`; })).size;
+    const latestClass = mine.map(c => c.completedAt ?? c.updatedAt ?? c.createdAt).sort((a,b) => b.getTime()-a.getTime())[0];
+    const isActive = Boolean(latestClass && Date.now() - latestClass.getTime() <= 30 * 24 * 60 * 60 * 1000);
     return {
-      profileId: profile.id, name: profile.displayName, role: profile.role,
+      profileId: profile.id, name: profile.displayName, role: profile.role, isActive,
       completedClasses: mine.length, teachingHours: profile.role === "tutor" ? tutor?.teachingHours ?? 0 : 0,
       activeMonths: profile.role === "tutor" ? activeMonths : 0,
       achievements: myAwards.map(a => ({ id:a.id, title:a.title, category:a.category, certificateType:a.certificateType, status:a.status, earnedAt:a.earnedAt, issuedAt:a.issuedAt })),
