@@ -426,9 +426,9 @@ const stickerCollectionsUi = [
   { name: 'Infinity', emoji: '♾️', colors: ['#c8f5f2','#258d89'], art: ['♾️','🌌','🌠','🪐','🚀','🌍','🌟','💫','☀️','🌙','🌀','🔭','🧬','💎','👑'] },
 ];
 
-function StickerTile({ collection, index, earned, locked, onClick }: { collection: any; index: number; earned?: boolean; locked?: boolean; onClick?: () => void }) {
+function StickerTile({ collection, index, earned, locked, selected, onClick }: { collection: any; index: number; earned?: boolean; locked?: boolean; selected?: boolean; onClick?: () => void }) {
   const [light, dark] = collection.colors;
-  return <button type="button" onClick={onClick} disabled={locked || !onClick} title={locked ? 'Locked' : earned ? 'Collected' : 'Sticker ' + (index + 1)} style={{ minWidth: 0, border: earned ? '2px solid #f6c94b' : '1px solid rgba(90,90,90,.16)', borderRadius: 16, padding: '10px 4px', background: locked ? 'linear-gradient(145deg,#e5e7eb,#cbd5e1)' : `linear-gradient(145deg,${light},white 55%,${light})`, boxShadow: earned ? '0 4px 0 #c99c37,0 7px 14px #0002' : '0 3px 0 rgba(0,0,0,.12)', cursor: onClick && !locked ? 'pointer' : 'default', opacity: locked ? .62 : 1, transform: earned ? 'translateY(-1px)' : undefined }}>
+  return <button type="button" onClick={onClick} disabled={locked || !onClick} title={locked ? 'Locked' : earned ? 'Collected' : 'Sticker ' + (index + 1)} style={{ minWidth: 0, border: earned ? '2px solid #f6c94b' : selected ? '3px solid #7c3aed' : '1px solid rgba(90,90,90,.16)', borderRadius: 16, padding: '10px 4px', background: locked ? 'linear-gradient(145deg,#e5e7eb,#cbd5e1)' : `linear-gradient(145deg,${light},white 55%,${light})`, boxShadow: earned ? '0 4px 0 #c99c37,0 7px 14px #0002' : selected ? '0 4px 0 #c4b5fd' : '0 3px 0 rgba(0,0,0,.12)', cursor: onClick && !locked ? 'pointer' : 'default', opacity: locked ? .62 : 1, transform: earned ? 'translateY(-1px)' : undefined }}>
     <div style={{ fontSize: 29, lineHeight: 1.35, filter: locked ? 'grayscale(1)' : 'none' }}>{locked ? '🔒' : collection.art[index]}</div>
     <div style={{ color: dark, fontSize: 10, fontWeight: 900 }}>#{String(index + 1).padStart(2,'0')}</div>
     {earned && <div style={{ fontSize: 10, color: '#8a5a00', fontWeight: 900 }}>COLLECTED</div>}
