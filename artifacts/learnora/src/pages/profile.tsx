@@ -322,7 +322,7 @@ function AchievementsTab({ role }: { role: string }) {
     { n: 150, title: 'Learning Hero' }, { n: 200, title: 'Master Learner' }, { n: 250, title: 'Brilliant Achiever' },
     { n: 300, title: 'Learning Legend' },
   ];
-  for (let n = 350; n <= count + 200; n += 50) levels.push({ n, title: `Learning Level ${n}` });
+  for (let n = 350; n <= Math.max(1000, count + 300); n += 50) levels.push({ n, title: ({350:'Curious Creator',400:'Bright Mind',450:'Skill Builder',500:'Knowledge Champion',550:'Super Thinker',600:'Genius Explorer',650:'Learning Star',700:'Brilliant Mind',750:'Wisdom Seeker',800:'Grand Scholar',850:'Master Explorer',900:'Legendary Learner',950:'Infinity Thinker',1000:'Learnora Super Legend'} as Record<number,string>)[n] ?? `Learning Level ${n}` });
   const next = levels.find(level => level.n > count);
   const previous = [...levels].reverse().find(level => level.n <= count);
   const percent = next ? Math.min(100, Math.round((count - (previous?.n ?? 0)) / (next.n - (previous?.n ?? 0)) * 100)) : 100;
@@ -400,72 +400,114 @@ function FeedbackTab({ role }: { role: string }) {
   </div></div>;
 }
 
+const stickerCollectionsUi = [
+  { name: 'Bronze', emoji: '🥉', colors: ['#f5c28b','#9b572e'], art: ['🐻','🦊','🐼','🐸','🐵','🐯','🐨','🐰','🦁','🐙','🦋','🐢','🐬','🦄','🐣'] },
+  { name: 'Silver', emoji: '🥈', colors: ['#e8edf5','#77869d'], art: ['🐺','🦢','🐧','🦭','🐱','🦝','🦈','🕊️','🐑','🦚','🐟','🐚','🪼','🐇','🦉'] },
+  { name: 'Gold', emoji: '🥇', colors: ['#ffe89a','#c18412'], art: ['🌞','⭐','🌻','🐝','🦒','🦔','🦜','🦩','🦀','🍯','🌼','🦋','🐲','👑','🏆'] },
+  { name: 'Diamond', emoji: '💎', colors: ['#c9f5ff','#398cb8'], art: ['🐬','🧊','🦄','🐳','🪼','🦚','💠','❄️','🦋','🐉','🌊','🪷','🔮','👸','💎'] },
+  { name: 'Platinum', emoji: '🌈', colors: ['#e8dfff','#8063bd'], art: ['🦄','🪽','🌙','🪐','🦢','🦚','🧚','🔮','🌌','🦋','🐉','💫','🪄','👑','✨'] },
+  { name: 'Master', emoji: '🧠', colors: ['#d7f5dc','#438b59'], art: ['🧠','📚','🎓','💡','🧩','🔬','🧪','🦉','✏️','🧮','🗝️','🧭','🏅','🚀','🌟'] },
+  { name: 'Legend', emoji: '🏆', colors: ['#ffe0cf','#bb6342'], art: ['🦁','🐉','🦅','🛡️','⚔️','👑','🔥','🌠','🦖','🐲','🦄','🏆','🌋','💥','⭐'] },
+  { name: 'Grandmaster', emoji: '♟️', colors: ['#d7e5ff','#4e69a7'], art: ['♟️','🏰','🧙','🪄','🧿','🗡️','🛡️','🐲','🦅','🧠','💎','🌌','⚡','👑','🏆'] },
+  { name: 'Mythic', emoji: '🐉', colors: ['#f2d6ff','#9b55b7'], art: ['🐉','🦄','🧚','🧜','🧞','🪽','🔮','🌙','☄️','🪄','🦚','🪷','🦋','✨','👑'] },
+  { name: 'Infinity', emoji: '♾️', colors: ['#c8f5f2','#258d89'], art: ['♾️','🌌','🌠','🪐','🚀','🌍','🌟','💫','☀️','🌙','🌀','🔭','🧬','💎','👑'] },
+];
+
+function StickerTile({ collection, index, earned, locked, onClick }: { collection: any; index: number; earned?: boolean; locked?: boolean; onClick?: () => void }) {
+  const [light, dark] = collection.colors;
+  return <button type="button" onClick={onClick} disabled={locked || !onClick} title={locked ? 'Locked' : earned ? 'Collected' : 'Sticker ' + (index + 1)} style={{ minWidth: 0, border: earned ? '2px solid #f6c94b' : '1px solid rgba(90,90,90,.16)', borderRadius: 16, padding: '10px 4px', background: locked ? 'linear-gradient(145deg,#e5e7eb,#cbd5e1)' : `linear-gradient(145deg,${light},white 55%,${light})`, boxShadow: earned ? '0 4px 0 #c99c37,0 7px 14px #0002' : '0 3px 0 rgba(0,0,0,.12)', cursor: onClick && !locked ? 'pointer' : 'default', opacity: locked ? .62 : 1, transform: earned ? 'translateY(-1px)' : undefined }}>
+    <div style={{ fontSize: 29, lineHeight: 1.35, filter: locked ? 'grayscale(1)' : 'none' }}>{locked ? '🔒' : collection.art[index]}</div>
+    <div style={{ color: dark, fontSize: 10, fontWeight: 900 }}>#{String(index + 1).padStart(2,'0')}</div>
+    {earned && <div style={{ fontSize: 10, color: '#8a5a00', fontWeight: 900 }}>COLLECTED</div>}
+  </button>;
+}
+
 function TutorStickersTab() {
   const q = useClasses();
   const [choices, setChoices] = useState<Record<string, string>>({});
+  const [selectedClass, setSelectedClass] = useState('');
+  const [selectedCollection, setSelectedCollection] = useState('Bronze');
+  const [selectedSticker, setSelectedSticker] = useState<number | null>(null);
   const award = useAction((v: any) => apiFetch('/stickers/award', { method: 'POST', body: JSON.stringify(v) }), [keys.classes, keys.notifications]);
-  const collections = ['Bronze','Silver','Gold','Diamond','Platinum','Master','Legend','Grandmaster','Mythic','Infinity'];
-  const art = ['🏅','🏆','⭐','🌟','🎖️','🎯','🧠','📚','🚀','💡','🎓','🦉','💎','🔥','👑'];
   if (q.isLoading) return <Loading />;
   if (q.isError) return <ErrorBox message="Could not load your completed classes." retry={() => q.refetch()} />;
   const completed = (q.data ?? []).filter(c => c.status === 'completed' && c.attended !== false);
+  const collection = stickerCollectionsUi.find(c => c.name === selectedCollection) ?? stickerCollectionsUi[0];
+  const give = () => {
+    if (!selectedClass || selectedSticker === null) return;
+    award.mutate({ classSessionId: selectedClass, collection: collection.name, stickerCode: `${collection.name.toLowerCase()}-${String(selectedSticker + 1).padStart(2,'0')}` }, { onSuccess: () => setSelectedSticker(null) });
+  };
   return <div className="stack">
-    <div className="card form-card">
-      <h2>Give a learning sticker</h2>
-      <p className="muted">Celebrate a student's effort after a completed, attended class. Each student collects 15 stickers in a collection to unlock the next collection. Stickers are permanent.</p>
-      <div className="card" style={{ padding: 14 }}>
-        <strong>Sticker collections</strong>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5,minmax(0,1fr))', gap: 8, marginTop: 10 }}>
-          {collections.map((name, index) => <div key={name} style={{ textAlign: 'center', padding: 8, border: '1px solid var(--border)', borderRadius: 12, background: 'var(--surface)' }}>
-            <div style={{ fontSize: 22 }}>{art[index]}</div><span className="muted small">{name}</span>
-          </div>)}
-        </div>
+    <div className="card form-card" style={{ background: 'linear-gradient(140deg,#fff4d7,#f5e9ff 55%,#e4f6ff)' }}>
+      <h2 style={{ fontSize: 23 }}>🎁 Sticker Studio</h2>
+      <p>Celebrate your students! Choose a student, open a collection, then award one of its cartoon stickers after a completed class.</p>
+      <div className="row" style={{ flexWrap: 'wrap', gap: 8 }}>
+        <span className="pill pill-blue">10 collections</span><span className="pill pill-green">15 stickers each</span><span className="pill">150 collectible designs</span>
       </div>
     </div>
-    {award.isError && <Alert kind="error">{(award.error as Error).message}</Alert>}
-    {completed.length ? completed.map(c => <div className="card item" key={c.id}>
-      <Avatar name={c.studentName} />
-      <div className="item-body">
-        <div className="row-between"><h3>{c.studentName}</h3><Pill status="approved" /></div>
-        <p><strong>{c.subject}</strong> · {c.durationMinutes} min</p>
-        <span className="muted small">Completed {when(c.createdAt)}</span>
-        <div className="field" style={{ marginTop: 10 }}>
-          <label>Choose a sticker to award</label>
-          <select className="input" value={choices[c.id] ?? ''} onChange={e => setChoices(v => ({ ...v, [c.id]: e.target.value }))}>
-            <option value="">Select collection and sticker</option>
-            {collections.flatMap((name, ci) => Array.from({ length: 15 }, (_, i) => <option key={name + i} value={name + ':' + name.toLowerCase() + '-' + String(i + 1).padStart(2,'0')}>{name} · {art[i]} Sticker {i + 1}{ci > 0 ? ' · previous collection required' : ''}</option>))}
-          </select>
+    {completed.length ? <>
+      <div className="card form-card">
+        <h3>1. Choose your student</h3>
+        <select className="input" value={selectedClass} onChange={e => { setSelectedClass(e.target.value); setSelectedSticker(null); }}>
+          <option value="">Select a completed class / student</option>
+          {completed.map(c => <option key={c.id} value={c.id}>{c.studentName} · {c.subject} · {when(c.createdAt)}</option>)}
+        </select>
+        <h3 style={{ marginTop: 18 }}>2. Choose a collection</h3>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2,minmax(0,1fr))', gap: 10 }}>
+          {stickerCollectionsUi.map(c => <button type="button" key={c.name} onClick={() => { setSelectedCollection(c.name); setSelectedSticker(null); }} style={{ border: selectedCollection === c.name ? `3px solid ${c.colors[1]}` : '1px solid var(--border)', borderRadius: 16, padding: 12, textAlign: 'left', background: `linear-gradient(135deg,${c.colors[0]},white)`, boxShadow: selectedCollection === c.name ? '0 4px 0 rgba(0,0,0,.15)' : 'none' }}>
+            <div style={{ fontSize: 28 }}>{c.emoji}</div><strong style={{ color: c.colors[1] }}>{c.name}</strong><div className="muted small">Tap to view all 15</div>
+          </button>)}
         </div>
-        <button className="btn btn-primary btn-sm" disabled={!choices[c.id] || award.isPending} onClick={() => {
-          const [collection, stickerCode] = choices[c.id].split(':');
-          award.mutate({ classSessionId: c.id, collection, stickerCode }, { onSuccess: () => setChoices(v => ({ ...v, [c.id]: '' })) });
-        }}>Give sticker to {c.studentName}</button>
+        <h3 style={{ marginTop: 18 }}>3. {collection.name} sticker collection</h3>
+        <p className="muted small">Tap one cartoon sticker to select it.</p>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3,minmax(0,1fr))', gap: 9 }}>
+          {collection.art.map((_, index) => <StickerTile key={index} collection={collection} index={index} earned={selectedSticker === index} onClick={() => setSelectedSticker(index)} />)}
+        </div>
+        {selectedSticker !== null && <div className="card" style={{ padding: 14, marginTop: 14, background: 'var(--surface)' }}>
+          <div className="row" style={{ gap: 12 }}><span style={{ fontSize: 38 }}>{collection.art[selectedSticker]}</span><div><strong>{collection.name} Sticker {selectedSticker + 1}</strong><p className="muted small">Ready to award to {completed.find(c => c.id === selectedClass)?.studentName ?? 'your student'}</p></div></div>
+          <button className="btn btn-primary" disabled={!selectedClass || award.isPending} onClick={give}>Give this sticker</button>
+        </div>}
+        {award.isError && <Alert kind="error">{(award.error as Error).message}</Alert>}
+        {award.isSuccess && <Alert kind="ok">Sticker awarded! The student will see it in their collection.</Alert>}
       </div>
-    </div>) : <Empty title="No completed classes yet" body="After you complete and confirm attendance for a class, you can give that student a sticker here." />}
+    </> : <Empty title="No completed classes yet" body="Once a class is completed and attendance is confirmed, the student will appear here." />}
   </div>;
 }
 
 function StudentStickersTab() {
-  const stickerArt = ['🏅','🏆','⭐','🌟','🎖️','🎯','🧠','📚','🚀','💡','🎓','🦉','💎','🔥','👑'];
+  const [selectedCollection, setSelectedCollection] = useState('Bronze');
   const q = useQuery<any>({ queryKey: ['my-stickers'], queryFn: () => apiFetch('/stickers'), retry: false });
   if (q.isLoading) return <Loading />;
   if (q.isError) return <ErrorBox message="Could not load your sticker collections." retry={() => q.refetch()} />;
-  const collections = q.data?.collections ?? [];
+  const data = q.data ?? {};
+  const collections = data.collections ?? [];
+  const selected = collections.find((c: any) => c.name === selectedCollection) ?? collections[0];
+  const selectedUi = stickerCollectionsUi.find(c => c.name === selected?.name) ?? stickerCollectionsUi[0];
   return <div className="stack">
+    <div className="card form-card" style={{ background: 'linear-gradient(140deg,#fff4d7,#f5e9ff 55%,#e4f6ff)' }}>
+      <h2 style={{ fontSize: 24 }}>🕹️ My Sticker World</h2>
+      <p>Collect cute cartoon rewards from your tutors. Earn all 15 stickers in a collection to unlock the next world!</p>
+      <div className="stat-grid"><div className="card stat"><span>⭐ Stickers collected</span><strong>{data.total ?? 0}</strong></div><div className="card stat"><span>🏆 Worlds completed</span><strong>{collections.filter((c: any) => c.complete).length}</strong></div></div>
+    </div>
     <div className="card form-card">
-      <h2>My sticker collections</h2>
-      <p className="muted">Collect 15 stickers in one collection to unlock the next. Your stickers stay with you permanently. Tutors award stickers after completed classes.</p>
-      <div className="stat-grid"><div className="card stat"><span>Stickers collected</span><strong>{q.data?.total ?? 0}</strong></div><div className="card stat"><span>Collections completed</span><strong>{collections.filter((c: any) => c.complete).length}</strong></div></div>
-      {collections.map((collection: any) => <div className="card" key={collection.name} style={{ padding: 16, marginTop: 12, opacity: collection.unlocked ? 1 : 0.55 }}>
-        <div className="row-between"><h3>{collection.name} collection</h3><Pill status={collection.complete ? 'approved' : collection.unlocked ? 'pending' : 'locked'} /></div>
-        <p className="muted small">{collection.earnedCount} / 15 stickers {collection.unlocked ? '' : '· Locked until previous collection is complete'}</p>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5,minmax(0,1fr))', gap: 8 }}>
-          {collection.stickers.map((sticker: any, index: number) => <div key={sticker.code} className="card" style={{ textAlign: 'center', padding: '12px 4px', background: sticker.earned ? 'var(--accent-soft)' : 'var(--surface)' }}>
-            <div style={{ fontSize: 22 }}>{sticker.earned ? stickerArt[index] : collection.unlocked ? '☆' : '🔒'}</div>
-            <span className="muted small">{index + 1}</span>
-          </div>)}
+      <h3>Choose your sticker world</h3>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2,minmax(0,1fr))', gap: 10 }}>
+        {collections.map((c: any) => {
+          const ui = stickerCollectionsUi.find(x => x.name === c.name) ?? stickerCollectionsUi[0];
+          return <button type="button" key={c.name} onClick={() => setSelectedCollection(c.name)} style={{ textAlign: 'left', border: selectedCollection === c.name ? `3px solid ${ui.colors[1]}` : '1px solid var(--border)', borderRadius: 16, padding: 12, background: c.unlocked ? `linear-gradient(135deg,${ui.colors[0]},white)` : 'linear-gradient(135deg,#e5e7eb,#cbd5e1)', opacity: c.unlocked ? 1 : .7, boxShadow: selectedCollection === c.name ? '0 4px 0 rgba(0,0,0,.14)' : 'none' }}>
+            <div className="row-between"><span style={{ fontSize: 27 }}>{c.unlocked ? ui.emoji : '🔒'}</span><span className="muted small">{c.earnedCount}/15</span></div>
+            <strong style={{ color: c.unlocked ? ui.colors[1] : '#64748b' }}>{c.name}</strong>
+            <div className="muted small">{c.complete ? 'World completed!' : c.unlocked ? 'Tap to open' : 'Unlock previous world first'}</div>
+          </button>;
+        })}
+      </div>
+      {selected && <div style={{ marginTop: 20 }}>
+        <div className="row-between"><h3>{selectedUi.emoji} {selected.name} world</h3><span className="pill">{selected.earnedCount}/15</span></div>
+        <p className="muted small">{selected.complete ? 'Amazing! You collected every sticker in this world.' : selected.unlocked ? 'Tap the empty slots to see what you are waiting to collect.' : 'This world is locked. Collect all 15 stickers in the previous world first.'}</p>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3,minmax(0,1fr))', gap: 9 }}>
+          {selected.stickers.map((sticker: any, index: number) => <StickerTile key={sticker.code} collection={selectedUi} index={index} earned={sticker.earned} locked={!selected.unlocked} />)}
         </div>
-      </div>)}
+      </div>}
     </div>
   </div>;
 }
