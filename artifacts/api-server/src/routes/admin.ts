@@ -457,7 +457,7 @@ router.patch("/admin/feedback-reports/:id/clear", requireAdmin, async (req, res)
 
 
 router.get("/admin/recognition/records", requireAdmin, async (_req, res): Promise<void> => {
-  const [profiles, tutors, classes, awards, stickers] = await Promise.all([
+  const [profiles, tutors, classes, existingAwards, stickers] = await Promise.all([
     db.select().from(accountProfilesTable).limit(5000),
     db.select().from(tutorsTable).limit(5000),
     db.select().from(classSessionsTable).where(eq(classSessionsTable.status, "completed")).limit(20000),
@@ -465,6 +465,37 @@ router.get("/admin/recognition/records", requireAdmin, async (_req, res): Promis
     db.select().from(studentStickerAwardsTable).orderBy(desc(studentStickerAwardsTable.createdAt)).limit(50000),
   ]);
   const completed = classes.filter(c => c.attended !== false);
+  const freshAwards: Array<{profileId:string;code:string;title:string;category:string;certificateType:string;status:string;issuedAt:Date|null}> = [];
+  for (const profile of profiles) {
+    if (profile.role === "tutor") {
+      const tutor = tutors.find(t => t.profileId === profile.id);
+      if (!tutor) continue;
+      for (const hours of [50,100]) if (Number(tutor.teachingHours) >= hours) freshAwards.push({
+        profileId:profile.id, code:`tutor-hours-${hours}`, title:`${hours} Teaching Hours`, category:"tutor",
+        certificateType:hours===100?"badge+appreciation+experience":"badge+appreciation", status:"pending", issuedAt:null,
+      });
+      const myClasses = completed.filter(c => c.tutorId === tutor.id);
+      const months = new Set(myClasses.map(c => { const d=c.completedAt??c.updatedAt??c.createdAt; return `${d.getUTCFullYear()}-${d.getUTCMonth()}`; })).size;
+      for(let m=6;m<=months;m+=6) freshAwards.push({
+        profileId:profile.id, code:`tutor-active-months-${m}`,
+        title:m%12===0?`${m/12} Year${m===12?"":"s"} Active Teaching`:`${m} Months Active Teaching`,
+        category:"tutor",certificateType:"badge+appreciation+experience",status:"pending",issuedAt:null,
+      });
+    } else {
+      const count = completed.filter(c => c.studentProfileId === profile.id).length;
+      const milestones = [{n:1,t:"First Step"},{n:5,t:"Learning Explorer"},{n:10,t:"Rising Star"},{n:25,t:"Knowledge Seeker"},{n:50,t:"Super Learner"},{n:100,t:"Learnora Champion"},{n:150,t:"Learning Hero"},{n:200,t:"Master Learner"},{n:250,t:"Brilliant Achiever"},{n:300,t:"Learning Legend"}];
+      for(let n=350;n<=count;n+=50)milestones.push({n,t:`Learning Level ${n}`});
+      for(const level of milestones)if(count>=level.n)freshAwards.push({
+        profileId:profile.id,code:`student-classes-${level.n}`,title:level.t,category:"student",
+        certificateType:level.n%100===0?"badge+appreciation":"badge",
+        status:level.n%100===0?"pending":"issued",issuedAt:level.n%100===0?null:new Date(),
+      });
+    }
+  }
+  const known = new Set(existingAwards.map(a=>`${a.profileId}:${a.code}`));
+  const missing = freshAwards.filter(a=>!known.has(`${a.profileId}:${a.code}`));
+  if(missing.length)await db.insert(achievementAwardsTable).values(missing as any).onConflictDoNothing();
+  const awards = await db.select().from(achievementAwardsTable).limit(20000);
   const result = profiles.filter(p => ["student","parent","tutor"].includes(p.role)).map(profile => {
     const mine = completed.filter(c => profile.role === "tutor"
       ? tutors.some(t => t.profileId === profile.id && t.id === c.tutorId)
