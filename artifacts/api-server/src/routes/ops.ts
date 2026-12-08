@@ -404,9 +404,47 @@ export default router;
 /* ------------------------------------------------------------------ */
 /* My Learnora achievements                                            */
 /* ------------------------------------------------------------------ */
+const studentMilestones = [
+  { n: 1, title: "First Step" },
+  { n: 5, title: "Learning Explorer" },
+  { n: 10, title: "Rising Star" },
+  { n: 25, title: "Knowledge Seeker" },
+  { n: 50, title: "Super Learner" },
+  { n: 100, title: "Learnora Champion" },
+  { n: 150, title: "Learning Hero" },
+  { n: 200, title: "Master Learner" },
+  { n: 250, title: "Brilliant Achiever" },
+  { n: 300, title: "Learning Legend" },
+];
+
+async function getStudentClassCount(profileId: string) {
+  const completed = await db.select().from(classSessionsTable)
+    .where(and(eq(classSessionsTable.studentProfileId, profileId), eq(classSessionsTable.status, "completed")));
+  return completed.filter(c => c.attended !== false).length;
+}
+
+async function syncStudentMilestones(profileId: string, count: number) {
+  const levels = [...studentMilestones];
+  for (let n = 350; n <= count; n += 50) levels.push({ n, title: `Learning Level ${n}` });
+  const awards = levels.filter(level => count >= level.n).map(level => ({
+    profileId,
+    code: `student-classes-${level.n}`,
+    title: level.title,
+    category: "student",
+    certificateType: level.n % 100 === 0 ? "badge+appreciation" : "badge",
+    status: level.n % 100 === 0 ? "pending" : "issued",
+    issuedAt: level.n % 100 === 0 ? null : new Date(),
+  }));
+  if (awards.length) await db.insert(achievementAwardsTable).values(awards as any).onConflictDoNothing();
+}
+
 router.get("/recognition", requireAuth, async (_req, res): Promise<void> => {
   const profile = await needProfile(res);
   if (!profile) return;
+  if (profile.role !== "tutor") {
+    const count = await getStudentClassCount(profile.id);
+    await syncStudentMilestones(profile.id, count);
+  }
   const awards = await db.select().from(achievementAwardsTable)
     .where(eq(achievementAwardsTable.profileId, profile.id))
     .orderBy(desc(achievementAwardsTable.earnedAt));
@@ -415,5 +453,12 @@ router.get("/recognition", requireAuth, async (_req, res): Promise<void> => {
     certificateType: a.certificateType, status: a.status,
     earnedAt: a.earnedAt.toISOString(), issuedAt: a.issuedAt?.toISOString() ?? null,
   })));
+});
+
+router.get("/recognition/progress", requireAuth, async (_req, res): Promise<void> => {
+  const profile = await needProfile(res);
+  if (!profile) return;
+  const count = profile.role === "tutor" ? 0 : await getStudentClassCount(profile.id);
+  res.json({ completedClasses: count, nextMilestone: studentMilestones.find(level => level.n > count)?.n ?? (Math.floor(count / 50) + 1) * 50 });
 });
 
