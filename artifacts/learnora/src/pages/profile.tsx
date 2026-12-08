@@ -248,7 +248,7 @@ function AchievementsTab() {
     <div className="card form-card">
       <h2>My achievement journey</h2>
       <p className="muted">Your earned achievements stay here permanently. New milestones appear after verified completed classes and admin review.</p>
-      <div className="stat-grid"><Stat label="Achievements earned" value={awards.length} /><Stat label="Approved" value={issued.length} /></div>
+      <div className="stat-grid"><div className="card stat"><span>Achievements earned</span><strong>{awards.length}</strong></div><div className="card stat"><span>Approved</span><strong>{issued.length}</strong></div></div>
       <div className="stack">
         {awards.length ? awards.map(a => <div className="card item" key={a.id}>
           <span className="notice-icon"><GraduationCap size={20}/></span>
