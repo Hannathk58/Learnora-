@@ -428,7 +428,7 @@ async function getStudentClassCount(profileId: string) {
 
 async function syncStudentMilestones(profileId: string, count: number) {
   const levels = [...studentMilestones];
-  for (let n = 350; n <= count; n += 50) levels.push({ n, title: `Learning Level ${n}` });
+  for (let n = 350; n <= count + 200; n += 50) levels.push({ n, title: `Learning Level ${n}` });
   const awards = levels.filter(level => count >= level.n).map(level => ({
     profileId,
     code: `student-classes-${level.n}`,
@@ -506,7 +506,7 @@ router.get("/recognition/progress", requireAuth, async (_req, res): Promise<void
 
 
 
-const stickerCollections = ["Bronze", "Silver", "Gold", "Diamond", "Platinum", "Master", "Legend"];
+const stickerCollections = ["Bronze", "Silver", "Gold", "Diamond", "Platinum", "Master", "Legend", "Grandmaster", "Mythic", "Infinity"];
 const stickerCodes = (collection: string) => Array.from({ length: 15 }, (_, i) => `${collection.toLowerCase()}-${String(i + 1).padStart(2, "0")}`);
 
 router.get("/stickers", requireAuth, async (_req, res): Promise<void> => {
