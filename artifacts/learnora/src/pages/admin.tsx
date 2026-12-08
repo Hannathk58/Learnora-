@@ -316,6 +316,28 @@ function ChatRecordsTab() {
 }
 
 
+
+function RecognitionRecordsTab() {
+  const q = useQuery<any[]>({ queryKey: ['admin-recognition-records'], queryFn: () => apiFetch('/admin/recognition/records'), refetchInterval: 30000, retry: false });
+  const [find, setFind] = useState('');
+  if (q.isLoading) return <Loading />;
+  if (q.isError) return <ErrorBox message="Could not load student and tutor achievement records." retry={() => q.refetch()} />;
+  const rows = (q.data ?? []).filter(p => p.name.toLowerCase().includes(find.trim().toLowerCase()));
+  return <div className="stack">
+    <p className="muted">Full achievement records for students, parents and tutors, including class totals, tutor hours, issued awards and student sticker collections.</p>
+    <input className="input" placeholder="Search a student or tutor…" value={find} onChange={e => setFind(e.target.value)} />
+    {rows.map(person => <div className="card form-card" key={person.profileId}>
+      <div className="row-between"><div><strong>{person.name}</strong><div className="muted small">{roleLabel(person.role)}</div></div><Pill status="approved">{person.completedClasses} classes</Pill></div>
+      {person.role === 'tutor' && <div className="stat-grid"><Stat label="Teaching hours" value={Number(person.teachingHours).toFixed(1)} /><Stat label="Active months" value={person.activeMonths} /></div>}
+      <div className="stat-grid"><Stat label="Achievements" value={person.achievements.length} /><Stat label="Student stickers" value={person.stickerCount} /></div>
+      <h4>Achievements & certificates</h4>
+      {person.achievements.length ? person.achievements.map(a => <div className="row-between" key={a.id}><span>{a.title}</span><span className="muted small">{a.status === 'issued' ? `Issued ${fmtDate(a.issuedAt)}` : 'Awaiting approval'}</span></div>) : <p className="muted small">No achievements earned yet.</p>}
+      {person.role !== 'tutor' && <><h4>Sticker collection</h4>{person.stickers.length ? <div className="chips">{person.stickers.map((sticker: any, i: number) => <span className="chip" key={sticker.stickerCode + i}>{sticker.collection} · {sticker.stickerCode.split('-')[1]}</span>)}</div> : <p className="muted small">No stickers collected yet.</p>}</>}
+    </div>)}
+    {!rows.length && <Empty title="No matching accounts" body="Try another name." />}
+  </div>;
+}
+
 function RecognitionTab() {
   const q = useQuery<any[]>({ queryKey: ['admin-recognition'], queryFn: () => apiFetch('/admin/recognition'), refetchInterval: 30000, retry: false });
   const issue = useAction((id: string) => apiFetch(`/admin/recognition/${id}/issue`, { method: 'PATCH' }), [['admin-recognition']]);
@@ -368,7 +390,7 @@ function AdminInner() {
   const d = q.data; const o = d.overview;
   const match = (name: string) => name.toLowerCase().includes(find.trim().toLowerCase());
   const recognitionPending = recognitionQueue.data?.filter(a => a.status === 'pending').length ?? 0;
-  const tabs = [['overview', 'Overview'], ['tutors', 'Tutors'], ['certificates', 'Experience Certificates'], ['recognition', `Achievements & Certificates${recognitionPending ? ` (${recognitionPending})` : ''}`], ['students', 'Students'], ['messages', 'Messages'], ['chatRecords', 'Chat Records'], ['classes', 'Classes'], ['feedback', 'Reported Reviews'], ['payments', 'Payments & bills'], ['paymentMethods', 'Payment Methods'], ['issues', `Issues${o.openIssues ? ` (${o.openIssues})` : ''}`], ['contact', 'Contact Details'], ['push', 'Phone Notifications']];
+  const tabs = [['overview', 'Overview'], ['tutors', 'Tutors'], ['certificates', 'Experience Certificates'], ['recognition', `Achievements & Certificates${recognitionPending ? ` (${recognitionPending})` : ''}`], ['recognitionRecords', 'Achievement Records'], ['students', 'Students'], ['messages', 'Messages'], ['chatRecords', 'Chat Records'], ['classes', 'Classes'], ['feedback', 'Reported Reviews'], ['payments', 'Payments & bills'], ['paymentMethods', 'Payment Methods'], ['issues', `Issues${o.openIssues ? ` (${o.openIssues})` : ''}`], ['contact', 'Contact Details'], ['push', 'Phone Notifications']];
   const search = <div className="filter-row"><input className="input" placeholder="Search by name…" value={find} onChange={(e) => setFind(e.target.value)} /></div>;
   return (
     <>
@@ -414,6 +436,7 @@ function AdminInner() {
       {tab === 'chatRecords' && <ChatRecordsTab />}
       {tab === 'certificates' && <ExperienceCertificatesTab tutors={d.tutors} onUpdated={() => q.refetch()} />}
       {tab === 'recognition' && <RecognitionTab />}
+      {tab === 'recognitionRecords' && <RecognitionRecordsTab />}
       {tab === 'payments' && <PaymentsTab data={d} />}
       {tab === 'paymentMethods' && <PaymentMethodsTab />}
       {tab === 'issues' && (d.issues.length ? <div className="stack">{d.issues.map((i: any) => <IssueCard key={i.id} i={i} />)}</div> : <Empty title="No problems reported" body="Reports from students and tutors appear here." />)}
