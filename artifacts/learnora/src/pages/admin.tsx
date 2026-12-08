@@ -315,6 +315,32 @@ function ChatRecordsTab() {
   </div>;
 }
 
+
+function RecognitionTab() {
+  const q = useQuery<any[]>({ queryKey: ['admin-recognition'], queryFn: () => apiFetch('/admin/recognition'), refetchInterval: 30000, retry: false });
+  const issue = useAction((id: string) => apiFetch(`/admin/recognition/${id}/issue`, { method: 'PATCH' }), [['admin-recognition']]);
+  if (q.isLoading) return <Loading count={1} />;
+  if (q.isError) return <ErrorBox message="Could not load achievements. Please refresh." retry={() => q.refetch()} />;
+  const rows = q.data ?? [];
+  const pending = rows.filter(a => a.status === 'pending');
+  return <div className="stack">
+    <div className="stat-grid">
+      <Stat label="Pending certificates / badges" value={pending.length} tone="accent" />
+      <Stat label="Already approved" value={rows.filter(a => a.status === 'issued').length} />
+    </div>
+    <p className="muted">Review each earned milestone. Approving it records the issue date and sends the user a Learnora notification.</p>
+    <Table head={['User','Role','Achievement','Reward','Eligible','Status','Action']} empty={!rows.length}>
+      {rows.map(a => <tr key={a.id}>
+        <td><strong>{a.name}</strong></td><td>{roleLabel(a.role)}</td><td>{a.title}</td>
+        <td>{a.certificateType === 'badge' ? 'Badge' : a.certificateType === 'appreciation+experience' ? 'Appreciation + Experience certificate' : 'Appreciation certificate'}</td>
+        <td>{fmtDate(a.earnedAt)}</td><td>{a.status === 'issued' ? <Pill status="approved" /> : <Pill status="pending" />}</td>
+        <td>{a.status === 'issued' ? <span className="muted small">Issued {fmtDate(a.issuedAt)}</span> : <button className="btn btn-primary btn-sm" disabled={issue.isPending} onClick={() => issue.mutate(a.id)}>Approve & issue</button>}</td>
+      </tr>)}
+    </Table>
+    {issue.isError && <Alert kind="error">{(issue.error as Error).message}</Alert>}
+  </div>;
+}
+
 function AdminInner() {
   const q = useQuery<any>({ queryKey: keys.adminData, queryFn: () => apiFetch('/admin/data'), refetchInterval: 60000 });
   const [tab, setTab] = useState('overview');
@@ -323,7 +349,7 @@ function AdminInner() {
   if (q.isError || !q.data) return <ErrorBox message="Could not load the admin data." retry={() => q.refetch()} />;
   const d = q.data; const o = d.overview;
   const match = (name: string) => name.toLowerCase().includes(find.trim().toLowerCase());
-  const tabs = [['overview', 'Overview'], ['tutors', 'Tutors'], ['certificates', 'Experience Certificates'], ['students', 'Students'], ['messages', 'Messages'], ['chatRecords', 'Chat Records'], ['classes', 'Classes'], ['payments', 'Payments & bills'], ['paymentMethods', 'Payment Methods'], ['issues', `Issues${o.openIssues ? ` (${o.openIssues})` : ''}`], ['contact', 'Contact Details'], ['push', 'Phone Notifications']];
+  const tabs = [['overview', 'Overview'], ['tutors', 'Tutors'], ['certificates', 'Experience Certificates'], ['recognition', 'Achievements & Certificates'], ['students', 'Students'], ['messages', 'Messages'], ['chatRecords', 'Chat Records'], ['classes', 'Classes'], ['payments', 'Payments & bills'], ['paymentMethods', 'Payment Methods'], ['issues', `Issues${o.openIssues ? ` (${o.openIssues})` : ''}`], ['contact', 'Contact Details'], ['push', 'Phone Notifications']];
   const search = <div className="filter-row"><input className="input" placeholder="Search by name…" value={find} onChange={(e) => setFind(e.target.value)} /></div>;
   return (
     <>
@@ -364,7 +390,7 @@ function AdminInner() {
       )}
 
       {tab === 'classes' && <ClassesTab data={d} />}\n      {tab === 'messages' && <AdminMessagesTab data={d} />}\n      {tab === 'chatRecords' && <ChatRecordsTab />}
-      {tab === 'certificates' && <ExperienceCertificatesTab tutors={d.tutors} onUpdated={() => q.refetch()} />}
+      {tab === 'certificates' && <ExperienceCertificatesTab tutors={d.tutors} onUpdated={() => q.refetch()} />}\n      {tab === 'recognition' && <RecognitionTab />}
       {tab === 'payments' && <PaymentsTab data={d} />}\n      {tab === 'paymentMethods' && <PaymentMethodsTab />}
       {tab === 'issues' && (d.issues.length ? <div className="stack">{d.issues.map((i: any) => <IssueCard key={i.id} i={i} />)}</div> : <Empty title="No problems reported" body="Reports from students and tutors appear here." />)}
       {tab === 'contact' && <ContactDetailsTab />}
