@@ -140,6 +140,8 @@ function DetailsForm({ existing, onSaved }: { existing?: any; onSaved?: () => vo
 /* ================= Class requests ================= */
 function ClassesTab({ role }: { role: string }) {
   const q = useClasses();
+  const [stickerChoice, setStickerChoice] = useState<Record<string, string>>({});
+  const awardSticker = useAction((v: any) => apiFetch('/stickers/award', { method: 'POST', body: JSON.stringify(v) }), [['my-stickers']]);
   const act = useAction(({ id, body }: any) => apiFetch(`/classes/${id}`, { method: 'PATCH', body: JSON.stringify(body) }), [keys.classes, keys.summary, keys.notifications]);
   const isTutor = role === 'tutor';
   if (q.isLoading) return <Loading />;
@@ -161,6 +163,17 @@ function ClassesTab({ role }: { role: string }) {
               {isTutor && c.status === 'requested' && <><button className="btn btn-green btn-sm" disabled={act.isPending} onClick={() => go(c.id, { action: 'confirm' })}>Accept</button><button className="btn btn-danger btn-sm" disabled={act.isPending} onClick={() => go(c.id, { action: 'decline' })}>Decline</button></>}
               {isTutor && c.status === 'confirmed' && <><button className="btn btn-green btn-sm" disabled={act.isPending} onClick={() => go(c.id, { action: 'complete', attended: true })}>Class done · student attended</button><button className="btn btn-ghost btn-sm" disabled={act.isPending} onClick={() => go(c.id, { action: 'complete', attended: false })}>Student did not attend</button></>}
               {!isTutor && ['requested', 'confirmed'].includes(c.status) && <button className="btn btn-danger btn-sm" disabled={act.isPending} onClick={() => go(c.id, { action: 'cancel' })}>Cancel request</button>}
+              {isTutor && c.status === 'completed' && c.attended !== false && <div className="card" style={{ padding: 10, marginTop: 10 }}>
+                <label className="muted small">Award a sticker to this student</label>
+                <select className="input" value={stickerChoice[c.id] ?? ''} onChange={e => setStickerChoice(v => ({ ...v, [c.id]: e.target.value }))}>
+                  <option value="">Choose a sticker</option>
+                  {['Bronze','Silver','Gold','Diamond','Platinum','Master','Legend'].flatMap(collection => Array.from({ length: 15 }, (_, i) => <option key={collection + i} value={collection + ':' + collection.toLowerCase() + '-' + String(i + 1).padStart(2,'0')}>{collection} · Sticker {i + 1}</option>))}
+                </select>
+                <button className="btn btn-soft btn-sm" style={{ marginTop: 8 }} disabled={!stickerChoice[c.id] || awardSticker.isPending} onClick={() => {
+                  const [collection, stickerCode] = stickerChoice[c.id].split(':');
+                  awardSticker.mutate({ classSessionId: c.id, collection, stickerCode }, { onSuccess: () => setStickerChoice(v => ({ ...v, [c.id]: '' })) });
+                }}>Give sticker</button>
+              </div>}
             </div>
           </div>
         </div>
