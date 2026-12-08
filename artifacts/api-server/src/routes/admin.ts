@@ -14,6 +14,7 @@ import {
   tutorsTable,
   achievementAwardsTable,
   classFeedbackTable,
+  studentStickerAwardsTable,
 } from "@workspace/db";
 import { getAuth } from "@clerk/express";
 import { isAdminUser, requireAdmin } from "../lib/admin";
@@ -410,7 +411,7 @@ router.get("/admin/recognition", requireAdmin, async (_req, res): Promise<void> 
       if (!tutor) continue;
       for (const h of [50,100]) if (tutor.teachingHours >= h) addAward(profile.id,`tutor-hours-${h}`,`${h} Teaching Hours`,"tutor",h===100?"badge+appreciation+experience":"badge+appreciation");
       const my = completed.filter(c => c.tutorId === tutor.id);
-      const months = [...new Set(my.map(c => `${c.updatedAt.getUTCFullYear()}-${c.updatedAt.getUTCMonth()}`))].length;
+      const months = [...new Set(my.map(c => { const d = c.completedAt ?? c.updatedAt ?? c.createdAt; return `${d.getUTCFullYear()}-${d.getUTCMonth()}`; }))].length;
       for (let m=6;m<=months;m+=6) addAward(profile.id,`tutor-active-months-${m}`,m<12?`6 Months Teaching`:`${m/12}${m%12?".5":""} Year Teaching`,"tutor","badge+appreciation+experience");
     }
   }
@@ -446,5 +447,35 @@ router.patch("/admin/feedback-reports/:id/clear", requireAdmin, async (req, res)
   if (!row) { res.status(404).json({ error: "Feedback not found." }); return; }
   await db.update(classFeedbackTable).set({ reportedAt: null, reportReason: "" }).where(eq(classFeedbackTable.id, row.id));
   res.json({ ok: true });
+});
+
+
+router.get("/admin/recognition/records", requireAdmin, async (_req, res): Promise<void> => {
+  const [profiles, tutors, classes, awards, stickers] = await Promise.all([
+    db.select().from(accountProfilesTable).limit(5000),
+    db.select().from(tutorsTable).limit(5000),
+    db.select().from(classSessionsTable).where(eq(classSessionsTable.status, "completed")).limit(20000),
+    db.select().from(achievementAwardsTable).limit(20000),
+    db.select().from(studentStickerAwardsTable).orderBy(desc(studentStickerAwardsTable.createdAt)).limit(50000),
+  ]);
+  const completed = classes.filter(c => c.attended !== false);
+  const result = profiles.filter(p => ["student","parent","tutor"].includes(p.role)).map(profile => {
+    const mine = completed.filter(c => profile.role === "tutor"
+      ? tutors.some(t => t.profileId === profile.id && t.id === c.tutorId)
+      : c.studentProfileId === profile.id);
+    const tutor = tutors.find(t => t.profileId === profile.id);
+    const myAwards = awards.filter(a => a.profileId === profile.id);
+    const myStickers = stickers.filter(a => a.studentProfileId === profile.id);
+    const activeMonths = new Set(mine.map(c => { const d = c.completedAt ?? c.updatedAt ?? c.createdAt; return `${d.getUTCFullYear()}-${d.getUTCMonth()}`; })).size;
+    return {
+      profileId: profile.id, name: profile.displayName, role: profile.role,
+      completedClasses: mine.length, teachingHours: profile.role === "tutor" ? tutor?.teachingHours ?? 0 : 0,
+      activeMonths: profile.role === "tutor" ? activeMonths : 0,
+      achievements: myAwards.map(a => ({ id:a.id, title:a.title, category:a.category, certificateType:a.certificateType, status:a.status, earnedAt:a.earnedAt, issuedAt:a.issuedAt })),
+      stickers: myStickers.map(a => ({ collection:a.collection, stickerCode:a.stickerCode, createdAt:a.createdAt, tutorProfileId:a.tutorProfileId })),
+      stickerCount: myStickers.length,
+    };
+  });
+  res.json(result);
 });
 
