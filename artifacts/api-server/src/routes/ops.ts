@@ -562,6 +562,14 @@ router.post("/feedback", requireAuth, async (req, res): Promise<void> => {
       classSessionId: session.id, reviewerProfileId: reviewer.id, subjectProfileId,
       reviewerRole: isTutor ? "tutor" : "student", scores: JSON.stringify(scores), review,
     }).returning();
+    if (!isTutor && tutor) {
+      const tutorReviews = await db.select().from(classFeedbackTable).where(and(eq(classFeedbackTable.subjectProfileId, tutor.profileId), eq(classFeedbackTable.reviewerRole, "student")));
+      const ratings = tutorReviews.map(row => {
+        try { const data = JSON.parse(row.scores) as Record<string, number>; return Object.values(data).reduce((sum, value) => sum + value, 0) / Math.max(1, Object.values(data).length); } catch { return 0; }
+      }).filter(value => value > 0);
+      const average = ratings.length ? ratings.reduce((sum, value) => sum + value, 0) / ratings.length : 0;
+      await db.update(tutorsTable).set({ rating: Math.round(average * 100) / 100, reviewCount: ratings.length }).where(eq(tutorsTable.id, tutor.id));
+    }
     res.status(201).json({ id: created.id });
   } catch {
     res.status(409).json({ error: "You have already reviewed this class." });
