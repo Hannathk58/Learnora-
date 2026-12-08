@@ -326,45 +326,58 @@ function AchievementsTab({ role }: { role: string }) {
   const next = levels.find(level => level.n > count);
   const previous = [...levels].reverse().find(level => level.n <= count);
   const percent = next ? Math.min(100, Math.round((count - (previous?.n ?? 0)) / (next.n - (previous?.n ?? 0)) * 100)) : 100;
+  const mascots = ['🚀','🦊','🌟','🧩','🐼','🏰'];
   return <div className="stack">
-    <div className="card form-card">
-      <h2>My achievement journey</h2>
-      <div className="row" style={{ gap: 8, flexWrap: 'wrap' }}><span className={progress.data?.isActive ? 'pill pill-green' : 'pill'}>{progress.data?.isActive ? '● Active Student' : '○ Currently inactive'}</span><span className="muted small">Your earned rewards stay with you permanently.</span></div>
-      <p className="muted">Every verified completed class moves you forward.</p>
-      <div className="stat-grid"><div className="card stat"><span>Classes completed</span><strong>{count}</strong></div><div className="card stat"><span>Rewards earned</span><strong>{awards.length}</strong></div></div>
-      <div className="card" style={{ padding: 18, marginBottom: 16, background: 'linear-gradient(135deg, var(--accent-soft), var(--surface))' }}>
-        <div className="row-between"><strong>{next ? `${next.n - count} classes to your next reward` : 'You completed every displayed level!'}</strong><span className="muted small">{percent}%</span></div>
-        <div style={{ height: 12, borderRadius: 20, background: 'var(--border)', overflow: 'hidden', marginTop: 12 }}><div style={{ width: `${percent}%`, height: '100%', borderRadius: 20, background: 'var(--accent)', transition: 'width .3s' }} /></div>
-        {next && <p className="muted small" style={{ marginBottom: 0, marginTop: 9 }}>Next stop: {next.title} · {next.n} completed classes</p>}
+    <div className="card form-card" style={{ overflow:'hidden', background:'linear-gradient(135deg,#dbeafe,#fce7f3 52%,#fef3c7)', border:'2px solid #bfdbfe' }}>
+      <div className="row-between" style={{alignItems:'flex-start'}}>
+        <div style={{maxWidth:'74%'}}>
+          <span style={{display:'inline-block',padding:'5px 10px',borderRadius:20,background:'#ffffffbb',color:'#1d4ed8',fontSize:11,fontWeight:900}}>LEARNORA GAME WORLD</span>
+          <h2 style={{fontSize:26,lineHeight:1.12,margin:'12px 0 6px',color:'#172554'}}>Learning Adventure!</h2>
+          <p style={{color:'#334155',margin:0}}>Every class is a new step. Keep learning and unlock your next reward!</p>
+        </div>
+        <div style={{fontSize:58,filter:'drop-shadow(0 5px 2px #0002)'}}>🦉</div>
       </div>
-      <h3>🏆 Your learning adventure</h3>
-      <p className="muted small">Move along the path, unlock badges and collect special certificates. Locked rewards show what is waiting ahead.</p>
-      <div className="stack" style={{ gap: 12 }}>
-        {levels.map((level, index) => {
-          const done = count >= level.n;
-          const special = level.n % 100 === 0;
-          const current = !done && (!levels[index - 1] || count >= levels[index - 1].n);
-          return <div key={level.n} className="card" style={{ padding: 14, border: `1px solid ${done || current ? 'var(--accent)' : 'var(--border)'}`, background: done ? 'var(--accent-soft)' : 'var(--surface)', opacity: done || current ? 1 : 0.72, marginLeft: index % 2 ? 22 : 0, marginRight: index % 2 ? 0 : 22 }}>
-            <div className="row" style={{ gap: 12, alignItems: 'center' }}>
-              <div style={{ width: 48, height: 48, flexShrink: 0, borderRadius: 16, display: 'grid', placeItems: 'center', fontSize: 25, background: done ? 'var(--accent)' : 'var(--border)', color: done ? 'white' : 'var(--muted)' }}>{done ? '🏅' : current ? '⭐' : '🔒'}</div>
-              <div className="item-body"><div className="row-between"><strong>{level.title}</strong><Pill status={done ? 'approved' : current ? 'pending' : 'locked'} /></div>
-                <span className="muted small">{level.n} completed classes · {special ? 'Badge + Appreciation Certificate' : 'Achievement badge'}</span>
+      <div className="row" style={{gap:8,flexWrap:'wrap',marginTop:16}}>
+        <span style={{borderRadius:20,padding:'6px 10px',background:progress.data?.isActive?'#dcfce7':'#ffffffbb',color:progress.data?.isActive?'#166534':'#475569',fontSize:12,fontWeight:800}}>{progress.data?.isActive?'🟢 Active Student':'⚪ Currently inactive'}</span>
+        <span style={{borderRadius:20,padding:'6px 10px',background:'#ffffffbb',color:'#475569',fontSize:12,fontWeight:800}}>🏅 {awards.length} rewards earned</span>
+      </div>
+      <div style={{display:'grid',gridTemplateColumns:'repeat(2,minmax(0,1fr))',gap:10,marginTop:16}}>
+        <div style={{borderRadius:16,padding:13,background:'#ffffffd9',boxShadow:'0 3px 0 #bfdbfe'}}><div style={{fontSize:12,color:'#475569'}}>📚 Classes completed</div><strong style={{display:'block',fontSize:30,color:'#1d4ed8'}}>{count}</strong></div>
+        <div style={{borderRadius:16,padding:13,background:'#ffffffd9',boxShadow:'0 3px 0 #fbcfe8'}}><div style={{fontSize:12,color:'#475569'}}>🎁 Rewards earned</div><strong style={{display:'block',fontSize:30,color:'#be185d'}}>{awards.length}</strong></div>
+      </div>
+    </div>
+    <div className="card form-card" style={{border:'2px solid #c4b5fd',background:'linear-gradient(135deg,#f5f3ff,#eff6ff)'}}>
+      <div className="row-between" style={{gap:8}}><strong style={{color:'#4c1d95'}}>{next?`Only ${next.n-count} more class${next.n-count===1?'':'es'} to your next reward!`:'You reached every displayed level!'}</strong><span style={{color:'#6d28d9',fontWeight:900}}>{percent}%</span></div>
+      <div style={{height:15,borderRadius:20,background:'#ddd6fe',overflow:'hidden',marginTop:12,border:'2px solid #c4b5fd'}}><div style={{width:`${percent}%`,height:'100%',borderRadius:20,background:'linear-gradient(90deg,#8b5cf6,#ec4899)',transition:'width .4s'}}/></div>
+      <p style={{color:'#5b21b6',fontSize:13,margin:'9px 0 0'}}>{next?`Next adventure stop: ${next.title} · ${next.n} classes`:'Amazing work, Learning Legend!'}</p>
+    </div>
+    <div className="card form-card">
+      <div className="row-between"><h2 style={{margin:0}}>🗺️ Your reward trail</h2><span className="pill pill-blue">{levels.length} levels</span></div>
+      <p className="muted small">Follow the trail from your first step to legendary levels. Every 100 classes brings a special Appreciation Certificate.</p>
+      <div className="stack" style={{gap:10}}>
+        {levels.map((level,index)=>{
+          const done=count>=level.n, prev=levels[index-1], current=!done&&(!prev||count>=prev.n), special=level.n%100===0;
+          const part=current?Math.max(0,Math.min(100,Math.round(((count-(prev?.n??0))/(level.n-(prev?.n??0)))*100))):done?100:0;
+          return <div key={level.n} style={{position:'relative',marginLeft:index%2?22:0,marginRight:index%2?0:22}}>
+            {index>0&&<div style={{position:'absolute',left:index%2?'auto':22,right:index%2?22:'auto',top:-12,height:14,borderLeft:'3px dashed #c4b5fd'}}/>}
+            <div style={{borderRadius:19,padding:13,border:current?'3px solid #8b5cf6':done?'2px solid #86efac':'1px solid #cbd5e1',background:done?'linear-gradient(135deg,#dcfce7,#f0fdf4)':current?'linear-gradient(135deg,#f5f3ff,#fff)':'linear-gradient(135deg,#f1f5f9,#e2e8f0)',boxShadow:current?'0 5px 0 #c4b5fd,0 8px 15px #00000012':done?'0 3px 0 #bbf7d0':'0 3px 0 #cbd5e1',opacity:!done&&!current?.78:1}}>
+              <div className="row" style={{alignItems:'center',gap:11}}>
+                <div style={{width:55,height:55,flexShrink:0,borderRadius:17,display:'grid',placeItems:'center',fontSize:31,background:done?'#bbf7d0':current?['#dbeafe','#ffedd5','#fef3c7','#ede9fe','#dcfce7','#fce7f3'][index%6]:'#cbd5e1',boxShadow:'inset 0 -4px 0 #00000010'}}>{done?'🏆':current?mascots[index%mascots.length]:'🎁'}</div>
+                <div className="item-body">
+                  <div className="row-between" style={{gap:6,alignItems:'center'}}><strong style={{color:done?'#166534':current?'#5b21b6':'#475569'}}>{level.title}</strong><span style={{borderRadius:20,padding:'4px 8px',fontSize:10,fontWeight:900,whiteSpace:'nowrap',background:done?'#bbf7d0':current?'#ede9fe':'#e2e8f0',color:done?'#166534':current?'#6d28d9':'#64748b'}}>{done?'✓ UNLOCKED':current?'⭐ NEXT STOP':'🔒 LOCKED'}</span></div>
+                  <div className="muted small">{level.n} completed classes</div>
+                  <div style={{color:special?'#92400e':'#475569',fontSize:11,fontWeight:special?800:600,marginTop:3}}>{special?'🏅 Badge + Appreciation Certificate':'🌟 Achievement badge'}</div>
+                </div>
               </div>
+              {current&&<div style={{marginTop:11}}><div style={{height:9,borderRadius:20,background:'#e9d5ff',overflow:'hidden'}}><div style={{width:`${part}%`,height:'100%',background:'linear-gradient(90deg,#8b5cf6,#ec4899)',borderRadius:20}}/></div><div style={{color:'#6d28d9',fontSize:11,fontWeight:800,marginTop:5}}>{count} / {level.n} classes completed</div></div>}
             </div>
           </div>;
         })}
       </div>
-      <h3 style={{ marginTop: 22 }}>My rewards</h3>
-      <div className="stack">
-        {awards.length ? awards.map(a => <div className="card item" key={a.id}>
-          <span className="notice-icon"><GraduationCap size={20}/></span>
-          <div className="item-body"><div className="row-between"><strong>{a.title}</strong><Pill status={a.status === 'issued' ? 'approved' : 'pending'} /></div>
-            <span className="muted small">Student milestone · Earned {fmtDate(a.earnedAt)}</span>
-            <span className="muted small">{a.certificateType === 'badge' ? 'Achievement badge' : 'Badge + Appreciation Certificate'}</span>
-            {a.issuedAt && <span className="muted small">Approved {fmtDate(a.issuedAt)}</span>}
-          </div>
-        </div>) : <Empty title="Your achievement journey starts here" body="Complete verified classes to unlock your first Learnora milestone." />}
-      </div>
+    </div>
+    <div className="card form-card">
+      <h2>🎖️ My earned rewards</h2><p className="muted small">Your approved certificates and badges stay with you permanently, even if you become inactive.</p>
+      <div className="stack">{awards.length?awards.map(a=><div className="card item" key={a.id}><span className="notice-icon"><GraduationCap size={20}/></span><div className="item-body"><div className="row-between"><strong>{a.title}</strong><Pill status={a.status==='issued'?'approved':'pending'}/></div><span className="muted small">Student milestone · Earned {fmtDate(a.earnedAt)}</span><span className="muted small">{a.certificateType==='badge'?'Achievement badge':'Badge + Appreciation Certificate'}</span>{a.issuedAt&&<span className="muted small">Approved {fmtDate(a.issuedAt)}</span>}</div></div>):<Empty title="Your adventure starts here!" body="Complete verified classes to unlock your first badge. Your first step is waiting!"/>}</div>
     </div>
   </div>;
 }
