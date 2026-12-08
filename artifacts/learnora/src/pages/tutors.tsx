@@ -1,6 +1,7 @@
 import { type FormEvent, type ReactNode, useMemo, useState } from 'react';
 import { Link } from 'wouter';
 import { useAuth } from '@clerk/react';
+import { useQuery } from '@tanstack/react-query';
 import { CalendarPlus, Clock3, GraduationCap, IndianRupee, Languages, MapPin, MessageCircle, Search, ShieldCheck, Star, Video } from 'lucide-react';
 import {
   getGetAccountProfileQueryKey, getGetTutorQueryKey, useGetAccountProfile, useGetTutor, useListSubjects, useListTutors,
