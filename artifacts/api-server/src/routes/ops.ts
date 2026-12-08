@@ -441,10 +441,38 @@ async function syncStudentMilestones(profileId: string, count: number) {
   if (awards.length) await db.insert(achievementAwardsTable).values(awards as any).onConflictDoNothing();
 }
 
+async function syncTutorMilestones(profileId: string) {
+  const tutor = await myTutorRow(profileId);
+  if (!tutor) return;
+  const classes = await db.select().from(classSessionsTable)
+    .where(and(eq(classSessionsTable.tutorId, tutor.id), eq(classSessionsTable.status, "completed")));
+  const attended = classes.filter(c => c.attended !== false);
+  const awards: Array<{profileId:string;code:string;title:string;category:string;certificateType:string;status:string;issuedAt:Date|null}> = [];
+  for (const hours of [50, 100]) {
+    if (Number(tutor.teachingHours) >= hours) awards.push({
+      profileId, code: `tutor-hours-${hours}`, title: `${hours} Teaching Hours`, category: "tutor",
+      certificateType: hours === 100 ? "badge+appreciation+experience" : "badge+appreciation",
+      status: "pending", issuedAt: null,
+    });
+  }
+  const activeMonths = new Set(attended.map(c => {
+    const d = c.completedAt ?? c.updatedAt ?? c.createdAt;
+    return `${d.getUTCFullYear()}-${d.getUTCMonth()}`;
+  })).size;
+  for (let months = 6; months <= activeMonths; months += 6) {
+    const title = months % 12 === 0 ? `${months / 12} Year${months === 12 ? "" : "s"} Active Teaching` : `${months} Months Active Teaching`;
+    awards.push({ profileId, code: `tutor-active-months-${months}`, title, category: "tutor",
+      certificateType: "badge+appreciation+experience", status: "pending", issuedAt: null });
+  }
+  if (awards.length) await db.insert(achievementAwardsTable).values(awards as any).onConflictDoNothing();
+}
+
 router.get("/recognition", requireAuth, async (_req, res): Promise<void> => {
   const profile = await needProfile(res);
   if (!profile) return;
-  if (profile.role !== "tutor") {
+  if (profile.role === "tutor") {
+    await syncTutorMilestones(profile.id);
+  } else {
     const count = await getStudentClassCount(profile.id);
     await syncStudentMilestones(profile.id, count);
   }
