@@ -318,7 +318,7 @@ function AchievementsTab({ role }: { role: string }) {
     { n: 150, title: 'Learning Hero' }, { n: 200, title: 'Master Learner' }, { n: 250, title: 'Brilliant Achiever' },
     { n: 300, title: 'Learning Legend' },
   ];
-  for (let n = 350; n <= count + 50; n += 50) levels.push({ n, title: `Learning Level ${n}` });
+  for (let n = 350; n <= count + 200; n += 50) levels.push({ n, title: `Learning Level ${n}` });
   const next = levels.find(level => level.n > count);
   const previous = [...levels].reverse().find(level => level.n <= count);
   const percent = next ? Math.min(100, Math.round((count - (previous?.n ?? 0)) / (next.n - (previous?.n ?? 0)) * 100)) : 100;
