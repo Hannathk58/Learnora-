@@ -29,3 +29,5 @@ export * from "./contact";
 export * from "./push";
 
 export * from "./payment_methods";
+
+export * from "./recognition";
