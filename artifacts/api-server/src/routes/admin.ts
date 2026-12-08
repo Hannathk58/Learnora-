@@ -374,7 +374,7 @@ router.put("/admin/payment-methods", requireAdmin, async (req, res): Promise<voi
     instructions: text(method?.instructions, 1000),
     enabled: method?.enabled === true,
   }));
-  if (methods.some((method) => !method.name)) {
+  if (methods.some((method: any) => !method.name)) {
     res.status(400).json({ error: "Every payment method needs a name." });
     return;
   }
