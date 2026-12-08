@@ -555,7 +555,7 @@ router.get("/stickers/tutor-roster", requireAuth, async (_req, res): Promise<voi
       stickers: earned.map(row => ({ code: row.stickerCode, collection: row.collection, awardedAt: row.createdAt.toISOString() })),
       stickerCount: earned.length,
     };
-  }).sort((a,b) => a.name.localeCompare(b.name));
+  }).sort((a,b) => String(a.name ?? "").localeCompare(String(b.name ?? "")));
   res.json({ students, totals: {
     students: students.length,
     withStickers: students.filter(student => student.stickerCount > 0).length,
