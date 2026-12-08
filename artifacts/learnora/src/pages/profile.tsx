@@ -360,7 +360,7 @@ function AchievementsTab({ role }: { role: string }) {
           const part=current?Math.max(0,Math.min(100,Math.round(((count-(prev?.n??0))/(level.n-(prev?.n??0)))*100))):done?100:0;
           return <div key={level.n} style={{position:'relative',marginLeft:index%2?22:0,marginRight:index%2?0:22}}>
             {index>0&&<div style={{position:'absolute',left:index%2?'auto':22,right:index%2?22:'auto',top:-12,height:14,borderLeft:'3px dashed #c4b5fd'}}/>}
-            <div style={{borderRadius:19,padding:13,border:current?'3px solid #8b5cf6':done?'2px solid #86efac':'1px solid #cbd5e1',background:done?'linear-gradient(135deg,#dcfce7,#f0fdf4)':current?'linear-gradient(135deg,#f5f3ff,#fff)':'linear-gradient(135deg,#f1f5f9,#e2e8f0)',boxShadow:current?'0 5px 0 #c4b5fd,0 8px 15px #00000012':done?'0 3px 0 #bbf7d0':'0 3px 0 #cbd5e1',opacity:!done&&!current?.78:1}}>
+            <div style={{borderRadius:19,padding:13,border:current?'3px solid #8b5cf6':done?'2px solid #86efac':'1px solid #cbd5e1',background:done?'linear-gradient(135deg,#dcfce7,#f0fdf4)':current?'linear-gradient(135deg,#f5f3ff,#fff)':'linear-gradient(135deg,#f1f5f9,#e2e8f0)',boxShadow:current?'0 5px 0 #c4b5fd,0 8px 15px #00000012':done?'0 3px 0 #bbf7d0':'0 3px 0 #cbd5e1',opacity:(!done && !current) ? 0.78 : 1}}>
               <div className="row" style={{alignItems:'center',gap:11}}>
                 <div style={{width:55,height:55,flexShrink:0,borderRadius:17,display:'grid',placeItems:'center',fontSize:31,background:done?'#bbf7d0':current?['#dbeafe','#ffedd5','#fef3c7','#ede9fe','#dcfce7','#fce7f3'][index%6]:'#cbd5e1',boxShadow:'inset 0 -4px 0 #00000010'}}>{done?'🏆':current?mascots[index%mascots.length]:'🎁'}</div>
                 <div className="item-body">
