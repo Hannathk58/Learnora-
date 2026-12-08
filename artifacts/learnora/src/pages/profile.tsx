@@ -398,6 +398,7 @@ function FeedbackTab({ role }: { role: string }) {
 }
 
 function StudentStickersTab() {
+  const stickerArt = ['🏅','🏆','⭐','🌟','🎖️','🎯','🧠','📚','🚀','💡','🎓','🦉','💎','🔥','👑'];
   const q = useQuery<any>({ queryKey: ['my-stickers'], queryFn: () => apiFetch('/stickers'), retry: false });
   if (q.isLoading) return <Loading />;
   if (q.isError) return <ErrorBox message="Could not load your sticker collections." retry={() => q.refetch()} />;
@@ -412,7 +413,7 @@ function StudentStickersTab() {
         <p className="muted small">{collection.earnedCount} / 15 stickers {collection.unlocked ? '' : '· Locked until previous collection is complete'}</p>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5,minmax(0,1fr))', gap: 8 }}>
           {collection.stickers.map((sticker: any, index: number) => <div key={sticker.code} className="card" style={{ textAlign: 'center', padding: '12px 4px', background: sticker.earned ? 'var(--accent-soft)' : 'var(--surface)' }}>
-            <div style={{ fontSize: 22 }}>{sticker.earned ? '🏅' : collection.unlocked ? '☆' : '🔒'}</div>
+            <div style={{ fontSize: 22 }}>{sticker.earned ? stickerArt[index] : collection.unlocked ? '☆' : '🔒'}</div>
             <span className="muted small">{index + 1}</span>
           </div>)}
         </div>
