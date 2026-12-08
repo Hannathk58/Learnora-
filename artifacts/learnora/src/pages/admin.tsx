@@ -391,9 +391,13 @@ function AdminInner() {
           </Table></>
       )}
 
-      {tab === 'classes' && <ClassesTab data={d} />}\n      {tab === 'messages' && <AdminMessagesTab data={d} />}\n      {tab === 'chatRecords' && <ChatRecordsTab />}
-      {tab === 'certificates' && <ExperienceCertificatesTab tutors={d.tutors} onUpdated={() => q.refetch()} />}\n      {tab === 'recognition' && <RecognitionTab />}
-      {tab === 'payments' && <PaymentsTab data={d} />}\n      {tab === 'paymentMethods' && <PaymentMethodsTab />}
+      {tab === 'classes' && <ClassesTab data={d} />}
+      {tab === 'messages' && <AdminMessagesTab data={d} />}
+      {tab === 'chatRecords' && <ChatRecordsTab />}
+      {tab === 'certificates' && <ExperienceCertificatesTab tutors={d.tutors} onUpdated={() => q.refetch()} />}
+      {tab === 'recognition' && <RecognitionTab />}
+      {tab === 'payments' && <PaymentsTab data={d} />}
+      {tab === 'paymentMethods' && <PaymentMethodsTab />}
       {tab === 'issues' && (d.issues.length ? <div className="stack">{d.issues.map((i: any) => <IssueCard key={i.id} i={i} />)}</div> : <Empty title="No problems reported" body="Reports from students and tutors appear here." />)}
       {tab === 'contact' && <ContactDetailsTab />}
       {tab === 'push' && <PushSetupTab />}
