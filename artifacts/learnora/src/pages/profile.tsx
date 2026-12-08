@@ -240,21 +240,52 @@ function NoticesTab() {
 
 function AchievementsTab() {
   const q = useQuery<any[]>({ queryKey: ['my-recognition'], queryFn: () => apiFetch('/recognition'), retry: false });
-  if (q.isLoading) return <Loading />;
-  if (q.isError) return <ErrorBox message="Could not load achievements." retry={() => q.refetch()} />;
+  const progress = useQuery<any>({ queryKey: ['my-recognition-progress'], queryFn: () => apiFetch('/recognition/progress'), retry: false });
+  if (q.isLoading || progress.isLoading) return <Loading />;
+  if (q.isError || progress.isError) return <ErrorBox message="Could not load achievements." retry={() => { q.refetch(); progress.refetch(); }} />;
   const awards = q.data ?? [];
   const issued = awards.filter(a => a.status === 'issued');
+  const count = progress.data?.completedClasses ?? 0;
+  const levels = [
+    { n: 1, title: 'First Step' }, { n: 5, title: 'Learning Explorer' }, { n: 10, title: 'Rising Star' },
+    { n: 25, title: 'Knowledge Seeker' }, { n: 50, title: 'Super Learner' }, { n: 100, title: 'Learnora Champion' },
+    { n: 150, title: 'Learning Hero' }, { n: 200, title: 'Master Learner' }, { n: 250, title: 'Brilliant Achiever' },
+    { n: 300, title: 'Learning Legend' },
+  ];
+  for (let n = 350; n <= count + 50; n += 50) levels.push({ n, title: `Learning Level ${n}` });
+  const next = levels.find(level => level.n > count);
+  const previous = [...levels].reverse().find(level => level.n <= count);
+  const percent = next ? Math.min(100, Math.round((count - (previous?.n ?? 0)) / (next.n - (previous?.n ?? 0)) * 100)) : 100;
   return <div className="stack">
     <div className="card form-card">
       <h2>My achievement journey</h2>
-      <p className="muted">Your earned achievements stay here permanently. New milestones appear after verified completed classes and admin review.</p>
-      <div className="stat-grid"><div className="card stat"><span>Achievements earned</span><strong>{awards.length}</strong></div><div className="card stat"><span>Approved</span><strong>{issued.length}</strong></div></div>
+      <p className="muted">Every verified completed class moves you forward. Your earned rewards stay with you permanently.</p>
+      <div className="stat-grid"><div className="card stat"><span>Classes completed</span><strong>{count}</strong></div><div className="card stat"><span>Rewards earned</span><strong>{awards.length}</strong></div></div>
+      <div className="card" style={{ padding: 16, marginBottom: 16 }}>
+        <div className="row-between"><strong>{next ? `${next.n - count} classes to next badge` : 'All current milestones completed'}</strong><span className="muted small">{percent}%</span></div>
+        <div style={{ height: 9, borderRadius: 20, background: 'var(--border)', overflow: 'hidden', marginTop: 10 }}><div style={{ width: `${percent}%`, height: '100%', borderRadius: 20, background: 'var(--accent)' }} /></div>
+        {next && <p className="muted small" style={{ marginBottom: 0 }}>Next: {next.title} · {next.n} completed classes</p>}
+      </div>
+      <h3>Milestone road</h3>
+      <div className="stack" style={{ gap: 10 }}>
+        {levels.map((level, index) => {
+          const done = count >= level.n;
+          const special = level.n % 100 === 0;
+          return <div key={level.n} className="card item" style={{ borderColor: done ? 'var(--accent)' : 'var(--border)', opacity: done ? 1 : 0.78 }}>
+            <span className="notice-icon" style={{ background: done ? 'var(--accent-soft)' : 'var(--surface)' }}><GraduationCap size={20}/></span>
+            <div className="item-body"><div className="row-between"><strong>{level.title}</strong><Pill status={done ? 'approved' : 'pending'} /></div>
+              <span className="muted small">{level.n} completed classes · {done ? 'Unlocked' : 'Locked'}{special ? ' · Appreciation Certificate milestone' : ' · Badge milestone'}</span>
+            </div>
+          </div>;
+        })}
+      </div>
+      <h3 style={{ marginTop: 22 }}>My rewards</h3>
       <div className="stack">
         {awards.length ? awards.map(a => <div className="card item" key={a.id}>
           <span className="notice-icon"><GraduationCap size={20}/></span>
           <div className="item-body"><div className="row-between"><strong>{a.title}</strong><Pill status={a.status === 'issued' ? 'approved' : 'pending'} /></div>
-            <span className="muted small">{a.category === 'tutor' ? 'Tutor milestone' : 'Student milestone'} · Earned {fmtDate(a.earnedAt)}</span>
-            <span className="muted small">{a.certificateType === 'badge' ? 'Achievement badge' : a.certificateType === 'badge+appreciation+experience' ? 'Badge + Appreciation + Experience Certificate' : a.certificateType === 'badge+appreciation' ? 'Badge + Appreciation Certificate' : a.certificateType === 'appreciation+experience' ? 'Appreciation + Experience Certificate' : a.certificateType === 'badge' ? 'Achievement Badge' : 'Appreciation Certificate'}</span>
+            <span className="muted small">Student milestone · Earned {fmtDate(a.earnedAt)}</span>
+            <span className="muted small">{a.certificateType === 'badge' ? 'Achievement badge' : 'Badge + Appreciation Certificate'}</span>
             {a.issuedAt && <span className="muted small">Approved {fmtDate(a.issuedAt)}</span>}
           </div>
         </div>) : <Empty title="Your achievement journey starts here" body="Complete verified classes to unlock your first Learnora milestone." />}
