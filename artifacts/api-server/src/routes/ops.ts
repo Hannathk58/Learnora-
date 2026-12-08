@@ -9,6 +9,8 @@ import {
   notificationsTable,
   tutorsTable,
   achievementAwardsTable,
+  studentStickerAwardsTable,
+  classFeedbackTable,
 } from "@workspace/db";
 import { getCurrentProfile, requireAuth } from "../lib/auth";
 import { notify } from "../lib/notify";
@@ -473,3 +475,47 @@ router.get("/recognition/progress", requireAuth, async (_req, res): Promise<void
   res.json({ completedClasses: count, nextMilestone: studentMilestones.find(level => level.n > count)?.n ?? (Math.floor(count / 50) + 1) * 50 });
 });
 
+
+
+const stickerCollections = ["Bronze", "Silver", "Gold", "Diamond", "Platinum", "Master", "Legend"];
+const stickerCodes = (collection: string) => Array.from({ length: 15 }, (_, i) => `${collection.toLowerCase()}-${String(i + 1).padStart(2, "0")}`);
+
+router.get("/stickers", requireAuth, async (_req, res): Promise<void> => {
+  const profile = await needProfile(res);
+  if (!profile) return;
+  if (profile.role === "tutor") { res.status(403).json({ error: "Sticker collections belong to students." }); return; }
+  const rows = await db.select().from(studentStickerAwardsTable).where(eq(studentStickerAwardsTable.studentProfileId, profile.id)).orderBy(desc(studentStickerAwardsTable.createdAt));
+  const collections = stickerCollections.map((name, index) => {
+    const earned = rows.filter(row => row.collection === name);
+    const previousComplete = index === 0 || rows.filter(row => row.collection === stickerCollections[index - 1]).length >= 15;
+    return { name, stickers: stickerCodes(name).map(code => ({ code, earned: earned.some(row => row.stickerCode === code) })), earnedCount: earned.length, unlocked: previousComplete, complete: earned.length >= 15 };
+  });
+  res.json({ collections, total: rows.length });
+});
+
+router.post("/stickers/award", requireAuth, async (req, res): Promise<void> => {
+  const tutorProfile = await needProfile(res);
+  if (!tutorProfile) return;
+  if (tutorProfile.role !== "tutor") { res.status(403).json({ error: "Only tutors can award student stickers." }); return; }
+  const classId = text(req.body?.classSessionId, 60);
+  const collection = text(req.body?.collection, 30);
+  const stickerCode = text(req.body?.stickerCode, 50);
+  const [session] = await db.select().from(classSessionsTable).where(eq(classSessionsTable.id, classId)).limit(1);
+  const [tutor] = await db.select().from(tutorsTable).where(eq(tutorsTable.profileId, tutorProfile.id)).limit(1);
+  if (!session || !tutor || session.tutorId !== tutor.id || session.status !== "completed" || session.attended === false) {
+    res.status(403).json({ error: "A sticker can only be awarded after your completed, attended class." }); return;
+  }
+  const collectionIndex = stickerCollections.indexOf(collection);
+  if (collectionIndex < 0 || !stickerCodes(collection).includes(stickerCode)) { res.status(400).json({ error: "Choose a valid sticker." }); return; }
+  const existing = await db.select().from(studentStickerAwardsTable).where(eq(studentStickerAwardsTable.studentProfileId, session.studentProfileId));
+  if (collectionIndex > 0 && existing.filter(row => row.collection === stickerCollections[collectionIndex - 1]).length < 15) {
+    res.status(400).json({ error: "Complete the previous sticker collection before unlocking this one." }); return;
+  }
+  if (existing.some(row => row.stickerCode === stickerCode)) { res.status(409).json({ error: "This student already has that sticker." }); return; }
+  const [award] = await db.insert(studentStickerAwardsTable).values({
+    studentProfileId: session.studentProfileId, tutorProfileId: tutorProfile.id,
+    classSessionId: session.id, collection, stickerCode,
+  }).returning();
+  await notify(session.studentProfileId, "You received a Learnora sticker!", `${collection} collection · Sticker ${stickerCode.split("-")[1]}`, "general", "/profile?tab=stickers");
+  res.status(201).json(award);
+});
