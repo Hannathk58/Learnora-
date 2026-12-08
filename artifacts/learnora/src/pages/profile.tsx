@@ -347,6 +347,31 @@ function AchievementsTab({ role }: { role: string }) {
   </div>;
 }
 
+
+function StudentStickersTab() {
+  const q = useQuery<any>({ queryKey: ['my-stickers'], queryFn: () => apiFetch('/stickers'), retry: false });
+  if (q.isLoading) return <Loading />;
+  if (q.isError) return <ErrorBox message="Could not load your sticker collections." retry={() => q.refetch()} />;
+  const collections = q.data?.collections ?? [];
+  return <div className="stack">
+    <div className="card form-card">
+      <h2>My sticker collections</h2>
+      <p className="muted">Collect 15 stickers in one collection to unlock the next. Your stickers stay with you permanently. Tutors award stickers after completed classes.</p>
+      <div className="stat-grid"><div className="card stat"><span>Stickers collected</span><strong>{q.data?.total ?? 0}</strong></div><div className="card stat"><span>Collections completed</span><strong>{collections.filter((c: any) => c.complete).length}</strong></div></div>
+      {collections.map((collection: any) => <div className="card" key={collection.name} style={{ padding: 16, marginTop: 12, opacity: collection.unlocked ? 1 : 0.55 }}>
+        <div className="row-between"><h3>{collection.name} collection</h3><Pill status={collection.complete ? 'approved' : collection.unlocked ? 'pending' : 'locked'} /></div>
+        <p className="muted small">{collection.earnedCount} / 15 stickers {collection.unlocked ? '' : '· Locked until previous collection is complete'}</p>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5,minmax(0,1fr))', gap: 8 }}>
+          {collection.stickers.map((sticker: any, index: number) => <div key={sticker.code} className="card" style={{ textAlign: 'center', padding: '12px 4px', background: sticker.earned ? 'var(--accent-soft)' : 'var(--surface)' }}>
+            <div style={{ fontSize: 22 }}>{sticker.earned ? '🏅' : collection.unlocked ? '☆' : '🔒'}</div>
+            <span className="muted small">{index + 1}</span>
+          </div>)}
+        </div>
+      </div>)}
+    </div>
+  </div>;
+}
+
 function TutorCertificateTab() {
   const q = useQuery<any>({ queryKey: ['my-experience-certificate'], queryFn: () => apiFetch('/tutor/certificate'), retry: false });
   if (q.isLoading) return <Loading />;
@@ -471,7 +496,7 @@ function Hub({ profile }: { profile: any }) {
   const role = profile.role as string;
   const tab = new URLSearchParams(search).get('tab') ?? 'classes';
   const badges: Record<string, number> = { classes: summary.data?.pendingClassRequests ?? 0, messages: summary.data?.unreadMessages ?? 0, notices: summary.data?.unreadNotifications ?? 0 };
-  const tabs = [['classes', 'Class requests'], ['messages', 'Messages'], ['notices', 'Notifications'], ['achievements', 'Achievements'], ...(role === 'tutor' ? [['certificate', 'Experience Certificate'] as const] : []), ['applications', 'Applications'], ...(role === 'tutor' ? [] : [['fees', 'Pay Fees'] as const]), ['details', 'My details'], ['help', 'Help']] as const;
+  const tabs = [['classes', 'Class requests'], ['messages', 'Messages'], ['notices', 'Notifications'], ['achievements', 'Achievements'], ...(role !== 'tutor' ? [['stickers', 'Stickers'] as const] : []), ...(role === 'tutor' ? [['certificate', 'Experience Certificate'] as const] : []), ['applications', 'Applications'], ...(role === 'tutor' ? [] : [['fees', 'Pay Fees'] as const]), ['details', 'My details'], ['help', 'Help']] as const;
   return (
     <div className="page-wrap page">
       <div className="card card-pad row" style={{ marginBottom: 20, flexWrap: 'nowrap' }}>
@@ -496,6 +521,7 @@ function Hub({ profile }: { profile: any }) {
       {tab === 'messages' && <MessagesTab />}
       {tab === 'notices' && <NoticesTab />}
       {tab === 'achievements' && <AchievementsTab role={role} />}
+      {tab === 'stickers' && role !== 'tutor' && <StudentStickersTab />}
       {tab === 'certificate' && role === 'tutor' && <TutorCertificateTab />}
       {tab === 'applications' && <ApplicationsTab role={role} />}
       {tab === 'fees' && role !== 'tutor' && <PayFeesTab />}
