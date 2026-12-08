@@ -341,6 +341,23 @@ function RecognitionTab() {
   </div>;
 }
 
+
+function FeedbackReportsTab() {
+  const q = useQuery<any[]>({ queryKey: ['admin-feedback-reports'], queryFn: () => apiFetch('/admin/feedback-reports'), refetchInterval: 30000, retry: false });
+  const clear = useAction((id: string) => apiFetch(`/admin/feedback-reports/${id}/clear`, { method: 'PATCH' }), [['admin-feedback-reports']]);
+  if (q.isLoading) return <Loading />;
+  if (q.isError) return <ErrorBox message="Could not load reported reviews." retry={() => q.refetch()} />;
+  return <div className="stack">
+    <p className="muted">Reported reviews are listed here for admin review. Clearing a report removes its reported status; it does not delete the review.</p>
+    {q.data?.length ? q.data.map(row => <div className="card item" key={row.id}>
+      <div className="item-body"><strong>Reported review</strong><p>{row.review || 'No written comment'}</p><p className="muted small">Reason: {row.reportReason}</p><p className="muted small">Reported {fmtDate(row.reportedAt)}</p>
+        <button className="btn btn-soft btn-sm" disabled={clear.isPending} onClick={() => clear.mutate(row.id)}>Mark reviewed</button>
+      </div>
+    </div>) : <Empty title="No reported reviews" body="Reports from students and tutors will appear here." />}
+    {clear.isError && <Alert kind="error">{(clear.error as Error).message}</Alert>}
+  </div>;
+}
+
 function AdminInner() {
   const q = useQuery<any>({ queryKey: keys.adminData, queryFn: () => apiFetch('/admin/data'), refetchInterval: 60000 });
   const recognitionQueue = useQuery<any[]>({ queryKey: ['admin-recognition'], queryFn: () => apiFetch('/admin/recognition'), refetchInterval: 30000, retry: false });
@@ -351,7 +368,7 @@ function AdminInner() {
   const d = q.data; const o = d.overview;
   const match = (name: string) => name.toLowerCase().includes(find.trim().toLowerCase());
   const recognitionPending = recognitionQueue.data?.filter(a => a.status === 'pending').length ?? 0;
-  const tabs = [['overview', 'Overview'], ['tutors', 'Tutors'], ['certificates', 'Experience Certificates'], ['recognition', `Achievements & Certificates${recognitionPending ? ` (${recognitionPending})` : ''}`], ['students', 'Students'], ['messages', 'Messages'], ['chatRecords', 'Chat Records'], ['classes', 'Classes'], ['payments', 'Payments & bills'], ['paymentMethods', 'Payment Methods'], ['issues', `Issues${o.openIssues ? ` (${o.openIssues})` : ''}`], ['contact', 'Contact Details'], ['push', 'Phone Notifications']];
+  const tabs = [['overview', 'Overview'], ['tutors', 'Tutors'], ['certificates', 'Experience Certificates'], ['recognition', `Achievements & Certificates${recognitionPending ? ` (${recognitionPending})` : ''}`], ['students', 'Students'], ['messages', 'Messages'], ['chatRecords', 'Chat Records'], ['classes', 'Classes'], ['feedback', 'Reported Reviews'], ['payments', 'Payments & bills'], ['paymentMethods', 'Payment Methods'], ['issues', `Issues${o.openIssues ? ` (${o.openIssues})` : ''}`], ['contact', 'Contact Details'], ['push', 'Phone Notifications']];
   const search = <div className="filter-row"><input className="input" placeholder="Search by name…" value={find} onChange={(e) => setFind(e.target.value)} /></div>;
   return (
     <>
@@ -392,6 +409,7 @@ function AdminInner() {
       )}
 
       {tab === 'classes' && <ClassesTab data={d} />}
+      {tab === 'feedback' && <FeedbackReportsTab />}
       {tab === 'messages' && <AdminMessagesTab data={d} />}
       {tab === 'chatRecords' && <ChatRecordsTab />}
       {tab === 'certificates' && <ExperienceCertificatesTab tutors={d.tutors} onUpdated={() => q.refetch()} />}
