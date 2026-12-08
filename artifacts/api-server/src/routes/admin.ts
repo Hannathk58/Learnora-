@@ -405,7 +405,7 @@ router.get("/admin/recognition", requireAdmin, async (_req, res): Promise<void> 
     if (profile.role !== "tutor") {
       const count = mine.length;
       const levels = [{n:1,t:"First Step"},{n:5,t:"Learning Explorer"},{n:10,t:"Rising Star"},{n:25,t:"Knowledge Seeker"},{n:50,t:"Super Learner"},{n:100,t:"Learnora Champion"},{n:150,t:"Learning Hero"},{n:200,t:"Master Learner"},{n:250,t:"Brilliant Achiever"},{n:300,t:"Learning Legend"}];
-      for (const n of Array.from({length: Math.max(0, Math.floor((count-300)/50)+1)},(_,i)=>350+i*50)) levels.push({n,t:`Learning Level ${n}`});
+      for (const n of Array.from({length: Math.max(4, Math.floor((count-300)/50)+5)},(_,i)=>350+i*50)) levels.push({n,t:`Learning Level ${n}`});
       for (const level of levels) if (count >= level.n) addAward(profile.id,`student-classes-${level.n}`,level.t,"student",level.n%100===0?"badge+appreciation":"badge");
     } else {
       const tutor = tutorByProfile.get(profile.id);
