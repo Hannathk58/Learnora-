@@ -237,6 +237,32 @@ function NoticesTab() {
   );
 }
 
+
+function AchievementsTab() {
+  const q = useQuery<any[]>({ queryKey: ['my-recognition'], queryFn: () => apiFetch('/recognition'), retry: false });
+  if (q.isLoading) return <Loading />;
+  if (q.isError) return <ErrorBox message="Could not load achievements." retry={() => q.refetch()} />;
+  const awards = q.data ?? [];
+  const issued = awards.filter(a => a.status === 'issued');
+  return <div className="stack">
+    <div className="card form-card">
+      <h2>My achievement journey</h2>
+      <p className="muted">Your earned achievements stay here permanently. New milestones appear after verified completed classes and admin review.</p>
+      <div className="stat-grid"><Stat label="Achievements earned" value={awards.length} /><Stat label="Approved" value={issued.length} /></div>
+      <div className="stack">
+        {awards.length ? awards.map(a => <div className="card item" key={a.id}>
+          <span className="notice-icon"><GraduationCap size={20}/></span>
+          <div className="item-body"><div className="row-between"><strong>{a.title}</strong><Pill status={a.status === 'issued' ? 'approved' : 'pending'} /></div>
+            <span className="muted small">{a.category === 'tutor' ? 'Tutor milestone' : 'Student milestone'} · Earned {fmtDate(a.earnedAt)}</span>
+            <span className="muted small">{a.certificateType === 'badge' ? 'Achievement badge' : a.certificateType === 'appreciation+experience' ? 'Appreciation + Experience Certificate' : 'Appreciation Certificate'}</span>
+            {a.issuedAt && <span className="muted small">Approved {fmtDate(a.issuedAt)}</span>}
+          </div>
+        </div>) : <Empty title="Your achievement journey starts here" body="Complete verified classes to unlock your first Learnora milestone." />}
+      </div>
+    </div>
+  </div>;
+}
+
 function TutorCertificateTab() {
   const q = useQuery<any>({ queryKey: ['my-experience-certificate'], queryFn: () => apiFetch('/tutor/certificate'), retry: false });
   if (q.isLoading) return <Loading />;
@@ -361,7 +387,7 @@ function Hub({ profile }: { profile: any }) {
   const role = profile.role as string;
   const tab = new URLSearchParams(search).get('tab') ?? 'classes';
   const badges: Record<string, number> = { classes: summary.data?.pendingClassRequests ?? 0, messages: summary.data?.unreadMessages ?? 0, notices: summary.data?.unreadNotifications ?? 0 };
-  const tabs = [['classes', 'Class requests'], ['messages', 'Messages'], ['notices', 'Notifications'], ...(role === 'tutor' ? [['certificate', 'Experience Certificate'] as const] : []), ['applications', 'Applications'], ...(role === 'tutor' ? [] : [['fees', 'Pay Fees'] as const]), ['details', 'My details'], ['help', 'Help']] as const;
+  const tabs = [['classes', 'Class requests'], ['messages', 'Messages'], ['notices', 'Notifications'], ['achievements', 'Achievements'], ...(role === 'tutor' ? [['certificate', 'Experience Certificate'] as const] : []), ['applications', 'Applications'], ...(role === 'tutor' ? [] : [['fees', 'Pay Fees'] as const]), ['details', 'My details'], ['help', 'Help']] as const;
   return (
     <div className="page-wrap page">
       <div className="card card-pad row" style={{ marginBottom: 20, flexWrap: 'nowrap' }}>
@@ -384,7 +410,7 @@ function Hub({ profile }: { profile: any }) {
       </div>
       {tab === 'classes' && <ClassesTab role={role} />}
       {tab === 'messages' && <MessagesTab />}
-      {tab === 'notices' && <NoticesTab />}
+      {tab === 'notices' && <NoticesTab />}\n      {tab === 'achievements' && <AchievementsTab />}
       {tab === 'certificate' && role === 'tutor' && <TutorCertificateTab />}
       {tab === 'applications' && <ApplicationsTab role={role} />}
       {tab === 'fees' && role !== 'tutor' && <PayFeesTab />}
