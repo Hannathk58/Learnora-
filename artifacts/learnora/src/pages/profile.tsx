@@ -167,7 +167,7 @@ function ClassesTab({ role }: { role: string }) {
                 <label className="muted small">Award a sticker to this student</label>
                 <select className="input" value={stickerChoice[c.id] ?? ''} onChange={e => setStickerChoice(v => ({ ...v, [c.id]: e.target.value }))}>
                   <option value="">Choose a sticker</option>
-                  {['Bronze','Silver','Gold','Diamond','Platinum','Master','Legend'].flatMap(collection => Array.from({ length: 15 }, (_, i) => <option key={collection + i} value={collection + ':' + collection.toLowerCase() + '-' + String(i + 1).padStart(2,'0')}>{collection} · Sticker {i + 1}</option>))}
+                  {['Bronze','Silver','Gold','Diamond','Platinum','Master','Legend','Grandmaster','Mythic','Infinity'].flatMap(collection => Array.from({ length: 15 }, (_, i) => <option key={collection + i} value={collection + ':' + collection.toLowerCase() + '-' + String(i + 1).padStart(2,'0')}>{collection} · Sticker {i + 1}</option>))}
                 </select>
                 <button className="btn btn-soft btn-sm" style={{ marginTop: 8 }} disabled={!stickerChoice[c.id] || awardSticker.isPending} onClick={() => {
                   const [collection, stickerCode] = stickerChoice[c.id].split(':');
