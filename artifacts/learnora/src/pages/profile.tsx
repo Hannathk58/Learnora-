@@ -400,6 +400,51 @@ function FeedbackTab({ role }: { role: string }) {
   </div></div>;
 }
 
+function TutorStickersTab() {
+  const q = useClasses();
+  const [choices, setChoices] = useState<Record<string, string>>({});
+  const award = useAction((v: any) => apiFetch('/stickers/award', { method: 'POST', body: JSON.stringify(v) }), [keys.classes, keys.notifications]);
+  const collections = ['Bronze','Silver','Gold','Diamond','Platinum','Master','Legend','Grandmaster','Mythic','Infinity'];
+  const art = ['🏅','🏆','⭐','🌟','🎖️','🎯','🧠','📚','🚀','💡','🎓','🦉','💎','🔥','👑'];
+  if (q.isLoading) return <Loading />;
+  if (q.isError) return <ErrorBox message="Could not load your completed classes." retry={() => q.refetch()} />;
+  const completed = (q.data ?? []).filter(c => c.status === 'completed' && c.attended !== false);
+  return <div className="stack">
+    <div className="card form-card">
+      <h2>Give a learning sticker</h2>
+      <p className="muted">Celebrate a student's effort after a completed, attended class. Each student collects 15 stickers in a collection to unlock the next collection. Stickers are permanent.</p>
+      <div className="card" style={{ padding: 14 }}>
+        <strong>Sticker collections</strong>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5,minmax(0,1fr))', gap: 8, marginTop: 10 }}>
+          {collections.map((name, index) => <div key={name} style={{ textAlign: 'center', padding: 8, border: '1px solid var(--border)', borderRadius: 12, background: 'var(--surface)' }}>
+            <div style={{ fontSize: 22 }}>{art[index]}</div><span className="muted small">{name}</span>
+          </div>)}
+        </div>
+      </div>
+    </div>
+    {award.isError && <Alert kind="error">{(award.error as Error).message}</Alert>}
+    {completed.length ? completed.map(c => <div className="card item" key={c.id}>
+      <Avatar name={c.studentName} />
+      <div className="item-body">
+        <div className="row-between"><h3>{c.studentName}</h3><Pill status="approved" /></div>
+        <p><strong>{c.subject}</strong> · {c.durationMinutes} min</p>
+        <span className="muted small">Completed {when(c.createdAt)}</span>
+        <div className="field" style={{ marginTop: 10 }}>
+          <label>Choose a sticker to award</label>
+          <select className="input" value={choices[c.id] ?? ''} onChange={e => setChoices(v => ({ ...v, [c.id]: e.target.value }))}>
+            <option value="">Select collection and sticker</option>
+            {collections.flatMap((name, ci) => Array.from({ length: 15 }, (_, i) => <option key={name + i} value={name + ':' + name.toLowerCase() + '-' + String(i + 1).padStart(2,'0')}>{name} · {art[i]} Sticker {i + 1}{ci > 0 ? ' · previous collection required' : ''}</option>))}
+          </select>
+        </div>
+        <button className="btn btn-primary btn-sm" disabled={!choices[c.id] || award.isPending} onClick={() => {
+          const [collection, stickerCode] = choices[c.id].split(':');
+          award.mutate({ classSessionId: c.id, collection, stickerCode }, { onSuccess: () => setChoices(v => ({ ...v, [c.id]: '' })) });
+        }}>Give sticker to {c.studentName}</button>
+      </div>
+    </div>) : <Empty title="No completed classes yet" body="After you complete and confirm attendance for a class, you can give that student a sticker here." />}
+  </div>;
+}
+
 function StudentStickersTab() {
   const stickerArt = ['🏅','🏆','⭐','🌟','🎖️','🎯','🧠','📚','🚀','💡','🎓','🦉','💎','🔥','👑'];
   const q = useQuery<any>({ queryKey: ['my-stickers'], queryFn: () => apiFetch('/stickers'), retry: false });
@@ -549,7 +594,7 @@ function Hub({ profile }: { profile: any }) {
   const role = profile.role as string;
   const tab = new URLSearchParams(search).get('tab') ?? 'classes';
   const badges: Record<string, number> = { classes: summary.data?.pendingClassRequests ?? 0, messages: summary.data?.unreadMessages ?? 0, notices: summary.data?.unreadNotifications ?? 0 };
-  const tabs = [['classes', 'Class requests'], ['messages', 'Messages'], ['notices', 'Notifications'], ['achievements', 'Achievements'], ['feedback', 'Ratings'], ...(role !== 'tutor' ? [['stickers', 'Stickers'] as const] : []), ...(role === 'tutor' ? [['certificate', 'Experience Certificate'] as const] : []), ['applications', 'Applications'], ...(role === 'tutor' ? [] : [['fees', 'Pay Fees'] as const]), ['details', 'My details'], ['help', 'Help']] as const;
+  const tabs = [['classes', 'Class requests'], ['messages', 'Messages'], ['notices', 'Notifications'], ['achievements', 'Achievements'], ['feedback', 'Ratings'], ...(role !== 'tutor' ? [['stickers', 'Stickers'] as const] : [['stickers', 'Give Student Stickers'] as const]), ...(role === 'tutor' ? [['certificate', 'Experience Certificate'] as const] : []), ['applications', 'Applications'], ...(role === 'tutor' ? [] : [['fees', 'Pay Fees'] as const]), ['details', 'My details'], ['help', 'Help']] as const;
   return (
     <div className="page-wrap page">
       <div className="card card-pad row" style={{ marginBottom: 20, flexWrap: 'nowrap' }}>
@@ -575,7 +620,7 @@ function Hub({ profile }: { profile: any }) {
       {tab === 'notices' && <NoticesTab />}
       {tab === 'achievements' && <AchievementsTab role={role} />}
       {tab === 'feedback' && <FeedbackTab role={role} />}
-      {tab === 'stickers' && role !== 'tutor' && <StudentStickersTab />}
+      {tab === 'stickers' && (role === 'tutor' ? <TutorStickersTab /> : <StudentStickersTab />)}
       {tab === 'certificate' && role === 'tutor' && <TutorCertificateTab />}
       {tab === 'applications' && <ApplicationsTab role={role} />}
       {tab === 'fees' && role !== 'tutor' && <PayFeesTab />}
