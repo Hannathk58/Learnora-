@@ -349,7 +349,9 @@ function AdminInner() {
   if (q.isError || !q.data) return <ErrorBox message="Could not load the admin data." retry={() => q.refetch()} />;
   const d = q.data; const o = d.overview;
   const match = (name: string) => name.toLowerCase().includes(find.trim().toLowerCase());
-  const tabs = [['overview', 'Overview'], ['tutors', 'Tutors'], ['certificates', 'Experience Certificates'], ['recognition', 'Achievements & Certificates'], ['students', 'Students'], ['messages', 'Messages'], ['chatRecords', 'Chat Records'], ['classes', 'Classes'], ['payments', 'Payments & bills'], ['paymentMethods', 'Payment Methods'], ['issues', `Issues${o.openIssues ? ` (${o.openIssues})` : ''}`], ['contact', 'Contact Details'], ['push', 'Phone Notifications']];
+  const recognitionQueue = useQuery<any[]>({ queryKey: ['admin-recognition'], queryFn: () => apiFetch('/admin/recognition'), refetchInterval: 30000, retry: false });
+  const recognitionPending = recognitionQueue.data?.filter(a => a.status === 'pending').length ?? 0;
+  const tabs = [['overview', 'Overview'], ['tutors', 'Tutors'], ['certificates', 'Experience Certificates'], ['recognition', `Achievements & Certificates${recognitionPending ? ` (${recognitionPending})` : ''}`], ['students', 'Students'], ['messages', 'Messages'], ['chatRecords', 'Chat Records'], ['classes', 'Classes'], ['payments', 'Payments & bills'], ['paymentMethods', 'Payment Methods'], ['issues', `Issues${o.openIssues ? ` (${o.openIssues})` : ''}`], ['contact', 'Contact Details'], ['push', 'Phone Notifications']];
   const search = <div className="filter-row"><input className="input" placeholder="Search by name…" value={find} onChange={(e) => setFind(e.target.value)} /></div>;
   return (
     <>
