@@ -237,14 +237,13 @@ router.patch("/admin/classes/:id", requireAdmin, async (req, res): Promise<void>
   const attended = typeof req.body?.attended === "boolean" ? (req.body.attended as boolean) : session.attended;
   const completedAt = status === "completed" && attended !== false ? (session.completedAt ?? new Date()) : null;
   await db.update(classSessionsTable).set({ status, attended, completedAt }).where(eq(classSessionsTable.id, session.id));
-  if (status === "completed" && session.status !== "completed" && attended !== false) {
-    const [tutor] = await db.select().from(tutorsTable).where(eq(tutorsTable.id, session.tutorId)).limit(1);
-    if (tutor) {
-      await db
-        .update(tutorsTable)
-        .set({ teachingHours: tutor.teachingHours + session.durationMinutes / 60 })
-        .where(eq(tutorsTable.id, tutor.id));
-    }
+  const [tutor] = await db.select().from(tutorsTable).where(eq(tutorsTable.id, session.tutorId)).limit(1);
+  if (tutor) {
+    const verifiedClasses = await db.select().from(classSessionsTable)
+      .where(eq(classSessionsTable.tutorId, tutor.id));
+    const totalHours = verifiedClasses.filter(c => c.status === "completed" && c.attended !== false)
+      .reduce((sum, c) => sum + c.durationMinutes / 60, 0);
+    await db.update(tutorsTable).set({ teachingHours: Math.round(totalHours * 100) / 100 }).where(eq(tutorsTable.id, tutor.id));
   }
   res.json({ ok: true });
 });
