@@ -407,10 +407,10 @@ router.get("/admin/recognition", requireAdmin, async (_req, res): Promise<void> 
     } else {
       const tutor = tutorByProfile.get(profile.id);
       if (!tutor) continue;
-      for (const h of [50,100]) if (tutor.teachingHours >= h) addAward(profile.id,`tutor-hours-${h}`,`${h} Teaching Hours`,"tutor",h===100?"appreciation+experience":"appreciation");
+      for (const h of [50,100]) if (tutor.teachingHours >= h) addAward(profile.id,`tutor-hours-${h}`,`${h} Teaching Hours`,"tutor",h===100?"badge+appreciation+experience":"badge+appreciation");
       const my = completed.filter(c => c.tutorId === tutor.id);
-      const months = [...new Set(my.map(c => `${c.createdAt.getUTCFullYear()}-${c.createdAt.getUTCMonth()}`))].length;
-      for (let m=6;m<=months;m+=6) addAward(profile.id,`tutor-active-months-${m}`,m<12?`6 Months Teaching`:`${m/12}${m%12?".5":""} Year Teaching`,"tutor","appreciation+experience");
+      const months = [...new Set(my.map(c => `${c.updatedAt.getUTCFullYear()}-${c.updatedAt.getUTCMonth()}`))].length;
+      for (let m=6;m<=months;m+=6) addAward(profile.id,`tutor-active-months-${m}`,m<12?`6 Months Teaching`:`${m/12}${m%12?".5":""} Year Teaching`,"tutor","badge+appreciation+experience");
     }
   }
   const known = new Set(existing.map(a=>`${a.profileId}:${a.code}`));
