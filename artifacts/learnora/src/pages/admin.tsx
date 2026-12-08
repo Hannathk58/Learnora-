@@ -331,7 +331,7 @@ function RecognitionRecordsTab() {
       {person.role === 'tutor' && <div className="stat-grid"><Stat label="Teaching hours" value={Number(person.teachingHours).toFixed(1)} /><Stat label="Active months" value={person.activeMonths} /></div>}
       <div className="stat-grid"><Stat label="Achievements" value={person.achievements.length} /><Stat label="Student stickers" value={person.stickerCount} /></div>
       <h4>Achievements & certificates</h4>
-      {person.achievements.length ? person.achievements.map(a => <div className="row-between" key={a.id}><span>{a.title}</span><span className="muted small">{a.status === 'issued' ? `Issued ${fmtDate(a.issuedAt)}` : 'Awaiting approval'}</span></div>) : <p className="muted small">No achievements earned yet.</p>}
+      {person.achievements.length ? person.achievements.map((a: any) => <div className="row-between" key={a.id}><span>{a.title}</span><span className="muted small">{a.status === 'issued' ? `Issued ${fmtDate(a.issuedAt)}` : 'Awaiting approval'}</span></div>) : <p className="muted small">No achievements earned yet.</p>}
       {person.role !== 'tutor' && <><h4>Sticker collection</h4>{person.stickers.length ? <div className="chips">{person.stickers.map((sticker: any, i: number) => <span className="chip" key={sticker.stickerCode + i}>{sticker.collection} · {sticker.stickerCode.split('-')[1]}</span>)}</div> : <p className="muted small">No stickers collected yet.</p>}</>}
     </div>)}
     {!rows.length && <Empty title="No matching accounts" body="Try another name." />}
