@@ -290,14 +290,17 @@ function AchievementsTab({ role }: { role: string }) {
         </div>
         <h3>Tutor milestone path</h3>
         <div className="stack" style={{ gap: 10 }}>
-          {tutorLevels.map(level => {
+          {tutorLevels.map((level, index) => {
             const done = level.current >= level.value;
+            const previousDone = index === 0 || tutorLevels[index - 1].current >= tutorLevels[index - 1].value;
+            const unlocked = done || previousDone;
             const type = level.unit === 'hours' ? (level.value === 100 ? 'Badge + Appreciation + Experience Certificate' : 'Badge + Appreciation Certificate') : 'Badge + Appreciation + Experience Certificate';
-            return <div className="card item" key={level.key} style={{ borderColor: done ? 'var(--accent)' : 'var(--border)', opacity: done ? 1 : 0.78 }}>
-              <span className="notice-icon" style={{ background: done ? 'var(--accent-soft)' : 'var(--surface)' }}><GraduationCap size={20}/></span>
-              <div className="item-body"><div className="row-between"><strong>{level.label}</strong><Pill status={done ? 'approved' : 'pending'} /></div>
-                <span className="muted small">{level.current} / {level.value} {level.unit} · {done ? 'Unlocked' : 'In progress'}</span>
-                <span className="muted small">{type}</span>
+            const beyondFiveYears = level.unit === 'months' && level.value > 60;
+            return <div className="card item" key={level.key} style={{ borderColor: done ? 'var(--accent)' : 'var(--border)', opacity: unlocked ? 1 : 0.58 }}>
+              <span className="notice-icon" style={{ background: done ? 'var(--accent-soft)' : 'var(--surface)' }}>{done ? '🏅' : unlocked ? '⭐' : '🔒'}</span>
+              <div className="item-body"><div className="row-between"><strong>{level.label}</strong><Pill status={done ? 'approved' : unlocked ? 'pending' : 'locked'} /></div>
+                <span className="muted small">{level.current} / {level.value} {level.unit} · {done ? 'Completed' : unlocked ? 'Next milestone' : 'Locked until the previous milestone is completed'}</span>
+                <span className="muted small">{type}{beyondFiveYears ? ' · Future milestone beyond 5 years' : ''}</span>
               </div>
             </div>;
           })}
