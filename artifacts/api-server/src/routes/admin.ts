@@ -432,6 +432,12 @@ router.patch("/admin/recognition/:id/issue", requireAdmin, async (req, res): Pro
   if (award.status !== "issued") {
     const issuedAt = new Date();
     await db.update(achievementAwardsTable).set({status:"issued",issuedAt}).where(eq(achievementAwardsTable.id,award.id));
+    if (award.category === "tutor" && award.certificateType.includes("experience")) {
+      const [tutor] = await db.select().from(tutorsTable).where(eq(tutorsTable.profileId, award.profileId)).limit(1);
+      if (tutor && tutor.teachingHours >= 100 && !tutor.certificateIssuedAt) {
+        await db.update(tutorsTable).set({ certificateIssuedAt: issuedAt }).where(eq(tutorsTable.id, tutor.id));
+      }
+    }
     await notify(award.profileId,"Learnora achievement approved",`${award.title} has been approved. Your badge and certificate record is now available.`,"general","/profile?tab=achievements");
   }
   res.json({ok:true});
