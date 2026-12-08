@@ -519,3 +519,62 @@ router.post("/stickers/award", requireAuth, async (req, res): Promise<void> => {
   await notify(session.studentProfileId, "You received a Learnora sticker!", `${collection} collection · Sticker ${stickerCode.split("-")[1]}`, "general", "/profile?tab=stickers");
   res.status(201).json(award);
 });
+
+
+const tutorRatingCategories = ["Subject Knowledge", "Concept Clarity", "Communication", "Punctuality", "Preparation"];
+const studentRatingCategories = ["Participation", "Interest in Learning", "Punctuality", "Communication", "Cooperation"];
+
+router.get("/feedback/eligible", requireAuth, async (_req, res): Promise<void> => {
+  const profile = await needProfile(res);
+  if (!profile) return;
+  const sessions = profile.role === "tutor"
+    ? await (async () => { const tutor = await myTutorRow(profile.id); return tutor ? db.select().from(classSessionsTable).where(and(eq(classSessionsTable.tutorId, tutor.id), eq(classSessionsTable.status, "completed"))) : []; })()
+    : await db.select().from(classSessionsTable).where(and(eq(classSessionsTable.studentProfileId, profile.id), eq(classSessionsTable.status, "completed")));
+  const attended = sessions.filter(c => c.attended !== false);
+  const existing = await db.select().from(classFeedbackTable).where(eq(classFeedbackTable.reviewerProfileId, profile.id));
+  res.json(attended.filter(c => !existing.some(f => f.classSessionId === c.id)).map(c => ({ id: c.id, subject: c.subject, durationMinutes: c.durationMinutes, createdAt: c.createdAt })));
+});
+
+router.post("/feedback", requireAuth, async (req, res): Promise<void> => {
+  const reviewer = await needProfile(res);
+  if (!reviewer) return;
+  if (!["student", "parent", "tutor"].includes(reviewer.role)) { res.status(403).json({ error: "This account cannot submit class feedback." }); return; }
+  const classId = text(req.body?.classSessionId, 60);
+  const review = text(req.body?.review, 1200);
+  const raw = req.body?.scores;
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) { res.status(400).json({ error: "Please rate each category." }); return; }
+  const [session] = await db.select().from(classSessionsTable).where(eq(classSessionsTable.id, classId)).limit(1);
+  if (!session || session.status !== "completed" || session.attended === false) { res.status(400).json({ error: "Feedback is available after an attended, completed class." }); return; }
+  const [tutor] = await db.select().from(tutorsTable).where(eq(tutorsTable.id, session.tutorId)).limit(1);
+  const isTutor = reviewer.role === "tutor" && tutor?.profileId === reviewer.id;
+  const isStudent = reviewer.id === session.studentProfileId && reviewer.role !== "tutor";
+  if (!isTutor && !isStudent) { res.status(403).json({ error: "You are not a participant in this class." }); return; }
+  const categories = isTutor ? studentRatingCategories : tutorRatingCategories;
+  const scores: Record<string, number> = {};
+  for (const category of categories) {
+    const value = Number(raw[category]);
+    if (!Number.isInteger(value) || value < 1 || value > 5) { res.status(400).json({ error: `Please give a 1–5 star rating for ${category}.` }); return; }
+    scores[category] = value;
+  }
+  const subjectProfileId = isTutor ? session.studentProfileId : tutor!.profileId;
+  try {
+    const [created] = await db.insert(classFeedbackTable).values({
+      classSessionId: session.id, reviewerProfileId: reviewer.id, subjectProfileId,
+      reviewerRole: isTutor ? "tutor" : "student", scores: JSON.stringify(scores), review,
+    }).returning();
+    res.status(201).json({ id: created.id });
+  } catch {
+    res.status(409).json({ error: "You have already reviewed this class." });
+  }
+});
+
+router.post("/feedback/:id/report", requireAuth, async (req, res): Promise<void> => {
+  const profile = await needProfile(res);
+  if (!profile) return;
+  const reason = text(req.body?.reason, 500);
+  if (!reason) { res.status(400).json({ error: "Tell us why you are reporting this review." }); return; }
+  const [row] = await db.select().from(classFeedbackTable).where(eq(classFeedbackTable.id, String(req.params.id))).limit(1);
+  if (!row || row.subjectProfileId !== profile.id) { res.status(404).json({ error: "Review not found." }); return; }
+  await db.update(classFeedbackTable).set({ reportReason: reason, reportedAt: new Date() }).where(eq(classFeedbackTable.id, row.id));
+  res.json({ ok: true });
+});
