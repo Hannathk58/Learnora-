@@ -530,6 +530,39 @@ router.get("/stickers", requireAuth, async (_req, res): Promise<void> => {
   res.json({ collections, total: rows.length });
 });
 
+router.get("/stickers/tutor-roster", requireAuth, async (_req, res): Promise<void> => {
+  const profile = await needProfile(res);
+  if (!profile) return;
+  if (profile.role !== "tutor") { res.status(403).json({ error: "Tutor access only." }); return; }
+  const tutor = await myTutorRow(profile.id);
+  if (!tutor) { res.json({ students: [], totals: { students: 0, withStickers: 0, withoutStickers: 0 } }); return; }
+  const sessions = await db.select().from(classSessionsTable)
+    .where(and(eq(classSessionsTable.tutorId, tutor.id), eq(classSessionsTable.status, "completed")));
+  const attended = sessions.filter(row => row.attended !== false);
+  const studentIds = [...new Set(attended.map(row => row.studentProfileId))];
+  if (!studentIds.length) { res.json({ students: [], totals: { students: 0, withStickers: 0, withoutStickers: 0 } }); return; }
+  const profiles = await db.select({ id: accountProfilesTable.id, name: accountProfilesTable.displayName })
+    .from(accountProfilesTable).where(inArray(accountProfilesTable.id, studentIds));
+  const awards = await db.select().from(studentStickerAwardsTable)
+    .where(and(eq(studentStickerAwardsTable.tutorProfileId, profile.id), inArray(studentStickerAwardsTable.studentProfileId, studentIds)))
+    .orderBy(desc(studentStickerAwardsTable.createdAt));
+  const students = profiles.map(student => {
+    const studentClasses = attended.filter(row => row.studentProfileId === student.id);
+    const earned = awards.filter(row => row.studentProfileId === student.id);
+    return {
+      id: student.id, name: student.name, attendedClasses: studentClasses.length,
+      lastAttendedAt: studentClasses.map(row => row.completedAt ?? row.updatedAt ?? row.createdAt).sort((a,b) => b.getTime()-a.getTime())[0]?.toISOString() ?? null,
+      stickers: earned.map(row => ({ code: row.stickerCode, collection: row.collection, awardedAt: row.createdAt.toISOString() })),
+      stickerCount: earned.length,
+    };
+  }).sort((a,b) => a.name.localeCompare(b.name));
+  res.json({ students, totals: {
+    students: students.length,
+    withStickers: students.filter(student => student.stickerCount > 0).length,
+    withoutStickers: students.filter(student => student.stickerCount === 0).length,
+  } });
+});
+
 router.post("/stickers/award", requireAuth, async (req, res): Promise<void> => {
   const tutorProfile = await needProfile(res);
   if (!tutorProfile) return;
