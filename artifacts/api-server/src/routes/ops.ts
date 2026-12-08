@@ -493,15 +493,23 @@ router.get("/recognition/progress", requireAuth, async (_req, res): Promise<void
     const tutor = await myTutorRow(profile.id);
     const classes = tutor ? await db.select().from(classSessionsTable)
       .where(and(eq(classSessionsTable.tutorId, tutor.id), eq(classSessionsTable.status, "completed"))) : [];
-    const activeMonths = new Set(classes.filter(c => c.attended !== false).map(c => {
+    const attended = classes.filter(c => c.attended !== false);
+    const activeMonths = new Set(attended.map(c => {
       const d = c.completedAt ?? c.updatedAt ?? c.createdAt;
       return `${d.getUTCFullYear()}-${d.getUTCMonth()}`;
     })).size;
-    res.json({ completedClasses: classes.filter(c => c.attended !== false).length, teachingHours: tutor?.teachingHours ?? 0, activeMonths });
+    const latest = attended.map(c => c.completedAt ?? c.updatedAt ?? c.createdAt).sort((a,b) => b.getTime()-a.getTime())[0];
+    const isActive = Boolean(latest && Date.now() - latest.getTime() <= 30 * 24 * 60 * 60 * 1000);
+    res.json({ completedClasses: attended.length, teachingHours: tutor?.teachingHours ?? 0, activeMonths, isActive });
     return;
   }
-  const count = await getStudentClassCount(profile.id);
-  res.json({ completedClasses: count, nextMilestone: studentMilestones.find(level => level.n > count)?.n ?? (Math.floor(count / 50) + 1) * 50 });
+  const completed = await db.select().from(classSessionsTable)
+    .where(and(eq(classSessionsTable.studentProfileId, profile.id), eq(classSessionsTable.status, "completed")));
+  const attended = completed.filter(c => c.attended !== false);
+  const latest = attended.map(c => c.completedAt ?? c.updatedAt ?? c.createdAt).sort((a,b) => b.getTime()-a.getTime())[0];
+  const isActive = Boolean(latest && Date.now() - latest.getTime() <= 30 * 24 * 60 * 60 * 1000);
+  const count = attended.length;
+  res.json({ completedClasses: count, isActive, nextMilestone: studentMilestones.find(level => level.n > count)?.n ?? (Math.floor(count / 50) + 1) * 50 });
 });
 
 
