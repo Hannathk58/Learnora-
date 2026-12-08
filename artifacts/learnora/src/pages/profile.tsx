@@ -275,7 +275,8 @@ function AchievementsTab({ role }: { role: string }) {
     return <div className="stack">
       <div className="card form-card">
         <h2>My tutor achievement journey</h2>
-        <p className="muted">Your verified classes, teaching hours and active-teaching milestones appear here. Earned rewards remain permanent.</p>
+        <div className="row" style={{ gap: 8, flexWrap: 'wrap' }}><span className={progress.data?.isActive ? 'pill pill-green' : 'pill'}>{progress.data?.isActive ? '● Active Tutor' : '○ Currently inactive'}</span><span className="muted small">Earned rewards remain permanent.</span></div>
+        <p className="muted">Your verified classes, teaching hours and active-teaching milestones appear here.</p>
         <div className="stat-grid">
           <div className="card stat"><span>Verified classes completed</span><strong>{count}</strong></div>
           <div className="card stat"><span>Verified teaching hours</span><strong>{hours.toFixed(1)}</strong></div>
@@ -325,7 +326,8 @@ function AchievementsTab({ role }: { role: string }) {
   return <div className="stack">
     <div className="card form-card">
       <h2>My achievement journey</h2>
-      <p className="muted">Every verified completed class moves you forward. Your earned rewards stay with you permanently.</p>
+      <div className="row" style={{ gap: 8, flexWrap: 'wrap' }}><span className={progress.data?.isActive ? 'pill pill-green' : 'pill'}>{progress.data?.isActive ? '● Active Student' : '○ Currently inactive'}</span><span className="muted small">Your earned rewards stay with you permanently.</span></div>
+      <p className="muted">Every verified completed class moves you forward.</p>
       <div className="stat-grid"><div className="card stat"><span>Classes completed</span><strong>{count}</strong></div><div className="card stat"><span>Rewards earned</span><strong>{awards.length}</strong></div></div>
       <div className="card" style={{ padding: 18, marginBottom: 16, background: 'linear-gradient(135deg, var(--accent-soft), var(--surface))' }}>
         <div className="row-between"><strong>{next ? `${next.n - count} classes to your next reward` : 'You completed every displayed level!'}</strong><span className="muted small">{percent}%</span></div>
