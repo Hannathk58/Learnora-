@@ -348,6 +348,36 @@ function AchievementsTab({ role }: { role: string }) {
 }
 
 
+
+function FeedbackTab({ role }: { role: string }) {
+  const qc = useQueryClient();
+  const eligible = useQuery<any[]>({ queryKey: ['feedback-eligible'], queryFn: () => apiFetch('/feedback/eligible'), retry: false });
+  const categories = role === 'tutor'
+    ? ['Participation', 'Interest in Learning', 'Punctuality', 'Communication', 'Cooperation']
+    : ['Subject Knowledge', 'Concept Clarity', 'Communication', 'Punctuality', 'Preparation'];
+  const [selected, setSelected] = useState('');
+  const [scores, setScores] = useState<Record<string, number>>({});
+  const [review, setReview] = useState('');
+  const send = useAction((v: any) => apiFetch('/feedback', { method: 'POST', body: JSON.stringify(v) }), [['feedback-eligible']]);
+  if (eligible.isLoading) return <Loading />;
+  if (eligible.isError) return <ErrorBox message="Could not load feedback requests." retry={() => eligible.refetch()} />;
+  const submit = () => {
+    if (!selected || categories.some(c => !scores[c])) return;
+    send.mutate({ classSessionId: selected, scores, review }, { onSuccess: () => { setSelected(''); setScores({}); setReview(''); qc.invalidateQueries({ queryKey: ['feedback-eligible'] }); } });
+  };
+  return <div className="stack"><div className="card form-card">
+    <h2>Class ratings and reviews</h2>
+    <p className="muted">Rate the other participant after an attended, completed class. Each class can be reviewed once by each participant.</p>
+    {eligible.data?.length ? <>
+      <div className="field"><label>Completed class</label><select className="input" value={selected} onChange={e => { setSelected(e.target.value); setScores({}); }}><option value="">Choose a class</option>{eligible.data.map(c => <option key={c.id} value={c.id}>{c.subject} · {new Date(c.createdAt).toLocaleDateString('en-IN')}</option>)}</select></div>
+      {selected && <><h3>Your ratings</h3>{categories.map(category => <div className="field" key={category}><label>{category}</label><div className="row" style={{ gap: 8 }}>{[1,2,3,4,5].map(n => <button type="button" key={n} className={scores[category] === n ? 'btn btn-primary btn-sm' : 'btn btn-ghost btn-sm'} onClick={() => setScores(v => ({ ...v, [category]: n }))}>{n} ★</button>)}</div></div>)}
+      <div className="field"><label>Written review (optional)</label><textarea className="input" rows={3} maxLength={1200} value={review} onChange={e => setReview(e.target.value)} /></div>
+      <button className="btn btn-primary" disabled={send.isPending || categories.some(c => !scores[c])} onClick={submit}>Submit rating</button></>}
+      {send.isError && <Alert kind="error">{(send.error as Error).message}</Alert>}
+    </> : <Empty title="No ratings waiting" body="After an attended, completed class, you can rate the other participant here." />}
+  </div></div>;
+}
+
 function StudentStickersTab() {
   const q = useQuery<any>({ queryKey: ['my-stickers'], queryFn: () => apiFetch('/stickers'), retry: false });
   if (q.isLoading) return <Loading />;
@@ -496,7 +526,7 @@ function Hub({ profile }: { profile: any }) {
   const role = profile.role as string;
   const tab = new URLSearchParams(search).get('tab') ?? 'classes';
   const badges: Record<string, number> = { classes: summary.data?.pendingClassRequests ?? 0, messages: summary.data?.unreadMessages ?? 0, notices: summary.data?.unreadNotifications ?? 0 };
-  const tabs = [['classes', 'Class requests'], ['messages', 'Messages'], ['notices', 'Notifications'], ['achievements', 'Achievements'], ...(role !== 'tutor' ? [['stickers', 'Stickers'] as const] : []), ...(role === 'tutor' ? [['certificate', 'Experience Certificate'] as const] : []), ['applications', 'Applications'], ...(role === 'tutor' ? [] : [['fees', 'Pay Fees'] as const]), ['details', 'My details'], ['help', 'Help']] as const;
+  const tabs = [['classes', 'Class requests'], ['messages', 'Messages'], ['notices', 'Notifications'], ['achievements', 'Achievements'], ['feedback', 'Ratings'], ...(role !== 'tutor' ? [['stickers', 'Stickers'] as const] : []), ...(role === 'tutor' ? [['certificate', 'Experience Certificate'] as const] : []), ['applications', 'Applications'], ...(role === 'tutor' ? [] : [['fees', 'Pay Fees'] as const]), ['details', 'My details'], ['help', 'Help']] as const;
   return (
     <div className="page-wrap page">
       <div className="card card-pad row" style={{ marginBottom: 20, flexWrap: 'nowrap' }}>
@@ -521,6 +551,7 @@ function Hub({ profile }: { profile: any }) {
       {tab === 'messages' && <MessagesTab />}
       {tab === 'notices' && <NoticesTab />}
       {tab === 'achievements' && <AchievementsTab role={role} />}
+      {tab === 'feedback' && <FeedbackTab role={role} />}
       {tab === 'stickers' && role !== 'tutor' && <StudentStickersTab />}
       {tab === 'certificate' && role === 'tutor' && <TutorCertificateTab />}
       {tab === 'applications' && <ApplicationsTab role={role} />}
