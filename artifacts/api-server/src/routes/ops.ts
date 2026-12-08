@@ -343,8 +343,9 @@ router.patch("/classes/:id", requireAuth, async (req, res): Promise<void> => {
     return;
   }
 
-  await db.update(classSessionsTable).set({ status, attended }).where(eq(classSessionsTable.id, session.id));
-  if (status === "completed" && attended && tutor) {
+  const completedAt = status === "completed" && attended !== false ? (session.completedAt ?? new Date()) : null;
+  await db.update(classSessionsTable).set({ status, attended, completedAt }).where(eq(classSessionsTable.id, session.id));
+  if (status === "completed" && session.status !== "completed" && attended && tutor) {
     await db
       .update(tutorsTable)
       .set({ teachingHours: tutor.teachingHours + session.durationMinutes / 60 })
@@ -465,7 +466,7 @@ router.get("/recognition/progress", requireAuth, async (_req, res): Promise<void
     const classes = tutor ? await db.select().from(classSessionsTable)
       .where(and(eq(classSessionsTable.tutorId, tutor.id), eq(classSessionsTable.status, "completed"))) : [];
     const activeMonths = new Set(classes.filter(c => c.attended !== false).map(c => {
-      const d = c.updatedAt ?? c.createdAt;
+      const d = c.completedAt ?? c.updatedAt ?? c.createdAt;
       return `${d.getUTCFullYear()}-${d.getUTCMonth()}`;
     })).size;
     res.json({ completedClasses: classes.filter(c => c.attended !== false).length, teachingHours: tutor?.teachingHours ?? 0, activeMonths });
