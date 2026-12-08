@@ -394,7 +394,13 @@ function AdminInner() {
   const search = <div className="filter-row"><input className="input" placeholder="Search by name…" value={find} onChange={(e) => setFind(e.target.value)} /></div>;
   return (
     <>
-      <div className="tabs">{tabs.map(([k, l]) => <button key={k} className={`tab ${tab === k ? 'active' : ''}`} onClick={() => setTab(k)}>{l}</button>)}</div>
+      <div className="tabs">{tabs.map(([k, l]) => <button key={k} className={`tab ${k === 'recognition' && recognitionPending ? 'tab-alert' : ''} ${tab === k ? 'active' : ''}`} onClick={() => setTab(k)}>{l}</button>)}</div>
+      {recognitionPending > 0 && <div className="card" role="status" style={{ borderColor: 'var(--accent)', padding: 14, marginBottom: 16 }}>
+        <div className="row-between" style={{ flexWrap: 'wrap', gap: 10 }}>
+          <div><strong>Certificate approvals need your attention</strong><p className="muted small" style={{ margin: '4px 0 0' }}>{recognitionPending} achievement{recognitionPending === 1 ? '' : 's'} are waiting for your review. Check the learner's record before issuing.</p></div>
+          <button className="btn btn-primary btn-sm" onClick={() => setTab('recognition')}>Review now</button>
+        </div>
+      </div>}
 
       {tab === 'overview' && (
         <>
