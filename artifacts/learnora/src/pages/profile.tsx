@@ -238,14 +238,28 @@ function NoticesTab() {
 }
 
 
-function AchievementsTab() {
+function AchievementsTab({ role }: { role: string }) {
   const q = useQuery<any[]>({ queryKey: ['my-recognition'], queryFn: () => apiFetch('/recognition'), retry: false });
   const progress = useQuery<any>({ queryKey: ['my-recognition-progress'], queryFn: () => apiFetch('/recognition/progress'), retry: false });
   if (q.isLoading || progress.isLoading) return <Loading />;
   if (q.isError || progress.isError) return <ErrorBox message="Could not load achievements." retry={() => { q.refetch(); progress.refetch(); }} />;
-  const awards = q.data ?? [];
+  const awards = (q.data ?? []).filter(a => role === 'tutor' ? a.category === 'tutor' : a.category === 'student');
   const issued = awards.filter(a => a.status === 'issued');
   const count = progress.data?.completedClasses ?? 0;
+  if (role === 'tutor') return <div className="stack">
+    <div className="card form-card">
+      <h2>My tutor achievement journey</h2>
+      <p className="muted">Your verified teaching-hour and active-teaching milestones appear here. Earned rewards remain permanent.</p>
+      <div className="stat-grid"><div className="card stat"><span>Tutor achievements</span><strong>{awards.length}</strong></div><div className="card stat"><span>Approved</span><strong>{issued.length}</strong></div></div>
+      <div className="stack">{awards.length ? awards.map(a => <div className="card item" key={a.id}>
+        <span className="notice-icon"><GraduationCap size={20}/></span><div className="item-body">
+          <div className="row-between"><strong>{a.title}</strong><Pill status={a.status === 'issued' ? 'approved' : 'pending'} /></div>
+          <span className="muted small">Tutor milestone · Earned {fmtDate(a.earnedAt)}</span>
+          <span className="muted small">{a.certificateType === 'badge+appreciation+experience' ? 'Badge + Appreciation + Experience Certificate' : 'Badge + Appreciation Certificate'}</span>
+          {a.issuedAt && <span className="muted small">Approved {fmtDate(a.issuedAt)}</span>}
+        </div></div>) : <Empty title="Your tutor journey starts here" body="Complete verified teaching hours to unlock tutor achievements." />}</div>
+    </div>
+  </div>;
   const levels = [
     { n: 1, title: 'First Step' }, { n: 5, title: 'Learning Explorer' }, { n: 10, title: 'Rising Star' },
     { n: 25, title: 'Knowledge Seeker' }, { n: 50, title: 'Super Learner' }, { n: 100, title: 'Learnora Champion' },
@@ -441,7 +455,7 @@ function Hub({ profile }: { profile: any }) {
       </div>
       {tab === 'classes' && <ClassesTab role={role} />}
       {tab === 'messages' && <MessagesTab />}
-      {tab === 'notices' && <NoticesTab />}\n      {tab === 'achievements' && <AchievementsTab />}
+      {tab === 'notices' && <NoticesTab />}\n      {tab === 'achievements' && <AchievementsTab role={role} />}
       {tab === 'certificate' && role === 'tutor' && <TutorCertificateTab />}
       {tab === 'applications' && <ApplicationsTab role={role} />}
       {tab === 'fees' && role !== 'tutor' && <PayFeesTab />}
