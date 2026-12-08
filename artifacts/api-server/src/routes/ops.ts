@@ -458,7 +458,18 @@ router.get("/recognition", requireAuth, async (_req, res): Promise<void> => {
 router.get("/recognition/progress", requireAuth, async (_req, res): Promise<void> => {
   const profile = await needProfile(res);
   if (!profile) return;
-  const count = profile.role === "tutor" ? 0 : await getStudentClassCount(profile.id);
+  if (profile.role === "tutor") {
+    const tutor = await myTutorRow(profile.id);
+    const classes = tutor ? await db.select().from(classSessionsTable)
+      .where(and(eq(classSessionsTable.tutorId, tutor.id), eq(classSessionsTable.status, "completed"))) : [];
+    const activeMonths = new Set(classes.filter(c => c.attended !== false).map(c => {
+      const d = c.updatedAt ?? c.createdAt;
+      return `${d.getUTCFullYear()}-${d.getUTCMonth()}`;
+    })).size;
+    res.json({ completedClasses: classes.filter(c => c.attended !== false).length, teachingHours: tutor?.teachingHours ?? 0, activeMonths });
+    return;
+  }
+  const count = await getStudentClassCount(profile.id);
   res.json({ completedClasses: count, nextMilestone: studentMilestones.find(level => level.n > count)?.n ?? (Math.floor(count / 50) + 1) * 50 });
 });
 
