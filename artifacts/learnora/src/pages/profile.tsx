@@ -254,7 +254,7 @@ function AchievementsTab() {
           <span className="notice-icon"><GraduationCap size={20}/></span>
           <div className="item-body"><div className="row-between"><strong>{a.title}</strong><Pill status={a.status === 'issued' ? 'approved' : 'pending'} /></div>
             <span className="muted small">{a.category === 'tutor' ? 'Tutor milestone' : 'Student milestone'} · Earned {fmtDate(a.earnedAt)}</span>
-            <span className="muted small">{a.certificateType === 'badge' ? 'Achievement badge' : a.certificateType === 'appreciation+experience' ? 'Appreciation + Experience Certificate' : 'Appreciation Certificate'}</span>
+            <span className="muted small">{a.certificateType === 'badge' ? 'Achievement badge' : a.certificateType === 'badge+appreciation+experience' ? 'Badge + Appreciation + Experience Certificate' : a.certificateType === 'badge+appreciation' ? 'Badge + Appreciation Certificate' : a.certificateType === 'appreciation+experience' ? 'Appreciation + Experience Certificate' : a.certificateType === 'badge' ? 'Achievement Badge' : 'Appreciation Certificate'}</span>
             {a.issuedAt && <span className="muted small">Approved {fmtDate(a.issuedAt)}</span>}
           </div>
         </div>) : <Empty title="Your achievement journey starts here" body="Complete verified classes to unlock your first Learnora milestone." />}
