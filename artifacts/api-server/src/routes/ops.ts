@@ -8,6 +8,7 @@ import {
   messagesTable,
   notificationsTable,
   tutorsTable,
+  achievementAwardsTable,
 } from "@workspace/db";
 import { getCurrentProfile, requireAuth } from "../lib/auth";
 import { notify } from "../lib/notify";
@@ -399,3 +400,20 @@ router.post("/issues", requireAuth, async (req, res): Promise<void> => {
 });
 
 export default router;
+
+/* ------------------------------------------------------------------ */
+/* My Learnora achievements                                            */
+/* ------------------------------------------------------------------ */
+router.get("/recognition", requireAuth, async (_req, res): Promise<void> => {
+  const profile = await needProfile(res);
+  if (!profile) return;
+  const awards = await db.select().from(achievementAwardsTable)
+    .where(eq(achievementAwardsTable.profileId, profile.id))
+    .orderBy(desc(achievementAwardsTable.earnedAt));
+  res.json(awards.map(a => ({
+    id: a.id, code: a.code, title: a.title, category: a.category,
+    certificateType: a.certificateType, status: a.status,
+    earnedAt: a.earnedAt.toISOString(), issuedAt: a.issuedAt?.toISOString() ?? null,
+  })));
+});
+
