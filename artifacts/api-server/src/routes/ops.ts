@@ -586,3 +586,16 @@ router.post("/feedback/:id/report", requireAuth, async (req, res): Promise<void>
   await db.update(classFeedbackTable).set({ reportReason: reason, reportedAt: new Date() }).where(eq(classFeedbackTable.id, row.id));
   res.json({ ok: true });
 });
+
+router.get("/tutors/:id/feedback", async (req, res): Promise<void> => {
+  const [tutor] = await db.select().from(tutorsTable).where(eq(tutorsTable.id, String(req.params.id))).limit(1);
+  if (!tutor) { res.status(404).json({ error: "Tutor not found." }); return; }
+  const rows = await db.select().from(classFeedbackTable).where(and(eq(classFeedbackTable.subjectProfileId, tutor.profileId), eq(classFeedbackTable.reviewerRole, "student"))).orderBy(desc(classFeedbackTable.createdAt)).limit(100);
+  res.json(rows.map(row => {
+    let scores: Record<string, number> = {};
+    try { scores = JSON.parse(row.scores); } catch {}
+    const values = Object.values(scores);
+    return { id: row.id, scores, average: values.length ? values.reduce((sum, value) => sum + value, 0) / values.length : 0, review: row.review, createdAt: row.createdAt };
+  }));
+});
+
