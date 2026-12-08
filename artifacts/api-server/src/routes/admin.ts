@@ -235,7 +235,8 @@ router.patch("/admin/classes/:id", requireAdmin, async (req, res): Promise<void>
   const allowed = ["requested", "confirmed", "completed", "declined", "cancelled"];
   const status = allowed.includes(req.body?.status) ? (req.body.status as string) : session.status;
   const attended = typeof req.body?.attended === "boolean" ? (req.body.attended as boolean) : session.attended;
-  await db.update(classSessionsTable).set({ status, attended }).where(eq(classSessionsTable.id, session.id));
+  const completedAt = status === "completed" && attended !== false ? (session.completedAt ?? new Date()) : null;
+  await db.update(classSessionsTable).set({ status, attended, completedAt }).where(eq(classSessionsTable.id, session.id));
   if (status === "completed" && session.status !== "completed" && attended !== false) {
     const [tutor] = await db.select().from(tutorsTable).where(eq(tutorsTable.id, session.tutorId)).limit(1);
     if (tutor) {
