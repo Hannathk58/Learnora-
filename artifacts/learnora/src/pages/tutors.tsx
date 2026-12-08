@@ -104,6 +104,7 @@ function MessageForm({ tutorId, onDone }: { tutorId: string; onDone: () => void 
 
 export function TutorProfilePage({ id }: { id: string }) {
   const q = useGetTutor(id, { query: { queryKey: getGetTutorQueryKey(id) } });
+  const feedback = useQuery<any[]>({ queryKey: ['tutor-feedback', id], queryFn: () => apiFetch(`/tutors/${id}/feedback`), retry: false });
   const { isSignedIn } = useAuth();
   const me = useGetAccountProfile({ query: { queryKey: getGetAccountProfileQueryKey(), retry: false, enabled: Boolean(isSignedIn) } });
   const [panel, setPanel] = useState<'class' | 'demo' | 'message' | null>(null);
@@ -131,6 +132,14 @@ export function TutorProfilePage({ id }: { id: string }) {
                   {t.verificationStatus === 'verified' && <span style={{ color: '#12935b' }}><ShieldCheck size={14} />Verified</span>}
                 </div>
               </div>
+            </div>
+            <div className="card section-block"><h2>Tutor ratings & reviews</h2>
+              <p><strong><Star size={16} style={{ display: 'inline', verticalAlign: '-2px' }} /> {Number(t.rating ?? 0).toFixed(1)} / 5</strong> <span className="muted small">· {t.reviewCount ?? 0} verified reviews</span></p>
+              {feedback.isLoading ? <p className="muted small">Loading reviews…</p> : feedback.isError ? <p className="muted small">Reviews are temporarily unavailable.</p> : feedback.data?.length ? <div className="stack">{feedback.data.map(row => <div key={row.id} className="card" style={{ padding: 12 }}>
+                <div className="row-between"><strong>{Number(row.average).toFixed(1)} / 5 ★</strong><span className="muted small">{new Date(row.createdAt).toLocaleDateString('en-IN')}</span></div>
+                <div className="muted small">{Object.entries(row.scores ?? {}).map(([key, value]) => `${key}: ${value}/5`).join(' · ')}</div>
+                {row.review && <p>{row.review}</p>}
+              </div>)}</div> : <p className="muted small">No reviews yet. Verified reviews will appear here after completed classes.</p>}
             </div>
             {t.subjects?.length > 0 && <div className="card section-block"><h2>Subjects</h2><div className="chips">{t.subjects.map((s: string) => <span className="chip" key={s}>{s}</span>)}</div></div>}
             {list('Qualifications', t.qualifications?.length ? t.qualifications : t.education ? [t.education] : [])}
