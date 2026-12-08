@@ -544,7 +544,7 @@ router.get("/stickers/tutor-roster", requireAuth, async (_req, res): Promise<voi
   const profiles = await db.select({ id: accountProfilesTable.id, name: accountProfilesTable.displayName })
     .from(accountProfilesTable).where(inArray(accountProfilesTable.id, studentIds));
   const awards = await db.select().from(studentStickerAwardsTable)
-    .where(and(eq(studentStickerAwardsTable.tutorProfileId, profile.id), inArray(studentStickerAwardsTable.studentProfileId, studentIds)))
+    .where(inArray(studentStickerAwardsTable.studentProfileId, studentIds))
     .orderBy(desc(studentStickerAwardsTable.createdAt));
   const students = profiles.map(student => {
     const studentClasses = attended.filter(row => row.studentProfileId === student.id);
