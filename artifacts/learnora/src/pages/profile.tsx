@@ -696,16 +696,29 @@ function PayFeesTab() {
     {q.data?.length ? <div className="stack">{q.data.map(method => <div className="card form-card" key={method.id}><h3>{method.name}</h3><p style={{ whiteSpace: 'pre-wrap' }}>{method.instructions}</p></div>)}</div> : <Alert kind="info">Payment options are not available yet. Please do not send money to anyone claiming to collect Learnora fees.</Alert>}
   </div></div>;
 }
+function OfflineOpportunityTab() {
+ const q=useQuery<any>({queryKey:['tutor-offline-opportunity'],queryFn:()=>apiFetch('/offline-opportunity'),retry:false});
+ const apply=useAction(()=>apiFetch('/offline-opportunity/apply',{method:'POST'}),[['tutor-offline-opportunity']]);
+ if(q.isLoading)return <Loading/>;
+ if(q.isError)return <ErrorBox message="Could not load this opportunity." retry={()=>q.refetch()}/>;
+ const o=q.data?.offer;if(!o)return null;
+ return <div className="card form-card"><h2>{o.title}</h2><p style={{whiteSpace:'pre-wrap'}}>{o.description}</p>
+ {[['Centre location',o.location],['Subjects',o.subjects],['Qualifications',o.qualifications],['Working hours',o.workHours],['Salary / payment',o.compensation],['Vacancies',o.vacancies],['Joining date',o.joiningDate],['Application deadline',o.deadline],['Additional information',o.contactNote]].filter(x=>x[1]).map(([k,v])=><p key={k}><strong>{k}: </strong>{v}</p>)}
+ {q.data.hasApplied?<Alert kind="ok">Your application has been submitted.</Alert>:<button className="btn btn-primary" disabled={apply.isPending} onClick={()=>apply.mutate()}>{apply.isPending?'Applying…':'Apply for offline tutor role'}</button>}
+ {apply.isError&&<Alert kind="error">{(apply.error as Error).message}</Alert>}</div>;
+}
+
 /* ================= The page ================= */
 function Hub({ profile }: { profile: any }) {
   const search = useSearch();
   const [, go] = useLocation();
   const summary = useSummary(true);
+  const offlineOpportunity = useQuery<any>({ queryKey: ['tutor-offline-opportunity'], queryFn: () => apiFetch('/offline-opportunity'), enabled: profile.role === 'tutor', retry: false });
   const dash = useGetAccountDashboard();
   const role = profile.role as string;
   const tab = new URLSearchParams(search).get('tab') ?? 'classes';
   const badges: Record<string, number> = { classes: summary.data?.pendingClassRequests ?? 0, messages: summary.data?.unreadMessages ?? 0, notices: summary.data?.unreadNotifications ?? 0 };
-  const tabs = [['classes', 'Class requests'], ['messages', 'Messages'], ['notices', 'Notifications'], ['achievements', 'Achievements'], ['feedback', 'Ratings'], ...(role !== 'tutor' ? [['stickers', 'Stickers'] as const] : [['stickers', 'Give Student Stickers'] as const]), ...(role === 'tutor' ? [['certificate', 'Experience Certificate'] as const] : []), ['applications', 'Applications'], ...(role === 'tutor' ? [] : [['fees', 'Pay Fees'] as const]), ['details', 'My details'], ['help', 'Help']] as const;
+  const tabs = [['classes', 'Class requests'], ['messages', 'Messages'], ['notices', 'Notifications'], ['achievements', 'Achievements'], ['feedback', 'Ratings'], ...(role !== 'tutor' ? [['stickers', 'Stickers'] as const] : [['stickers', 'Give Student Stickers'] as const]), ...(role === 'tutor' ? [['certificate', 'Experience Certificate'] as const, ...(offlineOpportunity.data?.offer ? [['offlineOpportunity', 'Offline Opportunities'] as const] : [])] : []), ['applications', 'Applications'], ...(role === 'tutor' ? [] : [['fees', 'Pay Fees'] as const]), ['details', 'My details'], ['help', 'Help']] as const;
   return (
     <div className="page-wrap page">
       <div className="card card-pad row" style={{ marginBottom: 20, flexWrap: 'nowrap' }}>
@@ -733,6 +746,7 @@ function Hub({ profile }: { profile: any }) {
       {tab === 'feedback' && <FeedbackTab role={role} />}
       {tab === 'stickers' && (role === 'tutor' ? <TutorStickersTab /> : <StudentStickersTab />)}
       {tab === 'certificate' && role === 'tutor' && <TutorCertificateTab />}
+      {tab === 'offlineOpportunity' && role === 'tutor' && offlineOpportunity.data?.offer && <OfflineOpportunityTab />}
       {tab === 'applications' && <ApplicationsTab role={role} />}
       {tab === 'fees' && role !== 'tutor' && <PayFeesTab />}
       {tab === 'details' && <div className="page-narrow"><DetailsForm existing={profile} /></div>}
