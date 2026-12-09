@@ -40,7 +40,7 @@ if (process.env.REPL_ID || process.env.USE_CLERK_PROXY === "true") {
   app.use(CLERK_PROXY_PATH, clerkProxyMiddleware());
 }
 app.use(cors({ credentials: true, origin: true }));
-app.use(express.json());
+app.use(express.json({ verify: (req, _res, buffer) => { (req as any).rawBody = Buffer.from(buffer); } }));
 app.use(express.urlencoded({ extended: true }));
 app.use(
   clerkMiddleware((req) => ({
