@@ -141,6 +141,7 @@ function DetailsForm({ existing, onSaved }: { existing?: any; onSaved?: () => vo
 function ClassesTab({ role }: { role: string }) {
   const q = useClasses();
   const [stickerChoice, setStickerChoice] = useState<Record<string, string>>({});
+  const [attendance, setAttendance] = useState<Record<string, { date: string; start: string; end: string }>>({});
   const awardSticker = useAction((v: any) => apiFetch('/stickers/award', { method: 'POST', body: JSON.stringify(v) }), [['my-stickers']]);
   const act = useAction(({ id, body }: any) => apiFetch(`/classes/${id}`, { method: 'PATCH', body: JSON.stringify(body) }), [keys.classes, keys.summary, keys.notifications]);
   const isTutor = role === 'tutor';
@@ -148,6 +149,8 @@ function ClassesTab({ role }: { role: string }) {
   if (q.isError) return <ErrorBox retry={() => q.refetch()} />;
   if (!q.data?.length) return <Empty title="No class requests yet" body={isTutor ? 'When a student requests a class, it will appear here and you will get a notification.' : 'Find a tutor and send a class request. It will show up here.'} cta={isTutor ? undefined : 'Find a tutor'} href={isTutor ? undefined : '/tutors'} />;
   const go = (id: string, body: any) => act.mutate({ id, body });
+  const attendanceFor = (id: string) => attendance[id] ?? { date: new Date().toISOString().slice(0, 10), start: '', end: '' };
+  const minutesFor = (id: string) => { const v = attendanceFor(id); if (!v.start || !v.end) return 0; const [sh, sm] = v.start.split(':').map(Number); const [eh, em] = v.end.split(':').map(Number); return eh * 60 + em - sh * 60 - sm; };
   return (
     <div className="stack">
       {act.isError && <Alert kind="error">{(act.error as Error).message}</Alert>}
@@ -158,11 +161,21 @@ function ClassesTab({ role }: { role: string }) {
             <div className="row-between"><h3>{isTutor ? c.studentName : c.tutorName}</h3><div className="row" style={{ gap: 6 }}>{c.isDemo && <span className="pill pill-blue">Free demo</span>}<Pill status={c.status} /></div></div>
             <p><strong>{c.subject}</strong>{c.preferredTime ? ` · ${c.preferredTime}` : ''} · {c.durationMinutes} min</p>
             {c.note && <p className="muted">“{c.note}”</p>}
-            <span className="muted small">Requested {when(c.createdAt)}{c.status === 'completed' ? ` · ${c.attended === false ? 'Not attended' : 'Attended'}` : ''}</span>
+            <span className="muted small">Requested {when(c.createdAt)}{c.status === 'completed' ? ` · ${c.attended === false ? 'Not conducted / not attended' : 'Attended'}` : ''}</span>
+            {c.status === 'completed' && c.attended === true && <div className="card" style={{ padding: 10, marginTop: 10 }}><strong>Class attendance</strong><p className="muted small">{c.attendanceDate || 'Date not recorded'} · {c.attendanceStartTime || '--:--'}–{c.attendanceEndTime || '--:--'} · {c.durationMinutes} minutes</p>{c.attendanceConfirmed ? <Pill status="confirmed" /> : <span className="pill pill-blue">Waiting for confirmation</span>}</div>}
             <div className="item-actions">
               {isTutor && c.status === 'requested' && <><button className="btn btn-green btn-sm" disabled={act.isPending} onClick={() => go(c.id, { action: 'confirm' })}>Accept</button><button className="btn btn-danger btn-sm" disabled={act.isPending} onClick={() => go(c.id, { action: 'decline' })}>Decline</button></>}
-              {isTutor && c.status === 'confirmed' && <><button className="btn btn-green btn-sm" disabled={act.isPending} onClick={() => go(c.id, { action: 'complete', attended: true })}>Class done · student attended</button><button className="btn btn-ghost btn-sm" disabled={act.isPending} onClick={() => go(c.id, { action: 'complete', attended: false })}>Student did not attend</button></>}
+              {isTutor && c.status === 'confirmed' && <div className="card form-card" style={{ padding: 12, marginTop: 10 }}>
+                <strong>Attendance sheet</strong><p className="muted small">Reminder: mark attendance after every class.</p>
+                <div className="field"><label>Class date</label><input type="date" value={attendanceFor(c.id).date} onChange={e => setAttendance(v => ({ ...v, [c.id]: { ...attendanceFor(c.id), date: e.target.value } }))} /></div>
+                <div className="row" style={{ gap: 8 }}><div className="field grow"><label>Start time</label><input type="time" value={attendanceFor(c.id).start} onChange={e => setAttendance(v => ({ ...v, [c.id]: { ...attendanceFor(c.id), start: e.target.value } }))} /></div><div className="field grow"><label>End time</label><input type="time" value={attendanceFor(c.id).end} onChange={e => setAttendance(v => ({ ...v, [c.id]: { ...attendanceFor(c.id), end: e.target.value } }))} /></div></div>
+                {minutesFor(c.id) > 0 && <p className="muted small">Total class time: {Math.floor(minutesFor(c.id)/60)} hr {minutesFor(c.id)%60} min</p>}
+                <button className="btn btn-green btn-sm" disabled={act.isPending || !attendanceFor(c.id).date || !attendanceFor(c.id).start || !attendanceFor(c.id).end || minutesFor(c.id) <= 0} onClick={() => go(c.id, { action: 'complete', attended: true, attendanceDate: attendanceFor(c.id).date, attendanceStartTime: attendanceFor(c.id).start, attendanceEndTime: attendanceFor(c.id).end })}>Submit attendance</button>
+                <button className="btn btn-ghost btn-sm" disabled={act.isPending} onClick={() => go(c.id, { action: 'complete', attended: false })}>Class not conducted / student absent</button>
+              </div>}
               {!isTutor && ['requested', 'confirmed'].includes(c.status) && <button className="btn btn-danger btn-sm" disabled={act.isPending} onClick={() => go(c.id, { action: 'cancel' })}>Cancel request</button>}
+              {!isTutor && c.status === 'completed' && c.attended === true && !c.attendanceConfirmed && <button className="btn btn-green btn-sm" disabled={act.isPending} onClick={() => go(c.id, { action: 'attendance-confirm' })}>Confirm attendance</button>}
+              {!isTutor && c.status === 'completed' && c.attended === true && c.attendanceConfirmed && <p className="muted small">Thank you. Attendance confirmed.</p>}
               {isTutor && c.status === 'completed' && c.attended !== false && <div className="card" style={{ padding: 10, marginTop: 10 }}>
                 <label className="muted small">Award a sticker to this student</label>
                 <select className="input" value={stickerChoice[c.id] ?? ''} onChange={e => setStickerChoice(v => ({ ...v, [c.id]: e.target.value }))}>
