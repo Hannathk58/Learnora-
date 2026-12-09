@@ -13,6 +13,7 @@ import {
   classFeedbackTable,
   paymentsTable,
   razorpaySettingsTable,
+  tutorPayoutsTable,
 } from "@workspace/db";
 import { getCurrentProfile, requireAuth } from "../lib/auth";
 import { notify } from "../lib/notify";
@@ -81,6 +82,19 @@ router.get("/me/summary", requireAuth, async (_req, res): Promise<void> => {
 /* ------------------------------------------------------------------ */
 /* Messages                                                            */
 /* ------------------------------------------------------------------ */
+router.get("/tutor/payout-bills", requireAuth, async (_req, res): Promise<void> => {
+  const profile = await needProfile(res);
+  if (!profile) return;
+  if (profile.role !== "tutor") { res.status(403).json({ error: "Tutor account required." }); return; }
+  const tutor = await myTutorRow(profile.id);
+  if (!tutor) { res.json([]); return; }
+  const rows = await db.select().from(tutorPayoutsTable).where(eq(tutorPayoutsTable.tutorId, tutor.id)).orderBy(desc(tutorPayoutsTable.createdAt)).limit(500);
+  const studentIds = [...new Set(rows.map(r => r.studentProfileId).filter((id): id is string => Boolean(id)))];
+  const students = studentIds.length ? await db.select({ id: accountProfilesTable.id, name: accountProfilesTable.displayName }).from(accountProfilesTable).where(inArray(accountProfilesTable.id, studentIds)) : [];
+  const studentNames = new Map(students.map(s => [s.id, s.name]));
+  res.json(rows.map(r => ({ id: r.id, billNumber: r.billNumber, amount: r.amount, method: r.method, reference: r.reference, note: r.note, status: r.status, studentName: r.studentProfileId ? studentNames.get(r.studentProfileId) ?? "Student" : "General / multiple students", createdAt: r.createdAt.toISOString() })));
+});
+
 router.get("/messages", requireAuth, async (_req, res): Promise<void> => {
   const profile = await needProfile(res);
   if (!profile) return;
