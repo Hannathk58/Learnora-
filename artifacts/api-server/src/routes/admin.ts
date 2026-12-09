@@ -15,6 +15,7 @@ import {
   achievementAwardsTable,
   classFeedbackTable,
   studentStickerAwardsTable,
+  razorpaySettingsTable,
 } from "@workspace/db";
 import { getAuth } from "@clerk/express";
 import { isAdminUser, requireAdmin } from "../lib/admin";
@@ -518,3 +519,24 @@ router.get("/admin/recognition/records", requireAdmin, async (_req, res): Promis
   res.json(result);
 });
 
+
+
+/** Razorpay is prepared but stays off until the owner adds server-side credentials. */
+router.get("/admin/razorpay-settings", requireAdmin, async (_req, res): Promise<void> => {
+  const [settings] = await db.select().from(razorpaySettingsTable).where(eq(razorpaySettingsTable.id, "main")).limit(1);
+  const credentialsConfigured = Boolean(process.env.RAZORPAY_KEY_ID && process.env.RAZORPAY_KEY_SECRET);
+  res.json({ enabled: Boolean(settings?.enabled) && credentialsConfigured, requestedEnabled: Boolean(settings?.enabled), mode: settings?.mode === "live" ? "live" : "test", credentialsConfigured, platformFeePercent: 5 });
+});
+
+router.put("/admin/razorpay-settings", requireAdmin, async (req, res): Promise<void> => {
+  const mode = req.body?.mode === "live" ? "live" : "test";
+  const enabled = req.body?.enabled === true;
+  const credentialsConfigured = Boolean(process.env.RAZORPAY_KEY_ID && process.env.RAZORPAY_KEY_SECRET);
+  if (enabled && !credentialsConfigured) {
+    res.status(400).json({ error: "Add RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET in the private Render environment before enabling Razorpay." });
+    return;
+  }
+  const [saved] = await db.insert(razorpaySettingsTable).values({ id: "main", enabled, mode, updatedAt: new Date() })
+    .onConflictDoUpdate({ target: razorpaySettingsTable.id, set: { enabled, mode, updatedAt: new Date() } }).returning();
+  res.json({ enabled: saved.enabled, requestedEnabled: saved.enabled, mode: saved.mode, credentialsConfigured, platformFeePercent: 5 });
+});
