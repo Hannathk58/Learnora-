@@ -179,10 +179,14 @@ function PublicPolicies() {
     queryKey: ['public-policies'], queryFn: () => apiFetch('/public/policies'), retry: false,
   });
   if (!policy.data?.published || !policy.data.content?.trim()) return null;
-  return <Link href="/policies">Policies</Link>;
+  return <a href="#learnora-policies">Policies</a>;
 }
 
 export function Shell({ children }: { children: ReactNode }) {
+  const policy = useQuery<{ published: boolean; content: string }>({
+    queryKey: ['public-policies'], queryFn: () => apiFetch('/public/policies'), retry: false,
+  });
+
   const [loc] = useLocation();
   const { isSignedIn } = useAuth();
   const { signOut } = useClerk();
@@ -227,6 +231,11 @@ export function Shell({ children }: { children: ReactNode }) {
 
       <main>{children}</main>
 
+      {policy.data?.published && policy.data.content?.trim() && (
+        <section id="learnora-policies" className="page-wrap" style={{ paddingTop: 20, paddingBottom: 20 }}>
+          <h3>Learnora Policies</h3><p style={{ whiteSpace: 'pre-wrap' }}>{policy.data.content}</p>
+        </section>
+      )}
       <footer className="footer">
         <div className="page-wrap">
           <div className="footer-top">
