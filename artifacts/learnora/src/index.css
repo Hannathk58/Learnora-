@@ -528,10 +528,11 @@ p { margin: 0; }
 .convo strong { display: block; font-size: 15px; }
 .convo small { display: block; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 170px; }
 .chat-pane { display: flex; flex-direction: column; padding: 16px; gap: 12px; }
-.bubbles { flex: 1; display: flex; flex-direction: column; gap: 8px; max-height: 420px; overflow-y: auto; padding-right: 4px; }
-.bubble { max-width: 80%; padding: 10px 14px; border-radius: 16px; background: #eef0f7; align-self: flex-start; word-wrap: break-word; }
+.bubbles { flex: 1; min-height: 120px; display: flex; flex-direction: column; gap: 8px; max-height: 60vh; overflow-y: auto; overflow-x: hidden; padding: 4px; scroll-behavior: smooth; }
+.bubble { display: block; flex: 0 0 auto; min-width: 0; max-width: 88%; padding: 10px 14px; border-radius: 16px; background: #eef0f7; color: #25263a; align-self: flex-start; white-space: pre-wrap; overflow-wrap: anywhere; word-break: break-word; line-height: 1.45; }
 .bubble.me { background: var(--primary); color: #fff; align-self: flex-end; }
-.bubble small { display: block; opacity: .7; font-size: 11px; margin-top: 3px; }
+.bubble a { color: inherit; text-decoration: underline; overflow-wrap: anywhere; }
+.bubble small { display: block; opacity: .78; font-size: 11px; margin-top: 5px; }
 .item { padding: 18px; display: flex; gap: 14px; align-items: flex-start; }
 .item-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
 .item h3 { font-size: 17px; }
