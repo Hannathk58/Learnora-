@@ -443,6 +443,7 @@ function TutorStickersTab() {
   const [selectedClass, setSelectedClass] = useState('');
   const [selectedCollection, setSelectedCollection] = useState('Bronze');
   const [selectedSticker, setSelectedSticker] = useState<number | null>(null);
+  const [previewCollection, setPreviewCollection] = useState('Bronze');
   const award = useAction((v: any) => apiFetch('/stickers/award', { method: 'POST', body: JSON.stringify(v) }), [keys.classes, keys.notifications]);
   if (classesQuery.isLoading || rosterQuery.isLoading) return <Loading />;
   if (classesQuery.isError || rosterQuery.isError) return <ErrorBox message="Could not load your student sticker records." retry={() => { classesQuery.refetch(); rosterQuery.refetch(); }} />;
@@ -473,6 +474,27 @@ function TutorStickersTab() {
         <div className="card stat"><span>🎉 Got stickers</span><strong>{rosterQuery.data?.totals?.withStickers ?? 0}</strong></div>
         <div className="card stat"><span>🔒 No stickers yet</span><strong>{rosterQuery.data?.totals?.withoutStickers ?? 0}</strong></div>
       </div>
+    </div>
+    <div className="card form-card">
+      <h3>🖼️ Sticker Gallery · Preview all designs</h3>
+      <p className="muted small">Browse every sticker design in Learnora. This gallery is only for viewing; awarding stickers happens below.</p>
+      <div style={{display:'grid',gridTemplateColumns:'repeat(2,minmax(0,1fr))',gap:8}}>
+        {stickerCollectionsUi.map(item=><button type="button" key={item.name} onClick={()=>setPreviewCollection(item.name)} style={{textAlign:'left',border:previewCollection===item.name?'3px solid '+item.colors[1]:'1px solid var(--border)',borderRadius:12,padding:10,background:'linear-gradient(135deg,'+item.colors[0]+',white)',fontWeight:800}}>
+          <span style={{fontSize:22,marginRight:7}}>{item.emoji}</span>{item.name}
+        </button>)}
+      </div>
+      {(() => {
+        const preview = stickerCollectionsUi.find(item=>item.name===previewCollection) ?? stickerCollectionsUi[0];
+        return <>
+          <div className="row-between" style={{marginTop:14}}><strong>{preview.emoji} {preview.name} stickers</strong><span className="pill">15 designs</span></div>
+          <div style={{display:'grid',gridTemplateColumns:'repeat(3,minmax(0,1fr))',gap:9,marginTop:10}}>
+            {preview.art.map((_,index)=><div key={preview.name+'-'+index} style={{minWidth:0,borderRadius:15,padding:'10px 4px',textAlign:'center',background:'linear-gradient(145deg,'+preview.colors[0]+',white 55%,'+preview.colors[0]+')',border:'1px solid '+preview.colors[1],boxShadow:'0 3px 0 #0002'}}>
+              <div style={{fontSize:30,lineHeight:1.4}}>{preview.art[index]}</div>
+              <div style={{fontSize:10,fontWeight:900,color:preview.colors[1]}}>#{String(index+1).padStart(2,'0')}</div>
+            </div>)}
+          </div>
+        </>;
+      })()}
     </div>
     <div className="card form-card">
       <h3>1. Find your student</h3>
