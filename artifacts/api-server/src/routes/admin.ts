@@ -328,7 +328,7 @@ router.post("/admin/tutor-payouts", requireAdmin, async (req, res): Promise<void
     note: text(req.body?.note, 500), status: "paid",
   }).returning();
   await notify(tutor.profileId, "Learnora payment sent", `₹${amount} has been recorded as paid to you. Tutor payment bill ${billNumber} is available in your Learnora messages.`, "general", "/profile?tab=messages");
-  const body = `Learnora tutor payment bill — ${billNumber}\nDate: ${created.createdAt.toLocaleDateString("en-IN")}\nTutor: ${nameOfTutor(tutor.id)}\nAmount paid: ₹${amount}\nPayment method: ${method}\nTransaction reference: ${created.reference || "—"}\nNote: ${created.note || "—"}\nStatus: Paid by Learnora.`;
+  const body = `Learnora tutor payment bill — ${billNumber}\nDate: ${created.createdAt.toLocaleDateString("en-IN")}\nTutor: ${tutorProfile?.name ?? "Tutor"}\nAmount paid: ₹${amount}\nPayment method: ${method}\nTransaction reference: ${created.reference || "—"}\nNote: ${created.note || "—"}\nStatus: Paid by Learnora.`;
   await db.insert(messagesTable).values({ fromProfileId: tutor.profileId, toProfileId: tutor.profileId, body });
   res.status(201).json({ id: created.id, billNumber });
 });
