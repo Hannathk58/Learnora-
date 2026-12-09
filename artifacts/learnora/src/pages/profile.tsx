@@ -663,15 +663,32 @@ function PhonePushSettings() {
   const [busy, setBusy] = useState(false);
   const [supported, setSupported] = useState(false);
   const [permissionDenied, setPermissionDenied] = useState(false);
+  const [enabled, setEnabled] = useState(false);
 
   useEffect(() => {
-    const ok = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
-    setSupported(ok);
-    const denied = ok && Notification.permission === 'denied';
-    setPermissionDenied(denied);
-    if (!ok) setStatus('Phone notifications are not supported by this browser.');
-    else if (denied) setStatus('Notifications are blocked in your browser settings.');
-    else setStatus('Enable phone notifications to receive Learnora messages, class updates and new requirements.');
+    let active = true;
+    const check = async () => {
+      const ok = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+      if (!active) return;
+      setSupported(ok);
+      if (!ok) { setStatus('Phone notifications are not supported by this browser.'); return; }
+      const denied = Notification.permission === 'denied';
+      setPermissionDenied(denied);
+      if (denied) { setEnabled(false); setStatus('Notifications are blocked in your browser settings.'); return; }
+      try {
+        const registration = await navigator.serviceWorker.ready;
+        const subscription = await registration.pushManager.getSubscription();
+        if (!active) return;
+        setEnabled(Boolean(subscription));
+        setStatus(subscription
+          ? 'Phone notifications are enabled for this account.'
+          : 'Phone notifications are off. Enable them to receive Learnora alerts on your phone.');
+      } catch {
+        if (active) setStatus('Could not check phone notification settings. Please try again.');
+      }
+    };
+    void check();
+    return () => { active = false; };
   }, []);
 
   const enable = async () => {
@@ -691,9 +708,29 @@ function PhonePushSettings() {
         applicationServerKey: Uint8Array.from(atob(publicKey.replace(/-/g, '+').replace(/_/g, '/')), (ch) => ch.charCodeAt(0)),
       });
       await apiFetch('/push/subscribe', { method: 'POST', body: JSON.stringify({ subscription: subscription.toJSON() }) });
+      setEnabled(true);
       setStatus('Phone notifications are enabled for this account.');
     } catch (error) {
       setStatus(error instanceof Error ? error.message : 'Could not enable notifications. Please try again.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const disable = async () => {
+    setBusy(true);
+    setStatus('');
+    try {
+      const registration = await navigator.serviceWorker.ready;
+      const subscription = await registration.pushManager.getSubscription();
+      if (subscription) {
+        await apiFetch('/push/subscribe', { method: 'DELETE', body: JSON.stringify({ endpoint: subscription.endpoint }) });
+        await subscription.unsubscribe();
+      }
+      setEnabled(false);
+      setStatus('Phone notifications are disabled. In-app notifications will continue to work.');
+    } catch (error) {
+      setStatus(error instanceof Error ? error.message : 'Could not disable phone notifications. Please try again.');
     } finally {
       setBusy(false);
     }
@@ -703,8 +740,8 @@ function PhonePushSettings() {
     <div className="card form-card" style={{ marginBottom: 20 }}>
       <h2 style={{ fontSize: 19 }}>Phone notifications</h2>
       <p className="muted">Allow Learnora to send messages, class updates and other important alerts to your phone, even when the app is closed.</p>
-      <button type="button" className="btn btn-primary" disabled={busy || !supported || permissionDenied} onClick={enable}>
-        {busy ? 'Enabling…' : 'Enable Phone Notifications'}
+      <button type="button" className={enabled ? 'btn btn-ghost' : 'btn btn-primary'} disabled={busy || !supported || permissionDenied} onClick={enabled ? disable : enable}>
+        {busy ? 'Please wait…' : enabled ? 'Disable Phone Notifications' : 'Enable Phone Notifications'}
       </button>
       {status && <p className="muted small" role="status" style={{ marginTop: 10 }}>{status}</p>}
     </div>
