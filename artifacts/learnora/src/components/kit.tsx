@@ -174,6 +174,14 @@ function Brand({ light = false }: { light?: boolean }) {
   return <Link href="/" className="brand" aria-label="Learnora home" style={light ? { color: '#fff' } : undefined}><span className="brand-mark"><BookOpen size={19} /></span><span>learnora<b>.</b></span></Link>;
 }
 
+function PublicPolicies() {
+  const policy = useQuery<{ published: boolean; content: string }>({
+    queryKey: ['public-policies'], queryFn: () => apiFetch('/public/policies'), retry: false,
+  });
+  if (!policy.data?.published || !policy.data.content?.trim()) return null;
+  return <Link href="/policies">Policies</Link>;
+}
+
 export function Shell({ children }: { children: ReactNode }) {
   const [loc] = useLocation();
   const { isSignedIn } = useAuth();
@@ -225,7 +233,7 @@ export function Shell({ children }: { children: ReactNode }) {
             <Brand light />
             <nav className="footer-links">
               <Link href="/tutors">Find Tutors</Link><Link href="/requirements">Find Students</Link>
-              <Link href="/guide">How it works</Link><Link href="/contact">Contact us</Link>
+              <Link href="/guide">How it works</Link><Link href="/contact">Contact us</Link><PublicPolicies />
               {signed && <button style={{ background: 'none', border: 0, color: 'inherit', font: 'inherit', fontWeight: 600, padding: 0 }} onClick={() => signOut({ redirectUrl: basePath || '/' })}>Log out</button>}
             </nav>
           </div>
