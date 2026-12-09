@@ -497,16 +497,16 @@ function TestDataCleanupTab() {
   const [result, setResult] = useState<any>(null);
   const cleanup = useAction(() => apiFetch('/admin/cleanup-hannath-test-data', { method: 'POST' }), [keys.adminData, keys.messages]);
   const runCleanup = () => {
-    if (!window.confirm('Remove only the class requests and messages exchanged between the Student Hannath account and Tutor Hannath account? Both accounts and all payment records will be kept.')) return;
+    if (!window.confirm('Permanently remove the test activity belonging to Student Hannath and Tutor Hannath K M? This includes student requirements and their applications, class and demo records between these accounts, their exchanged messages, and their in-app notifications. Both accounts, profiles, payments, bills, certificates, achievements and all other users’ records will be kept.')) return;
     setResult(null);
     cleanup.mutate(undefined as never, { onSuccess: (data: any) => setResult(data) });
   };
   return <section className="stack">
-    <h2>Remove test activity only</h2>
-    <p className="muted">This targets the Student account named Hannath and the Tutor account named Hannath. It removes only class requests between those accounts and messages exchanged between them. It does not delete either account, tutor/student profiles, payments, bills, certificates or other users' records.</p>
-    {result && <Alert kind="ok"><Check size={16}/>Removed {result.removedClassRequests} test class request(s) and {result.removedMessages} message(s). Both accounts and payment records were kept.</Alert>}
+    <h2>Remove Hannath test activity</h2>
+    <p className="muted">This targets exactly the Student account named Hannath and the Tutor account named Hannath K M. It removes all requirements created by Student Hannath and applications to those requirements, class and demo records between these two accounts, messages exchanged between them, and notifications stored for these two accounts. Both accounts and profiles stay active. Payments, bills, certificates, achievements and other users’ records are not deleted.</p>
+    {result && <Alert kind="ok"><Check size={16}/>Removed {result.removedRequirements} requirement(s), {result.removedApplications} application(s), {result.removedClassRecords} class record(s), {result.removedDemoRequests} demo request(s), {result.removedMessages} message(s), and {result.removedNotifications} notification(s). Both accounts and payment records were kept.</Alert>}
     {cleanup.isError && <Alert kind="error">{(cleanup.error as Error).message}</Alert>}
-    <button className="btn btn-primary" onClick={runCleanup} disabled={cleanup.isPending}>{cleanup.isPending ? 'Removing test activity…' : 'Remove Hannath test messages and class requests'}</button>
+    <button className="btn btn-primary" onClick={runCleanup} disabled={cleanup.isPending}>{cleanup.isPending ? 'Removing test activity…' : 'Remove Hannath test activity'}</button>
   </section>;
 }
 
