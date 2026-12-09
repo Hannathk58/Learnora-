@@ -691,16 +691,16 @@ function TutorPaymentBillsTab() {
   const [selected, setSelected] = useState<any>(null);
   return <div className="stack">
     <div><h2>Payment bills from Learnora</h2><p className="muted">Your official records of payments made by Learnora to you. Each bill shows which student's or parent's fees the payment relates to.</p></div>
-    {bills.isLoading ? <Loading /> : bills.isError ? <ErrorBox error={bills.error} /> : !bills.data?.length ? <Empty title="No tutor payment bills yet" description="When Learnora records a payment to you, your bill will appear here." /> :
-      <div className="stack"><h3>Your bills ({bills.data.length})</h3><Table head={['Bill number','Date','Student fee source','Amount','Status','']}>
-        {bills.data.map(p => <tr key={p.id}><td><strong>{p.billNumber}</strong></td><td>{fmtDate(p.createdAt)}</td><td>{p.studentName}</td><td>{money(p.amount)}</td><td><Pill status={p.status} /></td><td><button className="btn btn-soft btn-sm" onClick={() => setSelected(p)}>View / print</button></td></tr>)}
-      </Table></div>}
+    {bills.isLoading ? <Loading /> : bills.isError ? <ErrorBox message="Could not load your payment bills." retry={() => bills.refetch()} /> : !bills.data?.length ? <Empty title="No tutor payment bills yet" body="When Learnora records a payment to you, your bill will appear here." /> :
+      <div className="stack"><h3>Your bills ({bills.data.length})</h3><div className="table-wrap"><table><thead><tr>{['Bill number','Date','Student fee source','Amount','Status',''].map(h => <th key={h}>{h}</th>)}</tr></thead><tbody>
+        {bills.data.map(p => <tr key={p.id}><td><strong>{p.billNumber}</strong></td><td>{fmtDate(p.createdAt)}</td><td>{p.studentName}</td><td>₹{Number(p.amount).toFixed(2)}</td><td><Pill status={p.status} /></td><td><button className="btn btn-soft btn-sm" onClick={() => setSelected(p)}>View / print</button></td></tr>)}
+      </tbody></table></div></div>}
     {selected && <div className="modal-back" onClick={() => setSelected(null)}><div className="modal" onClick={e => e.stopPropagation()}>
-      <div className="row-between" style={{marginBottom:14}}><h2>Learnora payment bill</h2><button className="icon-btn" onClick={() => setSelected(null)} aria-label="Close"><X size={18}/></button></div>
+      <div className="row-between" style={{marginBottom:14}}><h2>Learnora payment bill</h2><button className="btn btn-soft btn-sm" onClick={() => setSelected(null)}>Close</button></div>
       <div className="bill"><div className="row-between"><strong style={{fontSize:20}}>learnora.</strong><span className="muted">{selected.billNumber}</span></div>
         <p className="muted small">Date: {fmtDate(selected.createdAt)}</p><table><tbody>
           <tr><td>Paid by</td><td>Learnora</td></tr><tr><td>Student / parent fee source</td><td>{selected.studentName}</td></tr>
-          <tr><td>Amount paid to you</td><td>{money(selected.amount)}</td></tr><tr><td>Payment method</td><td>{selected.method}</td></tr>
+          <tr><td>Amount paid to you</td><td>₹{Number(selected.amount).toFixed(2)}</td></tr><tr><td>Payment method</td><td>{selected.method}</td></tr>
           <tr><td>Transaction reference</td><td>{selected.reference || '—'}</td></tr><tr><td>Note</td><td>{selected.note || '—'}</td></tr><tr><td>Status</td><td>Paid by Learnora</td></tr>
         </tbody></table></div>
       <button className="btn btn-primary btn-block" style={{marginTop:14}} onClick={() => window.print()}><FilePlus2 size={16}/>Print / save as PDF</button>
