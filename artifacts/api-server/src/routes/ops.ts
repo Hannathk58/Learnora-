@@ -14,6 +14,7 @@ import {
   paymentsTable,
   razorpaySettingsTable,
   tutorPayoutsTable,
+  policiesTable,
 } from "@workspace/db";
 import { getCurrentProfile, requireAuth } from "../lib/auth";
 import { notify } from "../lib/notify";
@@ -864,4 +865,10 @@ router.post("/webhooks/razorpay", async (req, res): Promise<void> => {
     }
   }
   res.json({ received: true });
+});
+
+router.get("/public/policies", async (_req, res): Promise<void> => {
+  const [policy] = await db.select().from(policiesTable).where(eq(policiesTable.id, "main")).limit(1);
+  if (!policy?.published || !policy.content.trim()) { res.json({ published: false, content: "" }); return; }
+  res.json({ published: true, content: policy.content, updatedAt: policy.updatedAt });
 });
