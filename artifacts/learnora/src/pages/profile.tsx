@@ -197,8 +197,8 @@ function ClassesTab({ role }: { role: string }) {
 
 /* ================= Messages ================= */
 function MessageBody({ body }: { body: string }) {
-  const parts = body.split(/(https?:\\/\\/[^\\s]+)/g);
-  return <>{parts.map((part, index) => /^https?:\\/\\//i.test(part) ? (
+  const parts = body.split(/(https?:\/\/[^\s]+)/g);
+  return <>{parts.map((part, index) => /^https?:\/\//i.test(part) ? (
     <span key={index} style={{ display: 'inline-flex', alignItems: 'center', flexWrap: 'wrap', gap: 6 }}>
       <a href={part} target="_blank" rel="noopener noreferrer" style={{ color: 'var(--primary)', textDecoration: 'underline', overflowWrap: 'anywhere' }}>{part}</a>
       <button type="button" className="btn btn-ghost btn-sm" onClick={() => { void navigator.clipboard?.writeText(part); }}>Copy link</button>
