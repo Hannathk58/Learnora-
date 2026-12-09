@@ -153,6 +153,7 @@ router.get("/admin/data", requireAdmin, async (_req, res): Promise<void> => {
     status: p.status,
     method: p.method,
     note: p.note,
+    paymentReference: p.paymentReference ?? "",
     createdAt: p.createdAt.toISOString(),
   }));
 
@@ -316,12 +317,25 @@ router.patch("/admin/payments/:id", requireAdmin, async (req, res): Promise<void
     res.status(404).json({ error: "Payment not found." });
     return;
   }
+  if (status === "received" && payment.status !== "received") {
+    await notify(payment.studentProfileId, "Payment confirmed", `Your payment of ₹${payment.amount} has been verified by Learnora. Bill ${payment.billNumber} is ready.`, "general", "/profile?tab=notices");
+    await db.insert(messagesTable).values({ fromProfileId: payment.studentProfileId, toProfileId: payment.studentProfileId, body: `Learnora payment confirmation: ₹${payment.amount} received. Bill: ${payment.billNumber}. Method: ${payment.method || "—"}. Learnora fee (5%): ₹${payment.platformFee}. Tutor share (95%): ₹${payment.tutorShare}. You can ask Learnora Admin to share the official bill.` });
+  }
   if (status === "paid_out") {
     const [tutor] = await db.select().from(tutorsTable).where(eq(tutorsTable.id, payment.tutorId)).limit(1);
-    if (tutor) {
-      await notify(tutor.profileId, "Payment sent to you", `Bill ${payment.billNumber} · ₹${payment.tutorShare}`, "general", "/profile?tab=notices");
-    }
+    if (tutor) await notify(tutor.profileId, "Payment sent to you", `Bill ${payment.billNumber} · ₹${payment.tutorShare}`, "general", "/profile?tab=notices");
   }
+  res.json({ ok: true });
+});
+
+router.post("/admin/payments/:id/share", requireAdmin, async (req, res): Promise<void> => {
+  const [payment] = await db.select().from(paymentsTable).where(eq(paymentsTable.id, String(req.params.id))).limit(1);
+  if (!payment || payment.status === "pending") { res.status(400).json({ error: "Verify the payment before sharing its bill." }); return; }
+  const [tutor] = await db.select().from(tutorsTable).where(eq(tutorsTable.id, payment.tutorId)).limit(1);
+  const tutorName = tutor ? (await db.select({ name: accountProfilesTable.displayName }).from(accountProfilesTable).where(eq(accountProfilesTable.id, tutor.profileId)).limit(1))[0]?.name ?? "Tutor" : "Tutor";
+  const body = `Official Learnora payment bill — ${payment.billNumber}\nDate: ${payment.createdAt.toLocaleDateString("en-IN")}\nAmount received: ₹${payment.amount}\nPayment method: ${payment.method || "—"}\nLearnora fee (5%): ₹${payment.platformFee}\nTutor share (95%): ₹${payment.tutorShare}\nTutor: ${tutorName}\nStatus: Payment received and verified.\nThis message is your Learnora payment bill.`;
+  await db.insert(messagesTable).values({ fromProfileId: payment.studentProfileId, toProfileId: payment.studentProfileId, body });
+  await notify(payment.studentProfileId, "Your Learnora bill has been shared", `Bill ${payment.billNumber} is available in your Learnora messages.`, "general", "/profile?tab=messages");
   res.json({ ok: true });
 });
 
