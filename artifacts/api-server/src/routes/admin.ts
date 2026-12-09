@@ -320,6 +320,7 @@ router.post("/admin/tutor-payouts", requireAdmin, async (req, res): Promise<void
   }
   const [tutor] = await db.select().from(tutorsTable).where(eq(tutorsTable.id, tutorId)).limit(1);
   if (!tutor) { res.status(404).json({ error: "Tutor not found." }); return; }
+  const [tutorProfile] = await db.select({ name: accountProfilesTable.displayName }).from(accountProfilesTable).where(eq(accountProfilesTable.id, tutor.profileId)).limit(1);
   const stamp = new Date().toISOString().slice(0, 10).replaceAll("-", "");
   const billNumber = `LRN-T-${stamp}-${Math.floor(1000 + Math.random() * 9000)}`;
   const [created] = await db.insert(tutorPayoutsTable).values({
