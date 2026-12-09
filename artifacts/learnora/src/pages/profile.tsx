@@ -687,15 +687,65 @@ function TutorPushSettings() {
 }
 
 function PayFeesTab() {
-  const q = useQuery<{ id: string; name: string; instructions: string; enabled: boolean }[]>({ queryKey: ['public-payment-methods'], queryFn: () => apiFetch('/payment-methods'), retry: false });
-  if (q.isLoading) return <Loading />;
-  if (q.isError) return <ErrorBox message="Could not load payment options." retry={() => q.refetch()} />;
+  const methods = useQuery<{ id: string; name: string; instructions: string; enabled: boolean }[]>({ queryKey: ['public-payment-methods'], queryFn: () => apiFetch('/payment-methods'), retry: false });
+  const gateway = useQuery<{ enabled: boolean; mode: string }>({ queryKey: ['razorpay-public-status'], queryFn: () => apiFetch('/payments/razorpay/status'), retry: false });
+  const tutors = useQuery<{ id: string; name: string; hourlyFee: number }[]>({ queryKey: ['payment-tutors'], queryFn: () => apiFetch('/payment-tutors'), retry: false });
+  const [tutorId, setTutorId] = useState('');
+  const [amount, setAmount] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState('');
+  const [error, setError] = useState('');
+  const [bill, setBill] = useState('');
+  const startCheckout = async () => {
+    setBusy(true); setError(''); setMessage(''); setBill('');
+    try {
+      if (!(window as any).Razorpay) {
+        await new Promise<void>((resolve, reject) => {
+          const existing = document.querySelector('script[data-learnora-razorpay]') as HTMLScriptElement | null;
+          if (existing) { existing.addEventListener('load', () => resolve(), { once: true }); existing.addEventListener('error', () => reject(new Error('Could not load secure checkout.')), { once: true }); return; }
+          const script = document.createElement('script'); script.src = 'https://checkout.razorpay.com/v1/checkout.js'; script.async = true; script.dataset.learnoraRazorpay = 'true'; script.onload = () => resolve(); script.onerror = () => reject(new Error('Could not load secure checkout.')); document.body.appendChild(script);
+        });
+      }
+      const order = await apiFetch<{ orderId: string; amount: number; currency: string; keyId: string; tutorName: string }>('/payments/razorpay/order', { method: 'POST', body: JSON.stringify({ tutorId, amount: Number(amount) }) });
+      const checkout = new (window as any).Razorpay({
+        key: order.keyId, order_id: order.orderId, amount: order.amount, currency: order.currency,
+        name: 'Learnora', description: 'Tutor fees · ' + order.tutorName,
+        theme: { color: '#3157a4' },
+        handler: async (response: any) => {
+          try {
+            const verified = await apiFetch<{ billNumber: string; amount: number }>('/payments/razorpay/verify', { method: 'POST', body: JSON.stringify(response) });
+            setBill(verified.billNumber); setMessage('Payment received and verified. Your bill is recorded in Learnora.');
+          } catch (e) { setError(e instanceof Error ? e.message : 'Payment verification failed. Contact Learnora admin with your Razorpay receipt.'); }
+          finally { setBusy(false); }
+        },
+        modal: { ondismiss: () => setBusy(false) },
+      });
+      checkout.on('payment.failed', (response: any) => { setError(response?.error?.description || 'Payment failed. You can try again.'); setBusy(false); });
+      checkout.open();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Could not start payment. Please try again.');
+      setBusy(false);
+    }
+  };
+  if (methods.isLoading || gateway.isLoading || tutors.isLoading) return <Loading />;
   return <div className="page-narrow"><div className="card form-card">
     <h2>Pay Fees</h2>
-    <p className="muted">Use only the payment options listed here. After paying, keep your transaction reference so Learnora can verify it.</p>
-    {q.data?.length ? <div className="stack">{q.data.map(method => <div className="card form-card" key={method.id}><h3>{method.name}</h3><p style={{ whiteSpace: 'pre-wrap' }}>{method.instructions}</p></div>)}</div> : <Alert kind="info">Payment options are not available yet. Please do not send money to anyone claiming to collect Learnora fees.</Alert>}
+    <p className="muted">Choose your tutor and pay securely. Online payments are recorded automatically after Razorpay confirms them.</p>
+    {gateway.data?.enabled && <div className="card form-card">
+      <h3>Pay online with Razorpay</h3>
+      <div className="field"><label>Choose tutor</label><select value={tutorId} onChange={e => { setTutorId(e.target.value); const selected = tutors.data?.find(t => t.id === e.target.value); if (selected?.hourlyFee) setAmount(String(selected.hourlyFee)); }}><option value="">Select a tutor</option>{tutors.data?.map(t => <option key={t.id} value={t.id}>{t.name} · ₹{t.hourlyFee}/hour</option>)}</select></div>
+      <div className="field"><label>Amount (₹)</label><input type="number" min="1" max="1000000" step="0.01" value={amount} onChange={e => setAmount(e.target.value)} placeholder="Enter agreed fee" /></div>
+      {amount && Number(amount) > 0 && <p className="muted small">Learnora fee (5%): ₹{(Number(amount)*0.05).toFixed(2)} · Tutor share (95%): ₹{(Number(amount)*0.95).toFixed(2)}</p>}
+      {error && <Alert kind="error">{error}</Alert>}
+      {message && <Alert kind="ok">{message}{bill ? ' Bill: '+bill : ''}</Alert>}
+      <button className="btn btn-primary" disabled={busy || !tutorId || !Number.isFinite(Number(amount)) || Number(amount) <= 0} onClick={startCheckout}>{busy ? 'Opening secure checkout…' : 'Pay securely with Razorpay'}</button>
+      <p className="muted small">You will be redirected to Razorpay's secure payment window. Learnora records payment only after verification.</p>
+    </div>}
+    {methods.data?.length ? <div className="stack"><h3>Other payment options</h3>{methods.data.map(method => <div className="card form-card" key={method.id}><h3>{method.name}</h3><p style={{ whiteSpace: 'pre-wrap' }}>{method.instructions}</p></div>)}</div> : null}
+    {!gateway.data?.enabled && !methods.data?.length && <Alert kind="info">Payment options are not available yet. Please do not send money to anyone claiming to collect Learnora fees.</Alert>}
   </div></div>;
 }
+
 function OfflineOpportunityTab() {
  const q=useQuery<any>({queryKey:['tutor-offline-opportunity'],queryFn:()=>apiFetch('/offline-opportunity'),retry:false});
  const [f,setF]=useState({phone:'',email:'',qualification:'',experience:'',availability:'',note:''});
