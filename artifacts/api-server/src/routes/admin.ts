@@ -17,6 +17,7 @@ import {
   studentStickerAwardsTable,
   razorpaySettingsTable,
   tutorPayoutsTable,
+  policiesTable,
 } from "@workspace/db";
 import { getAuth } from "@clerk/express";
 import { isAdminUser, requireAdmin } from "../lib/admin";
@@ -597,4 +598,16 @@ router.put("/admin/razorpay-settings", requireAdmin, async (req, res): Promise<v
   const [saved] = await db.insert(razorpaySettingsTable).values({ id: "main", enabled, mode, updatedAt: new Date() })
     .onConflictDoUpdate({ target: razorpaySettingsTable.id, set: { enabled, mode, updatedAt: new Date() } }).returning();
   res.json({ enabled: saved.enabled, requestedEnabled: saved.enabled, mode: saved.mode, credentialsConfigured, platformFeePercent: 5 });
+});
+
+router.get("/admin/policies", requireAdmin, async (_req, res): Promise<void> => {
+  const [policy] = await db.select().from(policiesTable).where(eq(policiesTable.id, "main")).limit(1);
+  res.json(policy ?? { content: "", published: false });
+});
+router.put("/admin/policies", requireAdmin, async (req, res): Promise<void> => {
+  const content = text(req.body?.content, 30000);
+  const published = req.body?.published === true;
+  const [saved] = await db.insert(policiesTable).values({ id: "main", content, published, updatedAt: new Date() })
+    .onConflictDoUpdate({ target: policiesTable.id, set: { content, published, updatedAt: new Date() } }).returning();
+  res.json(saved);
 });
