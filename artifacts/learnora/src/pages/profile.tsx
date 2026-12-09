@@ -686,6 +686,28 @@ function TutorPushSettings() {
   );
 }
 
+function TutorPaymentBillsTab() {
+  const bills = useQuery<any[]>({ queryKey: ['tutor-payout-bills'], queryFn: () => apiFetch('/tutor/payout-bills'), retry: false });
+  const [selected, setSelected] = useState<any>(null);
+  return <div className="stack">
+    <div><h2>Payment bills from Learnora</h2><p className="muted">Your official records of payments made by Learnora to you. Each bill shows which student's or parent's fees the payment relates to.</p></div>
+    {bills.isLoading ? <Loading /> : bills.isError ? <ErrorBox error={bills.error} /> : !bills.data?.length ? <Empty title="No tutor payment bills yet" description="When Learnora records a payment to you, your bill will appear here." /> :
+      <div className="stack"><h3>Your bills ({bills.data.length})</h3><Table head={['Bill number','Date','Student fee source','Amount','Status','']}>
+        {bills.data.map(p => <tr key={p.id}><td><strong>{p.billNumber}</strong></td><td>{fmtDate(p.createdAt)}</td><td>{p.studentName}</td><td>{money(p.amount)}</td><td><Pill status={p.status} /></td><td><button className="btn btn-soft btn-sm" onClick={() => setSelected(p)}>View / print</button></td></tr>)}
+      </Table></div>}
+    {selected && <div className="modal-back" onClick={() => setSelected(null)}><div className="modal" onClick={e => e.stopPropagation()}>
+      <div className="row-between" style={{marginBottom:14}}><h2>Learnora payment bill</h2><button className="icon-btn" onClick={() => setSelected(null)} aria-label="Close"><X size={18}/></button></div>
+      <div className="bill"><div className="row-between"><strong style={{fontSize:20}}>learnora.</strong><span className="muted">{selected.billNumber}</span></div>
+        <p className="muted small">Date: {fmtDate(selected.createdAt)}</p><table><tbody>
+          <tr><td>Paid by</td><td>Learnora</td></tr><tr><td>Student / parent fee source</td><td>{selected.studentName}</td></tr>
+          <tr><td>Amount paid to you</td><td>{money(selected.amount)}</td></tr><tr><td>Payment method</td><td>{selected.method}</td></tr>
+          <tr><td>Transaction reference</td><td>{selected.reference || '—'}</td></tr><tr><td>Note</td><td>{selected.note || '—'}</td></tr><tr><td>Status</td><td>Paid by Learnora</td></tr>
+        </tbody></table></div>
+      <button className="btn btn-primary btn-block" style={{marginTop:14}} onClick={() => window.print()}><FilePlus2 size={16}/>Print / save as PDF</button>
+    </div></div>}
+  </div>;
+}
+
 function PayFeesTab() {
   const methods = useQuery<{ id: string; name: string; instructions: string; enabled: boolean }[]>({ queryKey: ['public-payment-methods'], queryFn: () => apiFetch('/payment-methods'), retry: false });
   const gateway = useQuery<{ enabled: boolean; mode: string }>({ queryKey: ['razorpay-public-status'], queryFn: () => apiFetch('/payments/razorpay/status'), retry: false });
@@ -799,7 +821,7 @@ function Hub({ profile }: { profile: any }) {
   const role = profile.role as string;
   const tab = new URLSearchParams(search).get('tab') ?? 'classes';
   const badges: Record<string, number> = { classes: summary.data?.pendingClassRequests ?? 0, messages: summary.data?.unreadMessages ?? 0, notices: summary.data?.unreadNotifications ?? 0 };
-  const tabs = [['classes', 'Class requests'], ['messages', 'Messages'], ['notices', 'Notifications'], ['achievements', 'Achievements'], ['feedback', 'Ratings'], ...(role !== 'tutor' ? [['stickers', 'Stickers'] as const] : [['stickers', 'Give Student Stickers'] as const]), ...(role === 'tutor' ? [['certificate', 'Experience Certificate'] as const, ...(offlineOpportunity.data?.offer ? [['offlineOpportunity', 'Offline Opportunities'] as const] : [])] : []), ['applications', 'Applications'], ...(role === 'tutor' ? [] : [['fees', 'Pay Fees'] as const]), ['details', 'My details'], ['help', 'Help']] as const;
+  const tabs = [['classes', 'Class requests'], ['messages', 'Messages'], ['notices', 'Notifications'], ['achievements', 'Achievements'], ['feedback', 'Ratings'], ...(role !== 'tutor' ? [['stickers', 'Stickers'] as const] : [['stickers', 'Give Student Stickers'] as const]), ...(role === 'tutor' ? [['tutorBills', 'Payment Bills'] as const, ['certificate', 'Experience Certificate'] as const, ...(offlineOpportunity.data?.offer ? [['offlineOpportunity', 'Offline Opportunities'] as const] : [])] : []), ['applications', 'Applications'], ...(role === 'tutor' ? [] : [['fees', 'Pay Fees'] as const]), ['details', 'My details'], ['help', 'Help']] as const;
   return (
     <div className="page-wrap page">
       <div className="card card-pad row" style={{ marginBottom: 20, flexWrap: 'nowrap' }}>
@@ -827,6 +849,7 @@ function Hub({ profile }: { profile: any }) {
       {tab === 'feedback' && <FeedbackTab role={role} />}
       {tab === 'stickers' && (role === 'tutor' ? <TutorStickersTab /> : <StudentStickersTab />)}
       {tab === 'certificate' && role === 'tutor' && <TutorCertificateTab />}
+      {tab === 'tutorBills' && role === 'tutor' && <TutorPaymentBillsTab />}
       {tab === 'offlineOpportunity' && role === 'tutor' && offlineOpportunity.data?.offer && <OfflineOpportunityTab />}
       {tab === 'applications' && <ApplicationsTab role={role} />}
       {tab === 'fees' && role !== 'tutor' && <PayFeesTab />}
