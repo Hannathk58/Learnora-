@@ -398,7 +398,7 @@ router.patch("/admin/issues/:id", requireAdmin, async (req, res): Promise<void> 
 
 
 const DEFAULT_PAYMENT_METHODS = [
-  { id: "upi", name: "Google Pay / UPI", instructions: "Add your UPI ID and payment instructions here.", enabled: false },
+  { id: "upi", name: "Google Pay / UPI", upiId: "", instructions: "Add payment details and instructions here.", enabled: false },
   { id: "bank", name: "Bank transfer", instructions: "Add your bank account details and transfer instructions here.", enabled: false },
 ];
 
@@ -426,6 +426,7 @@ router.put("/admin/payment-methods", requireAdmin, async (req, res): Promise<voi
     id: text(method?.id, 40) || `method-${index + 1}`,
     name: text(method?.name, 80),
     instructions: text(method?.instructions, 1000),
+    upiId: text(method?.upiId, 120),
     enabled: method?.enabled === true,
   }));
   if (methods.some((method: any) => !method.name)) {
