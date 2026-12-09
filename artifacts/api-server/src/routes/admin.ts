@@ -318,9 +318,6 @@ router.get("/admin/chat-records", requireAdmin, async (_req, res): Promise<void>
     paymentsAndBillsKept: true,
   });
 });
-ntsKept: true });
-});
-
 router.patch("/admin/classes/:id", requireAdmin, async (req, res): Promise<void> => {
   const [session] = await db
     .select()
