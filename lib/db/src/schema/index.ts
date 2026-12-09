@@ -38,4 +38,4 @@ export * from "./razorpay_settings";
 
 export * from "./tutor_payouts";
 
-export * from "./policies";
+export * from "./policies";\n\nexport * from "./languages";\n
