@@ -677,12 +677,18 @@ router.get("/tutors/:id/feedback", async (req, res): Promise<void> => {
 /* ------------------------------------------------------------------ */
 /* Razorpay student fee checkout. Disabled unless owner enables it.    */
 /* ------------------------------------------------------------------ */
-async function razorpayIsEnabled() {
+async function getRazorpayConfig() {
   const [settings] = await db.select().from(razorpaySettingsTable)
     .where(eq(razorpaySettingsTable.id, "main")).limit(1);
-  return Boolean(settings?.enabled && process.env.RAZORPAY_KEY_ID && process.env.RAZORPAY_KEY_SECRET);
+  const mode = settings?.mode === "live" ? "live" : "test";
+  const prefix = mode === "live" ? "RAZORPAY_LIVE" : "RAZORPAY_TEST";
+  const keyId = process.env[`${prefix}_KEY_ID`] || process.env.RAZORPAY_KEY_ID || "";
+  const keySecret = process.env[`${prefix}_KEY_SECRET`] || process.env.RAZORPAY_KEY_SECRET || "";
+  return { enabled: Boolean(settings?.enabled && keyId && keySecret), mode, keyId, keySecret };
 }
-
+async function razorpayIsEnabled() {
+  return (await getRazorpayConfig()).enabled;
+}
 router.get("/payments/razorpay/status", async (_req, res): Promise<void> => {
   const [settings] = await db.select().from(razorpaySettingsTable)
     .where(eq(razorpaySettingsTable.id, "main")).limit(1);
@@ -719,8 +725,9 @@ router.post("/payments/razorpay/order", requireAuth, async (req, res): Promise<v
   const [tutor] = await db.select().from(tutorsTable).where(eq(tutorsTable.id, tutorId)).limit(1);
   if (!tutor) { res.status(404).json({ error: "Tutor not found." }); return; }
   const paise = Math.round(amount * 100);
-  const keyId = process.env.RAZORPAY_KEY_ID!;
-  const keySecret = process.env.RAZORPAY_KEY_SECRET!;
+  const gateway = await getRazorpayConfig();
+  const keyId = gateway.keyId;
+  const keySecret = gateway.keySecret;
   const receipt = `LRN-${Date.now()}`;
   const response = await fetch("https://api.razorpay.com/v1/orders", {
     method: "POST",
@@ -759,7 +766,8 @@ router.post("/payments/razorpay/verify", requireAuth, async (req, res): Promise<
   const [record] = await db.select().from(paymentsTable).where(and(eq(paymentsTable.gatewayOrderId, orderId), eq(paymentsTable.studentProfileId, profile.id))).limit(1);
   if (!record) { res.status(404).json({ error: "Payment order not found." }); return; }
   if (record.gatewayPaymentId === paymentId && record.status === "received") { res.json({ ok: true, billNumber: record.billNumber }); return; }
-  const expected = createHmac("sha256", process.env.RAZORPAY_KEY_SECRET!)
+  const gateway = await getRazorpayConfig();
+  const expected = createHmac("sha256", gateway.keySecret)
     .update(`${orderId}|${paymentId}`).digest("hex");
   const suppliedBuffer = Buffer.from(signature);
   const expectedBuffer = Buffer.from(expected);
@@ -768,17 +776,51 @@ router.post("/payments/razorpay/verify", requireAuth, async (req, res): Promise<
     return;
   }
   const response = await fetch(`https://api.razorpay.com/v1/payments/${encodeURIComponent(paymentId)}`, {
-    headers: { Authorization: "Basic " + Buffer.from(`${process.env.RAZORPAY_KEY_ID}:${process.env.RAZORPAY_KEY_SECRET}`).toString("base64") },
+    headers: { Authorization: "Basic " + Buffer.from(`${gateway.keyId}:${gateway.keySecret}`).toString("base64") },
   });
   const gatewayPayment = await response.json() as { id?: string; order_id?: string; status?: string; method?: string; amount?: number; error?: { description?: string } };
   if (!response.ok || gatewayPayment.order_id !== orderId || gatewayPayment.status !== "captured" || gatewayPayment.amount !== Math.round(record.amount * 100)) {
     res.status(400).json({ error: "Razorpay has not confirmed this payment as captured." });
     return;
   }
+  if (record.status === "received" && record.gatewayPaymentId === paymentId) { res.json({ ok: true, billNumber: record.billNumber }); return; }
   const [updated] = await db.update(paymentsTable).set({
     status: "received", method: `Razorpay (${text(gatewayPayment.method, 30) || "online"})`,
     note: "Payment verified automatically", gatewayPaymentId: paymentId,
   }).where(eq(paymentsTable.id, record.id)).returning();
   await notify(profile.id, "Payment received", `Your Learnora payment of ₹${updated.amount} is confirmed. Bill ${updated.billNumber}.`, "general", "/profile?tab=notices");
   res.json({ ok: true, billNumber: updated.billNumber, amount: updated.amount, platformFee: updated.platformFee, tutorShare: updated.tutorShare });
+});
+
+
+/** Razorpay server-to-server confirmation. Configure this URL in the Razorpay dashboard. */
+router.post("/webhooks/razorpay", async (req, res): Promise<void> => {
+  const secret = process.env.RAZORPAY_WEBHOOK_SECRET;
+  const rawBody = (req as any).rawBody as Buffer | undefined;
+  const signature = text(req.headers["x-razorpay-signature"], 256);
+  if (!secret || !rawBody || !signature) { res.status(400).json({ error: "Webhook verification is not configured." }); return; }
+  const expected = createHmac("sha256", secret).update(rawBody).digest("hex");
+  const supplied = Buffer.from(signature);
+  const correct = Buffer.from(expected);
+  if (supplied.length !== correct.length || !timingSafeEqual(supplied, correct)) {
+    res.status(400).json({ error: "Invalid webhook signature." }); return;
+  }
+  const event = req.body?.event;
+  const entity = req.body?.payload?.payment?.entity;
+  if (event === "payment.captured" && entity?.order_id && entity?.id && Number.isFinite(entity.amount)) {
+    const [record] = await db.select().from(paymentsTable)
+      .where(eq(paymentsTable.gatewayOrderId, String(entity.order_id))).limit(1);
+    if (record && record.status !== "received" && Number(entity.amount) === Math.round(record.amount * 100)) {
+      const [updated] = await db.update(paymentsTable).set({
+        status: "received", method: `Razorpay (${text(entity.method, 30) || "online"})`,
+        note: "Payment confirmed by Razorpay webhook", gatewayPaymentId: String(entity.id),
+      }).where(and(eq(paymentsTable.id, record.id), eq(paymentsTable.status, "pending"))).returning();
+      if (updated) {
+        await notify(record.studentProfileId, "Payment received", `Your Learnora payment of ₹${updated.amount} is confirmed. Bill ${updated.billNumber}.`, "general", "/profile?tab=notices");
+        const [tutor] = await db.select().from(tutorsTable).where(eq(tutorsTable.id, record.tutorId)).limit(1);
+        if (tutor) await notify(tutor.profileId, "Student fee received", `₹${updated.tutorShare} tutor share recorded for bill ${updated.billNumber}.`, "general", "/profile?tab=notices");
+      }
+    }
+  }
+  res.json({ received: true });
 });
