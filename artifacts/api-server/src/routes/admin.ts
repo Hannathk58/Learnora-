@@ -691,3 +691,5 @@ router.put("/admin/policies", requireAdmin, async (req, res): Promise<void> => {
     .onConflictDoUpdate({ target: policiesTable.id, set: { content, published, updatedAt: new Date() } }).returning();
   res.json(saved);
 });
+
+export default router;
