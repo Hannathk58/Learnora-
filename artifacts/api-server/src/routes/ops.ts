@@ -11,9 +11,12 @@ import {
   achievementAwardsTable,
   studentStickerAwardsTable,
   classFeedbackTable,
+  paymentsTable,
+  razorpaySettingsTable,
 } from "@workspace/db";
 import { getCurrentProfile, requireAuth } from "../lib/auth";
 import { notify } from "../lib/notify";
+import { createHmac, timingSafeEqual } from "node:crypto";
 
 const router: IRouter = Router();
 
@@ -669,3 +672,107 @@ router.get("/tutors/:id/feedback", async (req, res): Promise<void> => {
   }));
 });
 
+
+
+/* ------------------------------------------------------------------ */
+/* Razorpay student fee checkout. Disabled unless owner enables it.    */
+/* ------------------------------------------------------------------ */
+async function razorpayIsEnabled() {
+  const [settings] = await db.select().from(razorpaySettingsTable)
+    .where(eq(razorpaySettingsTable.id, "main")).limit(1);
+  return Boolean(settings?.enabled && process.env.RAZORPAY_KEY_ID && process.env.RAZORPAY_KEY_SECRET);
+}
+
+router.get("/payment-tutors", requireAuth, async (_req, res): Promise<void> => {
+  const tutors = await db.select({
+    id: tutorsTable.id,
+    name: accountProfilesTable.displayName,
+    hourlyFee: tutorsTable.hourlyFee,
+  }).from(tutorsTable)
+    .innerJoin(accountProfilesTable, eq(tutorsTable.profileId, accountProfilesTable.id))
+    .orderBy(accountProfilesTable.displayName).limit(500);
+  res.json(tutors);
+});
+
+router.post("/payments/razorpay/order", requireAuth, async (req, res): Promise<void> => {
+  if (!(await razorpayIsEnabled())) {
+    res.status(503).json({ error: "Online payments are not enabled yet. Please use the payment options shown by Learnora." });
+    return;
+  }
+  const profile = await getCurrentProfile(res);
+  if (!profile || profile.role === "tutor") {
+    res.status(403).json({ error: "Only students and parents can pay tutor fees." });
+    return;
+  }
+  const tutorId = text(req.body?.tutorId, 60);
+  const amount = Number(req.body?.amount);
+  if (!tutorId || !Number.isFinite(amount) || amount < 1 || amount > 1000000) {
+    res.status(400).json({ error: "Choose a tutor and enter a valid fee amount." });
+    return;
+  }
+  const [tutor] = await db.select().from(tutorsTable).where(eq(tutorsTable.id, tutorId)).limit(1);
+  if (!tutor) { res.status(404).json({ error: "Tutor not found." }); return; }
+  const paise = Math.round(amount * 100);
+  const keyId = process.env.RAZORPAY_KEY_ID!;
+  const keySecret = process.env.RAZORPAY_KEY_SECRET!;
+  const receipt = `LRN-${Date.now()}`;
+  const response = await fetch("https://api.razorpay.com/v1/orders", {
+    method: "POST",
+    headers: {
+      Authorization: "Basic " + Buffer.from(`${keyId}:${keySecret}`).toString("base64"),
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({ amount: paise, currency: "INR", receipt, notes: { learnoraStudentProfileId: profile.id, learnoraTutorId: tutor.id } }),
+  });
+  const order = await response.json() as { id?: string; amount?: number; currency?: string; error?: { description?: string } };
+  if (!response.ok || !order.id) {
+    res.status(502).json({ error: order.error?.description || "Razorpay could not create the payment order." });
+    return;
+  }
+  const platformFee = Math.round(amount * 5) / 100;
+  const stamp = new Date().toISOString().slice(0, 10).replaceAll("-", "");
+  const billNumber = `LRN-${stamp}-${Math.floor(1000 + Math.random() * 9000)}`;
+  const [payment] = await db.insert(paymentsTable).values({
+    billNumber, tutorId: tutor.id, studentProfileId: profile.id, amount,
+    platformFee: Math.round(platformFee * 100) / 100,
+    tutorShare: Math.round((amount - platformFee) * 100) / 100,
+    status: "pending", method: "Razorpay", note: "Online payment pending",
+    gatewayOrderId: order.id,
+  }).returning();
+  res.status(201).json({ orderId: order.id, amount: order.amount, currency: order.currency || "INR", keyId, paymentRecordId: payment.id, tutorName: (await db.select({ name: accountProfilesTable.displayName }).from(accountProfilesTable).where(eq(accountProfilesTable.id, tutor.profileId)).limit(1))[0]?.name || "Tutor" });
+});
+
+router.post("/payments/razorpay/verify", requireAuth, async (req, res): Promise<void> => {
+  if (!(await razorpayIsEnabled())) { res.status(503).json({ error: "Online payments are not enabled." }); return; }
+  const profile = await getCurrentProfile(res);
+  if (!profile || profile.role === "tutor") { res.status(403).json({ error: "Only students and parents can verify fee payments." }); return; }
+  const orderId = text(req.body?.razorpay_order_id, 120);
+  const paymentId = text(req.body?.razorpay_payment_id, 120);
+  const signature = text(req.body?.razorpay_signature, 256);
+  if (!orderId || !paymentId || !signature) { res.status(400).json({ error: "Payment verification details are incomplete." }); return; }
+  const [record] = await db.select().from(paymentsTable).where(and(eq(paymentsTable.gatewayOrderId, orderId), eq(paymentsTable.studentProfileId, profile.id))).limit(1);
+  if (!record) { res.status(404).json({ error: "Payment order not found." }); return; }
+  if (record.gatewayPaymentId === paymentId && record.status === "received") { res.json({ ok: true, billNumber: record.billNumber }); return; }
+  const expected = createHmac("sha256", process.env.RAZORPAY_KEY_SECRET!)
+    .update(`${orderId}|${paymentId}`).digest("hex");
+  const suppliedBuffer = Buffer.from(signature);
+  const expectedBuffer = Buffer.from(expected);
+  if (suppliedBuffer.length !== expectedBuffer.length || !timingSafeEqual(suppliedBuffer, expectedBuffer)) {
+    res.status(400).json({ error: "Payment signature could not be verified." });
+    return;
+  }
+  const response = await fetch(`https://api.razorpay.com/v1/payments/${encodeURIComponent(paymentId)}`, {
+    headers: { Authorization: "Basic " + Buffer.from(`${process.env.RAZORPAY_KEY_ID}:${process.env.RAZORPAY_KEY_SECRET}`).toString("base64") },
+  });
+  const gatewayPayment = await response.json() as { id?: string; order_id?: string; status?: string; method?: string; amount?: number; error?: { description?: string } };
+  if (!response.ok || gatewayPayment.order_id !== orderId || gatewayPayment.status !== "captured" || gatewayPayment.amount !== Math.round(record.amount * 100)) {
+    res.status(400).json({ error: "Razorpay has not confirmed this payment as captured." });
+    return;
+  }
+  const [updated] = await db.update(paymentsTable).set({
+    status: "received", method: `Razorpay (${text(gatewayPayment.method, 30) || "online"})`,
+    note: "Payment verified automatically", gatewayPaymentId: paymentId,
+  }).where(eq(paymentsTable.id, record.id)).returning();
+  await notify(profile.id, "Payment received", `Your Learnora payment of ₹${updated.amount} is confirmed. Bill ${updated.billNumber}.`, "general", "/profile?tab=notices");
+  res.json({ ok: true, billNumber: updated.billNumber, amount: updated.amount, platformFee: updated.platformFee, tutorShare: updated.tutorShare });
+});
