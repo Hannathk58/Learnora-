@@ -522,18 +522,27 @@ router.get("/admin/recognition/records", requireAdmin, async (_req, res): Promis
 
 
 /** Razorpay is prepared but stays off until the owner adds server-side credentials. */
+function razorpayCredentialsConfigured(mode: string) {
+  const prefix = mode === "live" ? "RAZORPAY_LIVE" : "RAZORPAY_TEST";
+  return Boolean(
+    (process.env[`${prefix}_KEY_ID`] && process.env[`${prefix}_KEY_SECRET`]) ||
+    (process.env.RAZORPAY_KEY_ID && process.env.RAZORPAY_KEY_SECRET)
+  );
+}
+
 router.get("/admin/razorpay-settings", requireAdmin, async (_req, res): Promise<void> => {
   const [settings] = await db.select().from(razorpaySettingsTable).where(eq(razorpaySettingsTable.id, "main")).limit(1);
-  const credentialsConfigured = Boolean(process.env.RAZORPAY_KEY_ID && process.env.RAZORPAY_KEY_SECRET);
-  res.json({ enabled: Boolean(settings?.enabled) && credentialsConfigured, requestedEnabled: Boolean(settings?.enabled), mode: settings?.mode === "live" ? "live" : "test", credentialsConfigured, platformFeePercent: 5 });
+  const mode = settings?.mode === "live" ? "live" : "test";
+  const credentialsConfigured = razorpayCredentialsConfigured(mode);
+  res.json({ enabled: Boolean(settings?.enabled) && credentialsConfigured, requestedEnabled: Boolean(settings?.enabled), mode, credentialsConfigured, platformFeePercent: 5 });
 });
 
 router.put("/admin/razorpay-settings", requireAdmin, async (req, res): Promise<void> => {
   const mode = req.body?.mode === "live" ? "live" : "test";
   const enabled = req.body?.enabled === true;
-  const credentialsConfigured = Boolean(process.env.RAZORPAY_KEY_ID && process.env.RAZORPAY_KEY_SECRET);
+  const credentialsConfigured = razorpayCredentialsConfigured(mode);
   if (enabled && !credentialsConfigured) {
-    res.status(400).json({ error: "Add RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET in the private Render environment before enabling Razorpay." });
+    res.status(400).json({ error: `Add RAZORPAY_${mode.toUpperCase()}_KEY_ID and RAZORPAY_${mode.toUpperCase()}_KEY_SECRET privately in Render before enabling this mode.` });
     return;
   }
   const [saved] = await db.insert(razorpaySettingsTable).values({ id: "main", enabled, mode, updatedAt: new Date() })
