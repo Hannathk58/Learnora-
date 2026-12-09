@@ -18,6 +18,7 @@ import {
   razorpaySettingsTable,
   tutorPayoutsTable,
   policiesTable,
+  languagesTable,
 } from "@workspace/db";
 import { getAuth } from "@clerk/express";
 import { isAdminUser, requireAdmin } from "../lib/admin";
