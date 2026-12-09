@@ -33,3 +33,5 @@ export * from "./payment_methods";
 export * from "./recognition";
 
 export * from "./offline_opportunity";
+
+export * from "./razorpay_settings";
