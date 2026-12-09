@@ -138,7 +138,7 @@ function DetailsForm({ existing, onSaved }: { existing?: any; onSaved?: () => vo
 }
 
 /* ================= Class requests ================= */
-function ClassesTab({ role }: { role: string }) {
+function ClassesTab({ role, attendanceOnly = false }: { role: string; attendanceOnly?: boolean }) {
   const q = useClasses();
   const [stickerChoice, setStickerChoice] = useState<Record<string, string>>({});
   const [attendance, setAttendance] = useState<Record<string, { date: string; start: string; end: string }>>({});
@@ -147,14 +147,15 @@ function ClassesTab({ role }: { role: string }) {
   const isTutor = role === 'tutor';
   if (q.isLoading) return <Loading />;
   if (q.isError) return <ErrorBox retry={() => q.refetch()} />;
-  if (!q.data?.length) return <Empty title="No class requests yet" body={isTutor ? 'When a student requests a class, it will appear here and you will get a notification.' : 'Find a tutor and send a class request. It will show up here.'} cta={isTutor ? undefined : 'Find a tutor'} href={isTutor ? undefined : '/tutors'} />;
+  const classRows = attendanceOnly ? (q.data ?? []).filter(c => c.status === 'confirmed' || (c.status === 'completed' && c.attended === true)) : (q.data ?? []);
+  if (!classRows.length) return <Empty title={attendanceOnly ? 'No attendance records yet' : 'No class requests yet'} body={attendanceOnly ? 'Attendance records will appear here when a class is accepted or completed.' : isTutor ? 'When a student requests a class, it will appear here and you will get a notification.' : 'Find a tutor and send a class request. It will show up here.'} cta={!attendanceOnly && !isTutor ? 'Find a tutor' : undefined} href={!attendanceOnly && !isTutor ? '/tutors' : undefined} />;
   const go = (id: string, body: any) => act.mutate({ id, body });
   const attendanceFor = (id: string) => attendance[id] ?? { date: new Date().toISOString().slice(0, 10), start: '', end: '' };
   const minutesFor = (id: string) => { const v = attendanceFor(id); if (!v.start || !v.end) return 0; const [sh, sm] = v.start.split(':').map(Number); const [eh, em] = v.end.split(':').map(Number); return eh * 60 + em - sh * 60 - sm; };
   return (
     <div className="stack">
       {act.isError && <Alert kind="error">{(act.error as Error).message}</Alert>}
-      {q.data.map((c) => (
+      {classRows.map((c) => (
         <div className="card item" key={c.id}>
           <Avatar name={isTutor ? c.studentName : c.tutorName} />
           <div className="item-body">
@@ -197,13 +198,15 @@ function ClassesTab({ role }: { role: string }) {
 
 /* ================= Messages ================= */
 function MessageBody({ body }: { body: string }) {
-  const parts = body.split(/(https?:\/\/[^\s]+)/g);
-  return <>{parts.map((part, index) => /^https?:\/\//i.test(part) ? (
-    <span key={index} style={{ display: 'inline-flex', alignItems: 'center', flexWrap: 'wrap', gap: 6 }}>
-      <a href={part} target="_blank" rel="noopener noreferrer" style={{ color: 'var(--primary)', textDecoration: 'underline', overflowWrap: 'anywhere' }}>{part}</a>
-      <button type="button" className="btn btn-ghost btn-sm" onClick={() => { void navigator.clipboard?.writeText(part); }}>Copy link</button>
-    </span>
-  ) : part)}</>;
+  const parts = body.split(/((?:https?:\/\/|www\.)[^\s]+|meet\.google\.com\/[^\s]+)/gi);
+  return <>{parts.map((part, index) => {
+    const candidate = part.replace(/[.,!?;:)}\]]+$/, '');
+    const trailing = part.slice(candidate.length);
+    const isLink = /^(https?:\/\/|www\.|meet\.google\.com\/)/i.test(candidate);
+    if (!isLink) return part;
+    const href = /^https?:\/\//i.test(candidate) ? candidate : `https://${candidate}`;
+    return <span key={index} style={{ display: 'inline' }}><a href={href} target="_blank" rel="noopener noreferrer" style={{ color: 'var(--primary)', textDecoration: 'underline', overflowWrap: 'anywhere', cursor: 'pointer' }}>{candidate}</a>{trailing}</span>;
+  })}</>;
 }
 function MessagesTab() {
   const q = useMessages();
@@ -843,7 +846,7 @@ function Hub({ profile }: { profile: any }) {
   const role = profile.role as string;
   const tab = new URLSearchParams(search).get('tab') ?? 'classes';
   const badges: Record<string, number> = { classes: summary.data?.pendingClassRequests ?? 0, messages: summary.data?.unreadMessages ?? 0, notices: summary.data?.unreadNotifications ?? 0 };
-  const tabs = [['classes', 'Class requests'], ['messages', 'Messages'], ['notices', 'Notifications'], ['achievements', 'Achievements'], ['feedback', 'Ratings'], ...(role !== 'tutor' ? [['stickers', 'Stickers'] as const] : [['stickers', 'Give Student Stickers'] as const]), ...(role === 'tutor' ? [['tutorBills', 'Payment Bills'] as const, ['certificate', 'Experience Certificate'] as const, ...(offlineOpportunity.data?.offer ? [['offlineOpportunity', 'Offline Opportunities'] as const] : [])] : []), ['applications', 'Applications'], ...(role === 'tutor' ? [] : [['fees', 'Pay Fees'] as const]), ['details', 'My details'], ['help', 'Help']] as const;
+  const tabs = [['classes', 'Class requests'], ['attendance', 'Attendance'], ['messages', 'Messages'], ['notices', 'Notifications'], ['achievements', 'Achievements'], ['feedback', 'Ratings'], ...(role !== 'tutor' ? [['stickers', 'Stickers'] as const] : [['stickers', 'Give Student Stickers'] as const]), ...(role === 'tutor' ? [['tutorBills', 'Payment Bills'] as const, ['certificate', 'Experience Certificate'] as const, ...(offlineOpportunity.data?.offer ? [['offlineOpportunity', 'Offline Opportunities'] as const] : [])] : []), ['applications', 'Applications'], ...(role === 'tutor' ? [] : [['fees', 'Pay Fees'] as const]), ['details', 'My details'], ['help', 'Help']] as const;
   return (
     <div className="page-wrap page">
       <div className="card card-pad row" style={{ marginBottom: 20, flexWrap: 'nowrap' }}>
@@ -865,6 +868,7 @@ function Hub({ profile }: { profile: any }) {
         ))}
       </div>
       {tab === 'classes' && <ClassesTab role={role} />}
+      {tab === 'attendance' && <ClassesTab role={role} attendanceOnly />}
       {tab === 'messages' && <MessagesTab />}
       {tab === 'notices' && <NoticesTab />}
       {tab === 'achievements' && <AchievementsTab role={role} />}
