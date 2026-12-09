@@ -695,6 +695,30 @@ router.get("/payments/razorpay/status", async (_req, res): Promise<void> => {
   res.json({ enabled: await razorpayIsEnabled(), mode: settings?.mode === "live" ? "live" : "test" });
 });
 
+router.post("/payments/manual-submission", requireAuth, async (req, res): Promise<void> => {
+  const profile = await getCurrentProfile(res);
+  if (!profile || profile.role === "tutor") { res.status(403).json({ error: "Only students and parents can submit fee payments." }); return; }
+  const tutorId = text(req.body?.tutorId, 60);
+  const method = text(req.body?.method, 80);
+  const reference = text(req.body?.reference, 120);
+  const amount = Math.round(Number(req.body?.amount) * 100) / 100;
+  if (!tutorId || !method || !reference || !Number.isFinite(amount) || amount < 1 || amount > 1000000) {
+    res.status(400).json({ error: "Choose a tutor, enter the amount and payment reference number." }); return;
+  }
+  const [tutor] = await db.select().from(tutorsTable).where(eq(tutorsTable.id, tutorId)).limit(1);
+  if (!tutor) { res.status(404).json({ error: "Tutor not found." }); return; }
+  const stamp = new Date().toISOString().slice(0,10).replaceAll("-","");
+  const billNumber = `LRN-${stamp}-${Math.floor(1000 + Math.random()*9000)}`;
+  const [created] = await db.insert(paymentsTable).values({
+    billNumber, tutorId, studentProfileId: profile.id, amount,
+    platformFee: Math.round(amount * 5) / 100,
+    tutorShare: Math.round(amount * 95) / 100,
+    status: "pending", method, paymentReference: reference,
+    note: "Student submitted payment reference; awaiting admin verification",
+  }).returning();
+  res.status(201).json({ ok: true, billNumber: created.billNumber, message: "Payment reference submitted. Learnora will confirm after verification." });
+});
+
 router.get("/payment-tutors", requireAuth, async (_req, res): Promise<void> => {
   const tutors = await db.select({
     id: tutorsTable.id,
