@@ -49,53 +49,100 @@ function Bill({ p, onClose }: { p: any; onClose: () => void }) {
 
 function PaymentsTab({ data }: { data: any }) {
   const [bill, setBill] = useState<any>(null);
+  const [payoutBill, setPayoutBill] = useState<any>(null);
   const [f, setF] = useState({ tutorId: '', studentProfileId: '', amount: '', method: '', status: 'received', note: '' });
+  const [out, setOut] = useState({ tutorId: '', amount: '', method: '', reference: '', note: '' });
   const [created, setCreated] = useState('');
+  const [payoutCreated, setPayoutCreated] = useState('');
   const refresh = [keys.adminData];
   const add = useAction((v: any) => apiFetch('/admin/payments', { method: 'POST', body: JSON.stringify(v) }), refresh);
   const setStatus = useAction(({ id, status }: any) => apiFetch(`/admin/payments/${id}`, { method: 'PATCH', body: JSON.stringify({ status }) }), refresh);
   const shareBill = useAction((id: string) => apiFetch(`/admin/payments/${id}/share`, { method: 'POST' }), refresh);
+  const addPayout = useAction((v: any) => apiFetch('/admin/tutor-payouts', { method: 'POST', body: JSON.stringify(v) }), refresh);
   const submit = (e: FormEvent) => {
     e.preventDefault(); setCreated('');
     add.mutate({ ...f, amount: Number(f.amount) }, { onSuccess: (r: any) => { setCreated(r.billNumber); setF({ ...f, amount: '', note: '' }); } });
   };
+  const submitPayout = (e: FormEvent) => {
+    e.preventDefault(); setPayoutCreated('');
+    addPayout.mutate({ ...out, amount: Number(out.amount) }, { onSuccess: (r: any) => { setPayoutCreated(r.billNumber); setOut({ tutorId: '', amount: '', method: '', reference: '', note: '' }); } });
+  };
   return (
     <div className="stack">
-      <form className="card form-card" onSubmit={submit}>
-        <h2 style={{ fontSize: 19 }}>Record a payment</h2>
-        <div className="field-row">
-          <div className="field"><label>Student / Parent</label><select required value={f.studentProfileId} onChange={(e) => setF({ ...f, studentProfileId: e.target.value })}><option value="">Choose…</option>{data.students.map((s: any) => <option key={s.profileId} value={s.profileId}>{s.name}</option>)}</select></div>
-          <div className="field"><label>Tutor</label><select required value={f.tutorId} onChange={(e) => setF({ ...f, tutorId: e.target.value })}><option value="">Choose…</option>{data.tutors.map((t: any) => <option key={t.tutorId} value={t.tutorId}>{t.name}</option>)}</select></div>
-        </div>
-        <div className="field-row">
-          <div className="field"><label>Amount paid (₹)</label><input required type="number" min="1" value={f.amount} onChange={(e) => setF({ ...f, amount: e.target.value })} /><small>5% goes to Learnora, 95% to the tutor.</small></div>
-          <div className="field"><label>Status</label><select value={f.status} onChange={(e) => setF({ ...f, status: e.target.value })}>{Object.entries(PAY_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></div>
-        </div>
-        {Number(f.amount) > 0 && Number.isFinite(Number(f.amount)) && <div className="card form-card" style={{ padding: 14, marginTop: 4 }}>
-          <strong>Automatic payment split</strong>
-          <div className="row-between" style={{ marginTop: 8 }}><span>Learnora (5%)</span><strong>{money(Math.round(Number(f.amount) * 0.05 * 100) / 100)}</strong></div>
-          <div className="row-between"><span>Tutor (95%)</span><strong>{money(Math.round(Number(f.amount) * 0.95 * 100) / 100)}</strong></div>
-        </div>}
-        <div className="field-row">
-          <div className="field"><label>Method <span className="optional-tag">optional</span></label><input value={f.method} onChange={(e) => setF({ ...f, method: e.target.value })} placeholder="UPI, cash, bank…" /></div>
-          <div className="field"><label>Note <span className="optional-tag">optional</span></label><input value={f.note} onChange={(e) => setF({ ...f, note: e.target.value })} /></div>
-        </div>
-        {created && <Alert kind="ok"><Check size={16} />Saved. Bill number {created}.</Alert>}
-        {add.isError && <Alert kind="error">{(add.error as Error).message}</Alert>}
-        <button className="btn btn-primary" disabled={add.isPending}>{add.isPending ? 'Saving…' : 'Save payment & create bill'}</button>
-      </form>
-      <Table head={['Bill', 'Date', 'Student', 'Tutor', 'Paid', 'Learnora 5%', 'Tutor 95%', 'Reference', 'Status', '']} empty={!data.payments.length}>
-        {data.payments.map((p: any) => (
-          <tr key={p.id}>
+      <section className="stack">
+        <h2>1. Student / Parent Payments — Money Received</h2>
+        <p className="muted">Record money received from students or parents. These bills are separate from tutor payment bills.</p>
+        <form className="card form-card" onSubmit={submit}>
+          <h3>Record money received</h3>
+          <div className="field-row">
+            <div className="field"><label>Student / Parent</label><select required value={f.studentProfileId} onChange={(e) => setF({ ...f, studentProfileId: e.target.value })}><option value="">Choose…</option>{data.students.map((s: any) => <option key={s.profileId} value={s.profileId}>{s.name}</option>)}</select></div>
+            <div className="field"><label>Tutor</label><select required value={f.tutorId} onChange={(e) => setF({ ...f, tutorId: e.target.value })}><option value="">Choose…</option>{data.tutors.map((t: any) => <option key={t.tutorId} value={t.tutorId}>{t.name}</option>)}</select></div>
+          </div>
+          <div className="field-row">
+            <div className="field"><label>Amount received (₹)</label><input required type="number" min="1" step="0.01" value={f.amount} onChange={(e) => setF({ ...f, amount: e.target.value })} /><small>5% Learnora fee and 95% tutor share are calculated.</small></div>
+            <div className="field"><label>Payment status</label><select value={f.status} onChange={(e) => setF({ ...f, status: e.target.value })}>{Object.entries(PAY_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></div>
+          </div>
+          {Number(f.amount) > 0 && Number.isFinite(Number(f.amount)) && <div className="card form-card" style={{ padding: 14, marginTop: 4 }}>
+            <strong>Payment split</strong>
+            <div className="row-between" style={{ marginTop: 8 }}><span>Learnora (5%)</span><strong>{money(Math.round(Number(f.amount) * 0.05 * 100) / 100)}</strong></div>
+            <div className="row-between"><span>Tutor share (95%)</span><strong>{money(Math.round(Number(f.amount) * 0.95 * 100) / 100)}</strong></div>
+          </div>}
+          <div className="field-row">
+            <div className="field"><label>Payment method</label><input value={f.method} onChange={(e) => setF({ ...f, method: e.target.value })} placeholder="UPI, Google Pay, bank…" /></div>
+            <div className="field"><label>Note</label><input value={f.note} onChange={(e) => setF({ ...f, note: e.target.value })} /></div>
+          </div>
+          {created && <Alert kind="ok"><Check size={16} />Saved student payment bill: {created}</Alert>}
+          {add.isError && <Alert kind="error">{(add.error as Error).message}</Alert>}
+          <button className="btn btn-primary" disabled={add.isPending}>{add.isPending ? 'Saving…' : 'Save received payment & create bill'}</button>
+        </form>
+        <h3>Student / Parent payment bills ({data.payments.length})</h3>
+        <Table head={['Bill', 'Date', 'Student', 'Tutor', 'Received', 'Learnora 5%', 'Tutor 95%', 'Reference', 'Status', 'Bill actions']} empty={!data.payments.length}>
+          {data.payments.map((p: any) => <tr key={p.id}>
             <td><strong>{p.billNumber}</strong></td><td>{fmtDate(p.createdAt)}</td><td>{p.studentName}</td><td>{p.tutorName}</td>
             <td>{money(p.amount)}</td><td>{money(p.platformFee)}</td><td>{money(p.tutorShare)}</td><td>{p.paymentReference || '—'}</td>
             <td><select className="input" style={{ minHeight: 36, padding: '4px 8px' }} value={p.status} onChange={(e) => setStatus.mutate({ id: p.id, status: e.target.value })}>{Object.entries(PAY_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></td>
-            <td><div className="row" style={{gap:6,flexWrap:'wrap'}}><button className="btn btn-soft btn-sm" onClick={() => setBill(p)}>View bill</button>{p.status !== 'pending' && <button className="btn btn-soft btn-sm" disabled={shareBill.isPending} onClick={() => shareBill.mutate(p.id)}>Share bill</button>}</div></td>
-          </tr>
-        ))}
-      </Table>
-      {shareBill.isSuccess && <Alert kind="ok">Bill shared with the student/parent in Learnora messages.</Alert>}{shareBill.isError && <Alert kind="error">{(shareBill.error as Error).message}</Alert>}
-      {bill && <Bill p={bill} onClose={() => setBill(null)} />}
+            <td><div className="row" style={{ gap: 6, flexWrap: 'wrap' }}><button className="btn btn-soft btn-sm" onClick={() => setBill(p)}>View / print</button>{p.status !== 'pending' && <button className="btn btn-soft btn-sm" disabled={shareBill.isPending} onClick={() => shareBill.mutate(p.id)}>Share bill</button>}</div></td>
+          </tr>)}
+        </Table>
+        {shareBill.isSuccess && <Alert kind="ok">Student bill shared in Learnora messages.</Alert>}
+        {shareBill.isError && <Alert kind="error">{(shareBill.error as Error).message}</Alert>}
+        {bill && <Bill p={bill} onClose={() => setBill(null)} />}
+      </section>
+      <hr />
+      <section className="stack">
+        <h2>2. Tutor Payments — Money Paid by Learnora</h2>
+        <p className="muted">Record each actual transfer you make to a tutor. This creates a separate tutor payment bill and sends the tutor a Learnora message.</p>
+        <form className="card form-card" onSubmit={submitPayout}>
+          <h3>Record money paid to tutor</h3>
+          <div className="field"><label>Tutor</label><select required value={out.tutorId} onChange={e => setOut({ ...out, tutorId: e.target.value })}><option value="">Choose tutor…</option>{data.tutors.map((t: any) => <option key={t.tutorId} value={t.tutorId}>{t.name}</option>)}</select></div>
+          <div className="field-row">
+            <div className="field"><label>Amount paid (₹)</label><input required type="number" min="0.01" step="0.01" value={out.amount} onChange={e => setOut({ ...out, amount: e.target.value })} /></div>
+            <div className="field"><label>Payment method</label><input required value={out.method} onChange={e => setOut({ ...out, method: e.target.value })} placeholder="UPI, Google Pay, bank…" /></div>
+          </div>
+          <div className="field"><label>Bank / UPI transaction reference</label><input value={out.reference} onChange={e => setOut({ ...out, reference: e.target.value })} placeholder="Optional transaction ID / UTR" /></div>
+          <div className="field"><label>Note</label><input value={out.note} onChange={e => setOut({ ...out, note: e.target.value })} placeholder="For example: December classes" /></div>
+          {payoutCreated && <Alert kind="ok"><Check size={16} />Tutor payment saved. Bill number: {payoutCreated}</Alert>}
+          {addPayout.isError && <Alert kind="error">{(addPayout.error as Error).message}</Alert>}
+          <button className="btn btn-primary" disabled={addPayout.isPending}>{addPayout.isPending ? 'Saving…' : 'Save tutor payment & create bill'}</button>
+        </form>
+        <h3>Tutor payment bills ({(data.tutorPayouts ?? []).length})</h3>
+        <Table head={['Bill', 'Date', 'Tutor', 'Amount paid', 'Method', 'Reference', 'Note', 'Bill']} empty={!(data.tutorPayouts ?? []).length}>
+          {(data.tutorPayouts ?? []).map((p: any) => <tr key={p.id}>
+            <td><strong>{p.billNumber}</strong></td><td>{fmtDate(p.createdAt)}</td><td>{p.tutorName}</td><td>{money(p.amount)}</td><td>{p.method}</td><td>{p.reference || '—'}</td><td>{p.note || '—'}</td>
+            <td><button className="btn btn-soft btn-sm" onClick={() => setPayoutBill(p)}>View / print</button></td>
+          </tr>)}
+        </Table>
+        {payoutBill && <div className="modal-back" onClick={() => setPayoutBill(null)}><div className="modal" onClick={e => e.stopPropagation()}>
+          <div className="row-between" style={{ marginBottom: 14 }}><h2>Tutor payment bill</h2><button className="icon-btn" onClick={() => setPayoutBill(null)} aria-label="Close"><X size={18} /></button></div>
+          <div className="bill"><div className="row-between"><strong style={{ fontSize: 20 }}>learnora.</strong><span className="muted">{payoutBill.billNumber}</span></div>
+            <p className="muted small">Date: {fmtDate(payoutBill.createdAt)}</p><table><tbody>
+              <tr><td>Paid to tutor</td><td>{payoutBill.tutorName}</td></tr><tr><td>Amount paid</td><td>{money(payoutBill.amount)}</td></tr>
+              <tr><td>Payment method</td><td>{payoutBill.method}</td></tr><tr><td>Transaction reference</td><td>{payoutBill.reference || '—'}</td></tr>
+              <tr><td>Note</td><td>{payoutBill.note || '—'}</td></tr><tr><td>Status</td><td>Paid by Learnora</td></tr>
+            </tbody></table></div>
+          <button className="btn btn-primary btn-block" style={{ marginTop: 14 }} onClick={() => window.print()}><Printer size={16} />Print / save as PDF</button>
+        </div></div>}
+      </section>
     </div>
   );
 }
