@@ -518,7 +518,7 @@ router.put("/admin/payment-methods", requireAdmin, async (req, res): Promise<voi
   res.json({ methods: saved.methods });
 });
 
-export default router;
+
 
 
 /** Recognition queue: calculate earned milestones and keep one permanent record per milestone. */
