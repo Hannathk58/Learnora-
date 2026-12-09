@@ -197,7 +197,7 @@ function ClassesTab({ role, attendanceOnly = false }: { role: string; attendance
 }
 
 /* ================= Messages ================= */
-function MessageBody({ body }: { body: string }) {
+function MessageBody({ body, fromMe }: { body: string; fromMe: boolean }) {
   const parts = body.split(/((?:https?:\/\/|www\.)[^\s]+|meet\.google\.com\/[^\s]+)/gi);
   return <>{parts.map((part, index) => {
     const candidate = part.replace(/[.,!?;:)}\]]+$/, '');
@@ -205,7 +205,7 @@ function MessageBody({ body }: { body: string }) {
     const isLink = /^(https?:\/\/|www\.|meet\.google\.com\/)/i.test(candidate);
     if (!isLink) return part;
     const href = /^https?:\/\//i.test(candidate) ? candidate : `https://${candidate}`;
-    return <span key={index} style={{ display: 'inline' }}><a href={href} target="_self" style={{ color: 'var(--primary)', textDecoration: 'underline', overflowWrap: 'anywhere', cursor: 'pointer' }}>{candidate}</a>{trailing}</span>;
+    return <span key={index} style={{ display: 'inline' }}><a href={href} target="_blank" rel="noopener noreferrer" style={{ color: fromMe ? '#ffffff' : 'var(--primary)', textDecoration: 'underline', overflowWrap: 'anywhere', cursor: 'pointer', fontWeight: 600 }}>{candidate}</a>{trailing}</span>;
   })}</>;
 }
 function MessagesTab() {
@@ -240,7 +240,7 @@ function MessagesTab() {
       {current && (
         <div className="card chat-pane">
           <strong>{current.name}</strong>
-          <div className="bubbles" aria-live="polite">{current.items.map((m) => <div key={m.id} className={`bubble ${m.fromMe ? 'me' : ''}`}><MessageBody body={m.body} /><small>{when(m.createdAt)}</small></div>)}</div>
+          <div className="bubbles" aria-live="polite">{current.items.map((m) => <div key={m.id} className={`bubble ${m.fromMe ? 'me' : ''}`}><MessageBody body={m.body} fromMe={m.fromMe} /><small>{when(m.createdAt)}</small></div>)}</div>
           <form className="row" style={{ flexWrap: 'nowrap' }} onSubmit={(e) => { e.preventDefault(); if (!text.trim()) return; send.mutate({ toProfileId: current.id, body: text }, { onSuccess: () => setText('') }); }}>
             <input className="input grow" value={text} onChange={(e) => setText(e.target.value)} placeholder="Write a message or paste a Google Meet link…" maxLength={2000} />
             <button className="btn btn-primary" disabled={send.isPending || !text.trim()}><Send size={16} />Send</button>
