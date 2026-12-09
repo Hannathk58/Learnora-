@@ -696,6 +696,19 @@ function PayFeesTab() {
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
   const [bill, setBill] = useState('');
+  const [manualMethod, setManualMethod] = useState('');
+  const [reference, setReference] = useState('');
+  const [manualMessage, setManualMessage] = useState('');
+  const [manualError, setManualError] = useState('');
+  const submitManual = async () => {
+    setBusy(true); setManualError(''); setManualMessage('');
+    try {
+      const result = await apiFetch<{ billNumber: string; message: string }>('/payments/manual-submission', { method: 'POST', body: JSON.stringify({ tutorId, amount: Number(amount), method: manualMethod, reference }) });
+      setManualMessage(result.message + ' Reference record: ' + result.billNumber);
+      setReference('');
+    } catch (e) { setManualError(e instanceof Error ? e.message : 'Could not submit payment details.'); }
+    finally { setBusy(false); }
+  };
   const startCheckout = async () => {
     setBusy(true); setError(''); setMessage(''); setBill('');
     try {
@@ -741,7 +754,7 @@ function PayFeesTab() {
       <button className="btn btn-primary" disabled={busy || !tutorId || !Number.isFinite(Number(amount)) || Number(amount) <= 0} onClick={startCheckout}>{busy ? 'Opening secure checkout…' : 'Pay securely with Razorpay'}</button>
       <p className="muted small">You will be redirected to Razorpay's secure payment window. Learnora records payment only after verification.</p>
     </div>}
-    {methods.data?.length ? <div className="stack"><h3>Other payment options</h3>{methods.data.map(method => <div className="card form-card" key={method.id}><h3>{method.name}</h3><p style={{ whiteSpace: 'pre-wrap' }}>{method.instructions}</p></div>)}</div> : null}
+    {methods.data?.length ? <div className="stack"><h3>Other payment options</h3>{methods.data.map(method => <div className="card form-card" key={method.id}><h3>{method.name}</h3><p style={{ whiteSpace: 'pre-wrap' }}>{method.instructions}</p></div>)}<div className="card form-card"><h3>Submit payment reference</h3><p className="muted small">After paying by UPI or bank transfer, enter the details below. Learnora will verify your payment and then send confirmation.</p><div className="field"><label>Choose tutor</label><select value={tutorId} onChange={e => setTutorId(e.target.value)}><option value="">Select a tutor</option>{tutors.data?.map(t => <option key={t.id} value={t.id}>{t.name}</option>)}</select></div><div className="field"><label>Amount paid (₹)</label><input type="number" min="1" step="0.01" value={amount} onChange={e => setAmount(e.target.value)} placeholder="Enter amount paid" /></div><div className="field"><label>Payment method</label><select value={manualMethod} onChange={e => setManualMethod(e.target.value)}><option value="">Choose method</option>{methods.data.map(m => <option key={m.id} value={m.name}>{m.name}</option>)}</select></div><div className="field"><label>UPI / bank reference number (UTR)</label><input value={reference} onChange={e => setReference(e.target.value)} placeholder="Enter transaction reference number" /></div>{manualError && <Alert kind="error">{manualError}</Alert>}{manualMessage && <Alert kind="ok">{manualMessage}</Alert>}<button type="button" className="btn btn-primary" disabled={busy || !tutorId || !(Number(amount)>0) || !manualMethod || !reference.trim()} onClick={submitManual}>{busy ? 'Submitting…' : 'Submit payment reference'}</button></div></div> : null}
     {!gateway.data?.enabled && !methods.data?.length && <Alert kind="info">Payment options are not available yet. Please do not send money to anyone claiming to collect Learnora fees.</Alert>}
   </div></div>;
 }
