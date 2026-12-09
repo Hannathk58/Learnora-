@@ -36,10 +36,13 @@ export function GuidePage() {
                 <li><strong>Make all class fee payments only through the Learnora app, using the payment options shown there.</strong></li>
               </ul>
             </GuideStep>
-            <GuideStep number={5} title="Collect stickers">
+            <GuideStep number={5} title="Confirm class attendance">
+              <p>After each class, your tutor records the class date, start time, end time and attendance. You or your parent / guardian will receive a confirmation request. Check the details and confirm that the class took place. If confirmation is pending, both you and your tutor will receive reminders. Please contact each other through Learnora Messages if any detail is incorrect.</p>
+            </GuideStep>
+            <GuideStep number={6} title="Collect stickers">
               <p>Your tutor can award you stickers after classes. Collect all 15 stickers in a collection to unlock the next collection.</p>
             </GuideStep>
-            <GuideStep number={6} title="Earn achievements">
+            <GuideStep number={7} title="Earn achievements">
               <p>Complete classes to unlock achievement badges. Reach special milestones to earn appreciation certificates. Your earned achievements stay on your profile.</p>
             </GuideStep>
           </div>
@@ -60,13 +63,16 @@ export function GuidePage() {
                 <li><strong>Receive all class fee payments only through the Learnora app.</strong></li>
               </ul>
             </GuideStep>
-            <GuideStep number={4} title="Award stickers">
+            <GuideStep number={4} title="Take and submit attendance">
+              <p>After every class, open the class in your Tutor section and record the class date, start time and end time. The total class duration is calculated automatically. Mark the class as completed or not conducted / student absent, then submit attendance. The student or parent / guardian receives a request to confirm the attendance. You will be notified when it is confirmed. If confirmation is pending, both sides receive reminders. Only confirmed attendance hours count towards your teaching-hour milestones and Experience Certificate.</p>
+            </GuideStep>
+            <GuideStep number={5} title="Award stickers">
               <p>Find your student by name in the sticker section. Award stickers after classes and help students unlock new collections.</p>
             </GuideStep>
-            <GuideStep number={5} title="Earn achievements">
+            <GuideStep number={6} title="Earn achievements">
               <p>Earn badges and appreciation certificates as you reach teaching milestones. Become eligible for the Learnora Experience Certificate after 100 verified teaching hours, subject to approval.</p>
             </GuideStep>
-            <GuideStep number={6} title="Check your payments">
+            <GuideStep number={7} title="Check your payments">
               <p>View your payment bills in your tutor account and track your teaching hours and progress.</p>
             </GuideStep>
           </div>
