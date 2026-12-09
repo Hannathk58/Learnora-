@@ -202,7 +202,7 @@ function ContactDetailsTab() {
 
 
 function PaymentMethodsTab() {
-  type Method = { id: string; name: string; instructions: string; enabled: boolean };
+  type Method = { id: string; name: string; instructions: string; upiId?: string; enabled: boolean };
   const q = useQuery<{ methods: Method[] }>({ queryKey: ['admin-payment-methods'], queryFn: () => apiFetch('/admin/payment-methods'), retry: false });
   const [methods, setMethods] = useState<Method[]>([]);
   useEffect(() => { if (q.data) setMethods(q.data.methods); }, [q.data]);
@@ -210,7 +210,7 @@ function PaymentMethodsTab() {
   if (q.isLoading) return <Loading count={1} />;
   if (q.isError) return <ErrorBox message="Could not load payment methods." retry={() => q.refetch()} />;
   const update = (index: number, patch: Partial<Method>) => setMethods(current => current.map((m, i) => i === index ? { ...m, ...patch } : m));
-  const add = () => setMethods(current => [...current, { id: `custom-${Date.now()}`, name: '', instructions: '', enabled: false }]);
+  const add = () => setMethods(current => [...current, { id: `custom-${Date.now()}`, name: '', instructions: '', upiId: '', enabled: false }]);
   const remove = (index: number) => setMethods(current => current.filter((_, i) => i !== index));
   return <div className="stack">
     <div className="card form-card">
@@ -220,7 +220,7 @@ function PaymentMethodsTab() {
         <div className="row-between"><strong>Payment method {i + 1}</strong><button type="button" className="btn btn-ghost btn-sm" onClick={() => remove(i)}>Remove</button></div>
         <label className="check"><input type="checkbox" checked={m.enabled} onChange={e => update(i, { enabled: e.target.checked })} />Show this payment method to students</label>
         <div className="field"><label>Method name</label><input value={m.name} onChange={e => update(i, { name: e.target.value })} placeholder="Google Pay / UPI, Bank transfer…" /></div>
-        <div className="field"><label>Payment details and instructions</label><textarea value={m.instructions} onChange={e => update(i, { instructions: e.target.value })} placeholder="Add UPI ID, bank details, or instructions…" /></div>
+        {(m.id === "upi" || /upi|google pay/i.test(m.name)) && <div className="field"><label>💳 UPI ID</label><input value={m.upiId ?? ""} onChange={e => update(i, { upiId: e.target.value.trim() })} placeholder="yourname@okaxis" autoCapitalize="none" /></div>}<div className="field"><label>📝 Payment details and instructions</label><textarea value={m.instructions} onChange={e => update(i, { instructions: e.target.value })} placeholder="Add bank details or payment instructions here…" /></div>
       </div>)}
       <button type="button" className="btn btn-soft" onClick={add}>Add payment method</button>
       {save.isSuccess && <Alert kind="ok"><Check size={16} />Payment methods saved.</Alert>}
