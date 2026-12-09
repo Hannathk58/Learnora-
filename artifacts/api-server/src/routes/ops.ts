@@ -99,12 +99,11 @@ router.get("/tutor/payout-bills", requireAuth, async (_req, res): Promise<void> 
 router.get("/messages", requireAuth, async (_req, res): Promise<void> => {
   const profile = await needProfile(res);
   if (!profile) return;
-  const rows = (await db
+  const rows = await db
     .select()
     .from(messagesTable)
     .where(or(eq(messagesTable.fromProfileId, profile.id), eq(messagesTable.toProfileId, profile.id)))
-    .orderBy(desc(messagesTable.createdAt))
-    .limit(400)).filter((m) => Boolean(m.body?.trim()));
+    .orderBy(desc(messagesTable.createdAt));
   const partnerIds = [
     ...new Set(rows.map((m) => (m.fromProfileId === profile.id ? m.toProfileId : m.fromProfileId))),
   ];
