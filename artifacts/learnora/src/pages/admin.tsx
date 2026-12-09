@@ -484,7 +484,8 @@ function AdminInner() {
       {tab === 'recognition' && <RecognitionTab />}
       {tab === 'recognitionRecords' && <RecognitionRecordsTab />}
       {tab === 'payments' && <PaymentsTab data={d} />}
-      {tab === 'paymentMethods' && <PaymentMethodsTab />}\n      {tab === 'razorpay' && <RazorpaySettingsTab />}
+      {tab === 'paymentMethods' && <PaymentMethodsTab />}
+      {tab === 'razorpay' && <RazorpaySettingsTab />}
       {tab === 'issues' && (d.issues.length ? <div className="stack">{d.issues.map((i: any) => <IssueCard key={i.id} i={i} />)}</div> : <Empty title="No problems reported" body="Reports from students and tutors appear here." />)}
       {tab === 'contact' && <ContactDetailsTab />}
       {tab === 'push' && <PushSetupTab />}
