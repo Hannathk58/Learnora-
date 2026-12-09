@@ -4,6 +4,7 @@ export type LearnoraPaymentMethod = {
   id: string;
   name: string;
   instructions: string;
+  upiId?: string;
   enabled: boolean;
 };
 
