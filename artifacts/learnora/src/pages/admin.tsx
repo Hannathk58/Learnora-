@@ -54,6 +54,7 @@ function PaymentsTab({ data }: { data: any }) {
   const refresh = [keys.adminData];
   const add = useAction((v: any) => apiFetch('/admin/payments', { method: 'POST', body: JSON.stringify(v) }), refresh);
   const setStatus = useAction(({ id, status }: any) => apiFetch(`/admin/payments/${id}`, { method: 'PATCH', body: JSON.stringify({ status }) }), refresh);
+  const shareBill = useAction((id: string) => apiFetch(`/admin/payments/${id}/share`, { method: 'POST' }), refresh);
   const submit = (e: FormEvent) => {
     e.preventDefault(); setCreated('');
     add.mutate({ ...f, amount: Number(f.amount) }, { onSuccess: (r: any) => { setCreated(r.billNumber); setF({ ...f, amount: '', note: '' }); } });
@@ -83,16 +84,17 @@ function PaymentsTab({ data }: { data: any }) {
         {add.isError && <Alert kind="error">{(add.error as Error).message}</Alert>}
         <button className="btn btn-primary" disabled={add.isPending}>{add.isPending ? 'Saving…' : 'Save payment & create bill'}</button>
       </form>
-      <Table head={['Bill', 'Date', 'Student', 'Tutor', 'Paid', 'Learnora 5%', 'Tutor 95%', 'Status', '']} empty={!data.payments.length}>
+      <Table head={['Bill', 'Date', 'Student', 'Tutor', 'Paid', 'Learnora 5%', 'Tutor 95%', 'Reference', 'Status', '']} empty={!data.payments.length}>
         {data.payments.map((p: any) => (
           <tr key={p.id}>
             <td><strong>{p.billNumber}</strong></td><td>{fmtDate(p.createdAt)}</td><td>{p.studentName}</td><td>{p.tutorName}</td>
-            <td>{money(p.amount)}</td><td>{money(p.platformFee)}</td><td>{money(p.tutorShare)}</td>
+            <td>{money(p.amount)}</td><td>{money(p.platformFee)}</td><td>{money(p.tutorShare)}</td><td>{p.paymentReference || '—'}</td>
             <td><select className="input" style={{ minHeight: 36, padding: '4px 8px' }} value={p.status} onChange={(e) => setStatus.mutate({ id: p.id, status: e.target.value })}>{Object.entries(PAY_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></td>
-            <td><button className="btn btn-soft btn-sm" onClick={() => setBill(p)}>View bill</button></td>
+            <td><div className="row" style={{gap:6,flexWrap:'wrap'}}><button className="btn btn-soft btn-sm" onClick={() => setBill(p)}>View bill</button>{p.status !== 'pending' && <button className="btn btn-soft btn-sm" disabled={shareBill.isPending} onClick={() => shareBill.mutate(p.id)}>Share bill</button>}</div></td>
           </tr>
         ))}
       </Table>
+      {shareBill.isSuccess && <Alert kind="ok">Bill shared with the student/parent in Learnora messages.</Alert>}{shareBill.isError && <Alert kind="error">{(shareBill.error as Error).message}</Alert>}
       {bill && <Bill p={bill} onClose={() => setBill(null)} />}
     </div>
   );
