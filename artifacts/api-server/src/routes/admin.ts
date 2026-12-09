@@ -279,14 +279,22 @@ router.post("/admin/cleanup-hannath-test-data", requireAdmin, async (_req, res):
     eq(demoRequestsTable.tutorId, tutor.id),
   )).returning({ id: demoRequestsTable.id });
 
+  // Remove only applications submitted by this test tutor. Preserve other tutors' applications.
   const removedApplications = requirementIds.length
     ? await db.delete(applicationsTable)
-        .where(inArray(applicationsTable.requirementId, requirementIds))
+        .where(and(inArray(applicationsTable.requirementId, requirementIds), eq(applicationsTable.tutorId, tutor.id)))
         .returning({ id: applicationsTable.id })
     : [];
-  const removedRequirements = requirementIds.length
+  // Delete a student's test requirement only when no other tutor still has an application for it.
+  const remainingApplications = requirementIds.length
+    ? await db.select({ requirementId: applicationsTable.requirementId })
+        .from(applicationsTable).where(inArray(applicationsTable.requirementId, requirementIds))
+    : [];
+  const requirementsWithOtherApplications = new Set(remainingApplications.map((a) => a.requirementId));
+  const safeToRemoveRequirementIds = requirementIds.filter((id) => !requirementsWithOtherApplications.has(id));
+  const removedRequirements = safeToRemoveRequirementIds.length
     ? await db.delete(requirementsTable)
-        .where(inArray(requirementsTable.id, requirementIds))
+        .where(inArray(requirementsTable.id, safeToRemoveRequirementIds))
         .returning({ id: requirementsTable.id })
     : [];
 
