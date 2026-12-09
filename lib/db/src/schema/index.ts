@@ -37,3 +37,5 @@ export * from "./offline_opportunity";
 export * from "./razorpay_settings";
 
 export * from "./tutor_payouts";
+
+export * from "./policies";
