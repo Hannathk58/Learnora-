@@ -151,15 +151,30 @@ function PaymentsTab({ data }: { data: any }) {
 function ClassesTab({ data }: { data: any }) {
   const upd = useAction(({ id, body }: any) => apiFetch(`/admin/classes/${id}`, { method: 'PATCH', body: JSON.stringify(body) }), [keys.adminData]);
   return (
-    <Table head={['Date', 'Tutor', 'Student', 'Subject', 'Type', 'Status', 'Attended']} empty={!data.classes.length}>
-      {data.classes.map((c: any) => (
-        <tr key={c.id}>
-          <td>{fmtDate(c.createdAt)}</td><td>{c.tutorName}</td><td>{c.studentName}</td><td>{c.subject}</td><td>{c.isDemo ? <span className="pill pill-blue">Demo</span> : 'Class'}</td>
-          <td><select className="input" style={{ minHeight: 36, padding: '4px 8px' }} value={c.status} onChange={(e) => upd.mutate({ id: c.id, body: { status: e.target.value } })}>{CLASS_STATUSES.map((s) => <option key={s}>{s}</option>)}</select></td>
-          <td><select className="input" style={{ minHeight: 36, padding: '4px 8px' }} value={c.attended === null ? '' : c.attended ? 'yes' : 'no'} onChange={(e) => e.target.value && upd.mutate({ id: c.id, body: { attended: e.target.value === 'yes' } })}><option value="">—</option><option value="yes">Attended</option><option value="no">Absent</option></select></td>
-        </tr>
-      ))}
-    </Table>
+    <div className="stack">
+      <h2 style={{ fontSize: 19 }}>Class records</h2>
+      <Table head={['Date', 'Tutor', 'Student', 'Subject', 'Type', 'Status', 'Attended']} empty={!data.classes.length}>
+        {data.classes.map((c: any) => (
+          <tr key={c.id}>
+            <td>{fmtDate(c.createdAt)}</td><td>{c.tutorName}</td><td>{c.studentName}</td><td>{c.subject}</td><td>{c.isDemo ? <span className="pill pill-blue">Demo</span> : 'Class'}</td>
+            <td><select className="input" style={{ minHeight: 36, padding: '4px 8px' }} value={c.status} onChange={(e) => upd.mutate({ id: c.id, body: { status: e.target.value } })}>{CLASS_STATUSES.map((s) => <option key={s}>{s}</option>)}</select></td>
+            <td><select className="input" style={{ minHeight: 36, padding: '4px 8px' }} value={c.attended === null ? '' : c.attended ? 'yes' : 'no'} onChange={(e) => e.target.value && upd.mutate({ id: c.id, body: { attended: e.target.value === 'yes' } })}><option value="">—</option><option value="yes">Attended</option><option value="no">Absent</option></select></td>
+          </tr>
+        ))}
+      </Table>
+      <h2 style={{ fontSize: 19 }}>Attendance records</h2>
+      <p className="muted">Attendance submitted by tutors and confirmation from students or parents. Use these records to review class time and pending confirmations.</p>
+      <Table head={['Class date', 'Tutor', 'Student / Parent', 'Subject', 'Start time', 'End time', 'Duration', 'Confirmation']} empty={!data.classes.some((c: any) => c.attendanceDate || c.attendanceStartTime || c.attendanceEndTime)}>
+        {data.classes.filter((c: any) => c.attendanceDate || c.attendanceStartTime || c.attendanceEndTime).map((c: any) => (
+          <tr key={c.id}>
+            <td>{c.attendanceDate || '—'}</td><td>{c.tutorName}</td><td>{c.studentName}</td><td>{c.subject}</td>
+            <td>{c.attendanceStartTime || '—'}</td><td>{c.attendanceEndTime || '—'}</td>
+            <td>{c.attended === true ? `${Math.floor((c.durationMinutes || 0) / 60)} hr ${(c.durationMinutes || 0) % 60} min` : '—'}</td>
+            <td>{c.attendanceConfirmed ? <span className="pill pill-green">Confirmed by student / parent</span> : <span className="pill pill-blue">Pending confirmation</span>}</td>
+          </tr>
+        ))}
+      </Table>
+    </div>
   );
 }
 
