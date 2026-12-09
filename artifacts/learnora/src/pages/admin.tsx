@@ -480,7 +480,7 @@ function AdminInner() {
   const d = q.data; const o = d.overview;
   const match = (name: string) => name.toLowerCase().includes(find.trim().toLowerCase());
   const recognitionPending = recognitionQueue.data?.filter(a => a.status === 'pending').length ?? 0;
-  const tabs = [['overview', 'Overview'], ['tutors', 'Tutors'], ['certificates', 'Experience Certificates'], ['recognition', `Achievements & Certificates${recognitionPending ? ` (${recognitionPending})` : ''}`], ['recognitionRecords', 'Achievement Records'], ['students', 'Students'], ['messages', 'Messages'], ['chatRecords', 'Chat Records'], ['classes', 'Classes'], ['feedback', 'Reported Reviews'], ['payments', 'Payments & bills'], ['paymentMethods', 'Payment Methods'], ['razorpay', 'Razorpay Settings'], ['issues', `Issues${o.openIssues ? ` (${o.openIssues})` : ''}`], ['contact', 'Contact Details'], ['push', 'Phone Notifications'], ['offlineOpportunities', 'Offline Opportunities']];
+  const tabs = [['overview', 'Overview'], ['tutors', 'Tutors'], ['certificates', 'Experience Certificates'], ['recognition', `Achievements & Certificates${recognitionPending ? ` (${recognitionPending})` : ''}`], ['recognitionRecords', 'Achievement Records'], ['students', 'Students'], ['messages', 'Messages'], ['chatRecords', 'Chat Records'], ['classes', 'Classes'], ['feedback', 'Reported Reviews'], ['payments', 'Payments & bills'], ['paymentMethods', 'Payment Methods'], ['razorpay', 'Razorpay Settings'], ['issues', `Issues${o.openIssues ? ` (${o.openIssues})` : ''}`], ['contact', 'Contact Details'], ['push', 'Phone Notifications'], ['offlineOpportunities', 'Offline Opportunities'], ['policies', 'Policies']];
   const search = <div className="filter-row"><input className="input" placeholder="Search by name…" value={find} onChange={(e) => setFind(e.target.value)} /></div>;
   return (
     <>
@@ -540,8 +540,43 @@ function AdminInner() {
       {tab === 'contact' && <ContactDetailsTab />}
       {tab === 'push' && <PushSetupTab />}
       {tab === 'offlineOpportunities' && <OfflineOpportunitiesTab />}
+      {tab === 'policies' && <PoliciesTab />}
     </>
   );
+}
+
+
+function PoliciesTab() {
+  const q = useQuery<{ content: string; published: boolean }>({
+    queryKey: ['admin-policies'], queryFn: () => apiFetch('/admin/policies'), retry: false,
+  });
+  const [content, setContent] = useState('');
+  const [published, setPublished] = useState(false);
+  useEffect(() => {
+    if (q.data) { setContent(q.data.content ?? ''); setPublished(Boolean(q.data.published)); }
+  }, [q.data]);
+  const save = useAction(
+    (v: { content: string; published: boolean }) => apiFetch('/admin/policies', { method: 'PUT', body: JSON.stringify(v) }),
+    [['admin-policies'], ['public-policies']],
+  );
+  if (q.isLoading) return <Loading count={1} />;
+  if (q.isError) return <ErrorBox message="Could not load policies." retry={() => q.refetch()} />;
+  const submit = (e: FormEvent) => { e.preventDefault(); save.mutate({ content, published }); };
+  return <form className="card form-card" onSubmit={submit}>
+    <h2 style={{ fontSize: 19 }}>Learnora Policies</h2>
+    <p className="muted">Write or edit the policies here. They stay hidden from everyone until you publish them. Published policies appear at the bottom of every page.</p>
+    <div className="field"><label>Policy content</label><textarea className="input" rows={12} maxLength={30000} value={content} onChange={e => setContent(e.target.value)} placeholder="Write Learnora's policies here..." /></div>
+    <label className="row" style={{ gap: 10, alignItems: 'center' }}>
+      <input type="checkbox" checked={published} onChange={e => setPublished(e.target.checked)} />
+      <strong>Make policies visible to everyone</strong>
+    </label>
+    <div className="row">
+      <button className="btn btn-primary" type="submit" disabled={save.isPending}>Save policies</button>
+      <span className="muted small">{published ? 'Will be visible after saving.' : 'Will remain hidden after saving.'}</span>
+    </div>
+    {save.isSuccess && <Alert kind="ok">Policies saved.</Alert>}
+    {save.isError && <Alert kind="error">Could not save policies. Please try again.</Alert>}
+  </form>;
 }
 
 /** Only the app owner (ADMIN_EMAILS) can open this page. Everyone else sees "not found". */
