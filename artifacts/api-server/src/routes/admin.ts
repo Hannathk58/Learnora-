@@ -427,7 +427,7 @@ router.put("/admin/payment-methods", requireAdmin, async (req, res): Promise<voi
     name: text(method?.name, 80),
     instructions: text(method?.instructions, 1000),
     upiId: text(method?.upiId, 120),
-    qrCodeDataUrl: typeof method?.qrCodeDataUrl === "string" && /^data:image\/(png|jpeg|webp);base64,/i.test(method.qrCodeDataUrl) ? method.qrCodeDataUrl.slice(0, 100000) : "",
+    qrCodeDataUrl: typeof method?.qrCodeDataUrl === "string" && /^data:image\/(png|jpeg|webp);base64,/i.test(method.qrCodeDataUrl) ? method.qrCodeDataUrl.slice(0, 70000) : "",
     enabled: method?.enabled === true,
   }));
   if (methods.some((method: any) => !method.name)) {
