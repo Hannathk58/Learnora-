@@ -15,7 +15,6 @@ import {
   razorpaySettingsTable,
   tutorPayoutsTable,
   policiesTable,
-  languagesTable,
 } from "@workspace/db";
 import { getCurrentProfile, requireAuth } from "../lib/auth";
 import { notify } from "../lib/notify";
@@ -872,17 +871,4 @@ router.get("/public/policies", async (_req, res): Promise<void> => {
   const [policy] = await db.select().from(policiesTable).where(eq(policiesTable.id, "main")).limit(1);
   if (!policy?.published || !policy.content.trim()) { res.json({ published: false, content: "" }); return; }
   res.json({ published: true, content: policy.content, updatedAt: policy.updatedAt });
-});
-
-router.get("/public/languages", async (_req, res): Promise<void> => {
-  const rows = await db.select({ code: languagesTable.code, name: languagesTable.name })
-    .from(languagesTable).where(eq(languagesTable.published, true)).orderBy(languagesTable.name);
-  res.json(rows);
-});
-router.get("/public/translations/:code", async (req, res): Promise<void> => {
-  const code = text(req.params.code, 20).toLowerCase();
-  const [language] = await db.select({ code: languagesTable.code, name: languagesTable.name, translations: languagesTable.translations })
-    .from(languagesTable).where(and(eq(languagesTable.code, code), eq(languagesTable.published, true))).limit(1);
-  if (!language) { res.status(404).json({ error: "Language is not available." }); return; }
-  res.json(language);
 });
