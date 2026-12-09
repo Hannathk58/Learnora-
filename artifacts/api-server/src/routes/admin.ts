@@ -139,6 +139,10 @@ router.get("/admin/data", requireAdmin, async (_req, res): Promise<void> => {
     isDemo: c.isDemo,
     status: c.status,
     attended: c.attended,
+    attendanceDate: c.attendanceDate ?? "",
+    attendanceStartTime: c.attendanceStartTime ?? "",
+    attendanceEndTime: c.attendanceEndTime ?? "",
+    attendanceConfirmed: Boolean(c.attendanceConfirmed),
     createdAt: c.createdAt.toISOString(),
   }));
 
