@@ -16,6 +16,7 @@ import {
   classFeedbackTable,
   studentStickerAwardsTable,
   razorpaySettingsTable,
+  tutorPayoutsTable,
 } from "@workspace/db";
 import { getAuth } from "@clerk/express";
 import { isAdminUser, requireAdmin } from "../lib/admin";
@@ -37,7 +38,7 @@ function text(value: unknown, max: number): string {
 const round2 = (n: number) => Math.round(n * 100) / 100;
 
 router.get("/admin/data", requireAdmin, async (_req, res): Promise<void> => {
-  const [profiles, tutors, requirements, applications, demos, classes, payments, issues] =
+  const [profiles, tutors, requirements, applications, demos, classes, payments, issues, tutorPayouts] =
     await Promise.all([
       db.select().from(accountProfilesTable).orderBy(desc(accountProfilesTable.createdAt)).limit(5000),
       db.select().from(tutorsTable).limit(5000),
@@ -47,6 +48,7 @@ router.get("/admin/data", requireAdmin, async (_req, res): Promise<void> => {
       db.select().from(classSessionsTable).orderBy(desc(classSessionsTable.createdAt)).limit(10000),
       db.select().from(paymentsTable).orderBy(desc(paymentsTable.createdAt)).limit(10000),
       db.select().from(issuesTable).orderBy(desc(issuesTable.createdAt)).limit(2000),
+      db.select().from(tutorPayoutsTable).orderBy(desc(tutorPayoutsTable.createdAt)).limit(10000),
     ]);
 
   const profileById = new Map(profiles.map((p) => [p.id, p]));
@@ -157,6 +159,12 @@ router.get("/admin/data", requireAdmin, async (_req, res): Promise<void> => {
     createdAt: p.createdAt.toISOString(),
   }));
 
+  const tutorPayoutRows = tutorPayouts.map((p) => ({
+    id: p.id, billNumber: p.billNumber, tutorId: p.tutorId, tutorName: nameOfTutor(p.tutorId),
+    amount: p.amount, method: p.method, reference: p.reference, note: p.note, status: p.status,
+    createdAt: p.createdAt.toISOString(),
+  }));
+
   const issueRows = issues.map((i) => {
     const reporter = profileById.get(i.reportedByProfileId);
     return {
@@ -199,6 +207,7 @@ router.get("/admin/data", requireAdmin, async (_req, res): Promise<void> => {
     students: studentRows,
     classes: classRows,
     payments: paymentRows,
+    tutorPayouts: tutorPayoutRows,
     issues: issueRows,
   });
 });
@@ -299,6 +308,27 @@ router.post("/admin/payments", requireAdmin, async (req, res): Promise<void> => 
       note: text(req.body?.note, 300),
     })
     .returning();
+  res.status(201).json({ id: created.id, billNumber });
+});
+
+router.post("/admin/tutor-payouts", requireAdmin, async (req, res): Promise<void> => {
+  const tutorId = text(req.body?.tutorId, 60);
+  const amount = round2(Number(req.body?.amount));
+  const method = text(req.body?.method, 80);
+  if (!tutorId || !Number.isFinite(amount) || amount <= 0 || !method) {
+    res.status(400).json({ error: "Choose a tutor, enter a valid amount and payment method." }); return;
+  }
+  const [tutor] = await db.select().from(tutorsTable).where(eq(tutorsTable.id, tutorId)).limit(1);
+  if (!tutor) { res.status(404).json({ error: "Tutor not found." }); return; }
+  const stamp = new Date().toISOString().slice(0, 10).replaceAll("-", "");
+  const billNumber = `LRN-T-${stamp}-${Math.floor(1000 + Math.random() * 9000)}`;
+  const [created] = await db.insert(tutorPayoutsTable).values({
+    billNumber, tutorId, amount, method, reference: text(req.body?.reference, 120),
+    note: text(req.body?.note, 500), status: "paid",
+  }).returning();
+  await notify(tutor.profileId, "Learnora payment sent", `₹${amount} has been recorded as paid to you. Tutor payment bill ${billNumber} is available in your Learnora messages.`, "general", "/profile?tab=messages");
+  const body = `Learnora tutor payment bill — ${billNumber}\nDate: ${created.createdAt.toLocaleDateString("en-IN")}\nTutor: ${nameOfTutor(tutor.id)}\nAmount paid: ₹${amount}\nPayment method: ${method}\nTransaction reference: ${created.reference || "—"}\nNote: ${created.note || "—"}\nStatus: Paid by Learnora.`;
+  await db.insert(messagesTable).values({ fromProfileId: tutor.profileId, toProfileId: tutor.profileId, body });
   res.status(201).json({ id: created.id, billNumber });
 });
 
