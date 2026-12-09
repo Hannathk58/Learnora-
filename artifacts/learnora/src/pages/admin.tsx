@@ -162,6 +162,14 @@ function ClassesTab({ data }: { data: any }) {
           </tr>
         ))}
       </Table>
+
+    </div>
+  );
+}
+
+function AttendanceRecordsTab({ data }: { data: any }) {
+  return (
+    <div className="stack">
       <h2 style={{ fontSize: 19 }}>Attendance records</h2>
       <p className="muted">Attendance submitted by tutors and confirmation from students or parents. Use these records to review class time and pending confirmations.</p>
       <Table head={['Class date', 'Tutor', 'Student / Parent', 'Subject', 'Start time', 'End time', 'Duration', 'Confirmation']} empty={!data.classes.some((c: any) => c.attendanceDate || c.attendanceStartTime || c.attendanceEndTime)}>
@@ -495,7 +503,7 @@ function AdminInner() {
   const d = q.data; const o = d.overview;
   const match = (name: string) => name.toLowerCase().includes(find.trim().toLowerCase());
   const recognitionPending = recognitionQueue.data?.filter(a => a.status === 'pending').length ?? 0;
-  const tabs = [['overview', 'Overview'], ['tutors', 'Tutors'], ['certificates', 'Experience Certificates'], ['recognition', `Achievements & Certificates${recognitionPending ? ` (${recognitionPending})` : ''}`], ['recognitionRecords', 'Achievement Records'], ['students', 'Students'], ['messages', 'Messages'], ['chatRecords', 'Chat Records'], ['classes', 'Classes'], ['feedback', 'Reported Reviews'], ['payments', 'Payments & bills'], ['paymentMethods', 'Payment Methods'], ['razorpay', 'Razorpay Settings'], ['issues', `Issues${o.openIssues ? ` (${o.openIssues})` : ''}`], ['contact', 'Contact Details'], ['push', 'Phone Notifications'], ['offlineOpportunities', 'Offline Opportunities'], ['policies', 'Policies']];
+  const tabs = [['overview', 'Overview'], ['tutors', 'Tutors'], ['certificates', 'Experience Certificates'], ['recognition', `Achievements & Certificates${recognitionPending ? ` (${recognitionPending})` : ''}`], ['recognitionRecords', 'Achievement Records'], ['students', 'Students'], ['messages', 'Messages'], ['chatRecords', 'Chat Records'], ['classes', 'Classes'], ['attendanceRecords', 'Attendance Records'], ['feedback', 'Reported Reviews'], ['payments', 'Payments & bills'], ['paymentMethods', 'Payment Methods'], ['razorpay', 'Razorpay Settings'], ['issues', `Issues${o.openIssues ? ` (${o.openIssues})` : ''}`], ['contact', 'Contact Details'], ['push', 'Phone Notifications'], ['offlineOpportunities', 'Offline Opportunities'], ['policies', 'Policies']];
   const search = <div className="filter-row"><input className="input" placeholder="Search by name…" value={find} onChange={(e) => setFind(e.target.value)} /></div>;
   return (
     <>
@@ -542,6 +550,7 @@ function AdminInner() {
       )}
 
       {tab === 'classes' && <ClassesTab data={d} />}
+      {tab === 'attendanceRecords' && <AttendanceRecordsTab data={d} />}
       {tab === 'feedback' && <FeedbackReportsTab />}
       {tab === 'messages' && <AdminMessagesTab data={d} />}
       {tab === 'chatRecords' && <ChatRecordsTab />}
