@@ -683,6 +683,12 @@ async function razorpayIsEnabled() {
   return Boolean(settings?.enabled && process.env.RAZORPAY_KEY_ID && process.env.RAZORPAY_KEY_SECRET);
 }
 
+router.get("/payments/razorpay/status", async (_req, res): Promise<void> => {
+  const [settings] = await db.select().from(razorpaySettingsTable)
+    .where(eq(razorpaySettingsTable.id, "main")).limit(1);
+  res.json({ enabled: await razorpayIsEnabled(), mode: settings?.mode === "live" ? "live" : "test" });
+});
+
 router.get("/payment-tutors", requireAuth, async (_req, res): Promise<void> => {
   const tutors = await db.select({
     id: tutorsTable.id,
