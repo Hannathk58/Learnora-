@@ -18,7 +18,6 @@ import {
   razorpaySettingsTable,
   tutorPayoutsTable,
   policiesTable,
-  languagesTable,
 } from "@workspace/db";
 import { getAuth } from "@clerk/express";
 import { isAdminUser, requireAdmin } from "../lib/admin";
@@ -611,26 +610,5 @@ router.put("/admin/policies", requireAdmin, async (req, res): Promise<void> => {
   const published = req.body?.published === true;
   const [saved] = await db.insert(policiesTable).values({ id: "main", content, published, updatedAt: new Date() })
     .onConflictDoUpdate({ target: policiesTable.id, set: { content, published, updatedAt: new Date() } }).returning();
-  res.json(saved);
-});
-
-router.get("/admin/languages", requireAdmin, async (_req, res): Promise<void> => {
-  const rows = await db.select().from(languagesTable).orderBy(languagesTable.name);
-  res.json(rows);
-});
-router.post("/admin/languages", requireAdmin, async (req, res): Promise<void> => {
-  const code = text(req.body?.code, 20).toLowerCase();
-  const name = text(req.body?.name, 80);
-  const published = req.body?.published === true;
-  const raw = req.body?.translations;
-  if (!/^[a-z]{2,3}(-[a-z0-9]{2,8})?$/.test(code) || !name || !raw || typeof raw !== "object" || Array.isArray(raw)) {
-    res.status(400).json({ error: "Enter a valid language code, language name and translations object." }); return;
-  }
-  const translations: Record<string, string> = {};
-  for (const [key, value] of Object.entries(raw as Record<string, unknown>).slice(0, 5000)) {
-    if (typeof value === "string") translations[text(key, 160)] = value.slice(0, 3000);
-  }
-  const [saved] = await db.insert(languagesTable).values({ code, name, translations, published, updatedAt: new Date() })
-    .onConflictDoUpdate({ target: languagesTable.code, set: { name, translations, published, updatedAt: new Date() } }).returning();
   res.json(saved);
 });
