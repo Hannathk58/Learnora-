@@ -20,7 +20,7 @@ export async function apiFetch<T = any>(path: string, init: RequestInit = {}): P
 export type Summary = { hasProfile: boolean; unreadMessages: number; unreadNotifications: number; pendingClassRequests: number };
 export type ChatMessage = { id: string; fromMe: boolean; partnerProfileId: string; partnerName: string; partnerRole: string; body: string; read: boolean; createdAt: string };
 export type Notice = { id: string; title: string; body: string; kind: string; targetUrl?: string; read: boolean; createdAt: string };
-export type ClassItem = { id: string; tutorId: string; tutorProfileId: string; tutorName: string; studentProfileId: string; studentName: string; subject: string; preferredTime: string; note: string; durationMinutes: number; isDemo: boolean; status: string; attended: boolean | null; createdAt: string };
+export type ClassItem = { id: string; tutorId: string; tutorProfileId: string; tutorName: string; studentProfileId: string; studentName: string; subject: string; preferredTime: string; note: string; durationMinutes: number; isDemo: boolean; status: string; attended: boolean | null; attendanceDate?: string; attendanceStartTime?: string; attendanceEndTime?: string; attendanceConfirmed?: boolean; createdAt: string };
 export type IssueItem = { id: string; subject: string; details: string; status: string; adminNote: string; createdAt: string };
 
 export const keys = {
