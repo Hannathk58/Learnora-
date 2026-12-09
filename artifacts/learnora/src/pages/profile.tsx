@@ -698,14 +698,32 @@ function PayFeesTab() {
 }
 function OfflineOpportunityTab() {
  const q=useQuery<any>({queryKey:['tutor-offline-opportunity'],queryFn:()=>apiFetch('/offline-opportunity'),retry:false});
- const apply=useAction(()=>apiFetch('/offline-opportunity/apply',{method:'POST'}),[['tutor-offline-opportunity']]);
+ const [f,setF]=useState({phone:'',email:'',qualification:'',experience:'',availability:'',note:''});
+ const [cv,setCv]=useState<{name:string;data:string}|null>(null);
+ const apply=useAction((v:any)=>apiFetch('/offline-opportunity/apply',{method:'POST',body:JSON.stringify(v)}),[['tutor-offline-opportunity']]);
  if(q.isLoading)return <Loading/>;
  if(q.isError)return <ErrorBox message="Could not load this opportunity." retry={()=>q.refetch()}/>;
  const o=q.data?.offer;if(!o)return null;
- return <div className="card form-card"><h2>{o.title}</h2><p style={{whiteSpace:'pre-wrap'}}>{o.description}</p>
+ const chooseCv=(file?:File)=>{if(!file){setCv(null);return;}if(file.size>5*1024*1024){setCv(null);return;}const reader=new FileReader();reader.onload=()=>setCv({name:file.name,data:String(reader.result)});reader.readAsDataURL(file);};
+ return <div className="stack">
+ <div className="card form-card"><h2>{o.title}</h2><p className="muted">Learnora offline teaching opportunity</p>
+ <p style={{whiteSpace:'pre-wrap'}}>{o.description}</p>
  {[['Centre location',o.location],['Subjects',o.subjects],['Qualifications',o.qualifications],['Working hours',o.workHours],['Salary / payment',o.compensation],['Vacancies',o.vacancies],['Joining date',o.joiningDate],['Application deadline',o.deadline],['Additional information',o.contactNote]].filter(x=>x[1]).map(([k,v])=><p key={k}><strong>{k}: </strong>{v}</p>)}
- {q.data.hasApplied?<Alert kind="ok">Your application has been submitted.</Alert>:<button className="btn btn-primary" disabled={apply.isPending} onClick={()=>apply.mutate()}>{apply.isPending?'Applying…':'Apply for offline tutor role'}</button>}
- {apply.isError&&<Alert kind="error">{(apply.error as Error).message}</Alert>}</div>;
+ </div>
+ {q.data.hasApplied?<Alert kind="ok">Your application has been submitted. Learnora will contact you if you are shortlisted.</Alert>:
+ <form className="card form-card" onSubmit={e=>{e.preventDefault();if(!cv?.data)return;apply.mutate({...f,cvName:cv.name,cvData:cv.data});}}>
+ <h2 style={{fontSize:19}}>Apply for this offline tutor role</h2><p className="muted">Share your details and upload your CV. Your application will be sent privately to Learnora admin.</p>
+ <div className="field"><label>Phone number</label><input required value={f.phone} onChange={e=>setF({...f,phone:e.target.value})} maxLength={40}/></div>
+ <div className="field"><label>Email address</label><input required type="email" value={f.email} onChange={e=>setF({...f,email:e.target.value})} maxLength={160}/></div>
+ <div className="field"><label>Qualification</label><input required value={f.qualification} onChange={e=>setF({...f,qualification:e.target.value})} placeholder="Degree, college / university"/></div>
+ <div className="field"><label>Teaching experience</label><textarea value={f.experience} onChange={e=>setF({...f,experience:e.target.value})} placeholder="Mention experience or write Fresher."/></div>
+ <div className="field"><label>Availability / preferred working hours</label><input value={f.availability} onChange={e=>setF({...f,availability:e.target.value})}/></div>
+ <div className="field"><label>Other details</label><textarea value={f.note} onChange={e=>setF({...f,note:e.target.value})}/></div>
+ <div className="field"><label>Upload CV (PDF or Word, maximum 5 MB)</label><input required type="file" accept=".pdf,.doc,.docx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document" onChange={e=>chooseCv(e.target.files?.[0])}/>{cv&&<small className="muted">Selected: {cv.name}</small>}</div>
+ {apply.isError&&<Alert kind="error">{(apply.error as Error).message}</Alert>}
+ <button className="btn btn-primary" disabled={apply.isPending||!cv}>{apply.isPending?'Submitting…':'Submit application'}</button>
+ </form>}
+ </div>;
 }
 
 /* ================= The page ================= */
