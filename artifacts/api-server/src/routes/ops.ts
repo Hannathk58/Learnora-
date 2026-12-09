@@ -266,6 +266,10 @@ async function loadClasses(where: SQL) {
     isDemo: r.isDemo,
     status: r.status,
     attended: r.attended,
+    attendanceDate: r.attendanceDate,
+    attendanceStartTime: r.attendanceStartTime,
+    attendanceEndTime: r.attendanceEndTime,
+    attendanceConfirmed: r.attendanceConfirmed,
     createdAt: r.createdAt.toISOString(),
   }));
 }
@@ -273,12 +277,25 @@ async function loadClasses(where: SQL) {
 router.get("/classes", requireAuth, async (_req, res): Promise<void> => {
   const profile = await needProfile(res);
   if (!profile) return;
+  let where: SQL | undefined;
   if (profile.role === "tutor") {
     const tutor = await myTutorRow(profile.id);
-    res.json(tutor ? await loadClasses(eq(classSessionsTable.tutorId, tutor.id)) : []);
-    return;
+    if (tutor) where = eq(classSessionsTable.tutorId, tutor.id);
+  } else {
+    where = eq(classSessionsTable.studentProfileId, profile.id);
   }
-  res.json(await loadClasses(eq(classSessionsTable.studentProfileId, profile.id)));
+  if (!where) { res.json([]); return; }
+  const pending = await db.select().from(classSessionsTable).where(and(where, eq(classSessionsTable.status, "completed"), eq(classSessionsTable.attended, true), eq(classSessionsTable.attendanceConfirmed, false)));
+  const now = new Date();
+  for (const item of pending) {
+    if (!item.attendanceReminderAt || now.getTime() - item.attendanceReminderAt.getTime() >= 86400000) {
+      await db.update(classSessionsTable).set({ attendanceReminderAt: now }).where(eq(classSessionsTable.id, item.id));
+      const [tutorRow] = await db.select().from(tutorsTable).where(eq(tutorsTable.id, item.tutorId)).limit(1);
+      await notify(item.studentProfileId, "Attendance confirmation is pending", "Please confirm the class attendance recorded by your tutor.", "class_update", "/profile?tab=classes");
+      if (tutorRow) await notify(tutorRow.profileId, "Attendance confirmation is pending", "Please remind your student or parent to confirm this class.", "class_update", "/profile?tab=classes");
+    }
+  }
+  res.json(await loadClasses(where));
 });
 
 router.post("/classes", requireAuth, async (req, res): Promise<void> => {
@@ -329,56 +346,68 @@ router.post("/classes", requireAuth, async (req, res): Promise<void> => {
 router.patch("/classes/:id", requireAuth, async (req, res): Promise<void> => {
   const profile = await needProfile(res);
   if (!profile) return;
-  const [session] = await db
-    .select()
-    .from(classSessionsTable)
-    .where(eq(classSessionsTable.id, String(req.params.id)))
-    .limit(1);
-  if (!session) {
-    res.status(404).json({ error: "Class not found." });
-    return;
-  }
-  const action = text(req.body?.action, 20);
+  const [session] = await db.select().from(classSessionsTable).where(eq(classSessionsTable.id, String(req.params.id))).limit(1);
+  if (!session) { res.status(404).json({ error: "Class not found." }); return; }
+  const action = text(req.body?.action, 30);
   const [tutor] = await db.select().from(tutorsTable).where(eq(tutorsTable.id, session.tutorId)).limit(1);
   const isTutor = Boolean(tutor && tutor.profileId === profile.id);
   const isStudent = session.studentProfileId === profile.id;
-  if (!isTutor && !isStudent) {
-    res.status(403).json({ error: "This class is not yours." });
-    return;
-  }
+  if (!isTutor && !isStudent) { res.status(403).json({ error: "This class is not yours." }); return; }
   const other = isTutor ? session.studentProfileId : tutor?.profileId;
   let status = session.status;
   let attended = session.attended;
-
+  let attendanceConfirmed = session.attendanceConfirmed;
+  let attendanceDate = session.attendanceDate;
+  let attendanceStartTime = session.attendanceStartTime;
+  let attendanceEndTime = session.attendanceEndTime;
+  let durationMinutes = session.durationMinutes;
+  let completedAt = session.completedAt;
+  let attendanceReminderAt = session.attendanceReminderAt;
   if (isTutor && action === "confirm" && session.status === "requested") status = "confirmed";
   else if (isTutor && action === "decline" && session.status === "requested") status = "declined";
   else if (isTutor && action === "complete" && session.status === "confirmed") {
     status = "completed";
     attended = req.body?.attended === false ? false : true;
+    if (attended) {
+      attendanceDate = text(req.body?.attendanceDate, 10);
+      attendanceStartTime = text(req.body?.attendanceStartTime, 5);
+      attendanceEndTime = text(req.body?.attendanceEndTime, 5);
+      const validDate = /^\d{4}-\d{2}-\d{2}$/.test(attendanceDate);
+      const validTime = (v: string) => /^([01]\d|2[0-3]):[0-5]\d$/.test(v);
+      if (!validDate || !validTime(attendanceStartTime) || !validTime(attendanceEndTime)) { res.status(400).json({ error: "Enter a valid class date, start time and end time." }); return; }
+      const start = Number(attendanceStartTime.slice(0,2))*60 + Number(attendanceStartTime.slice(3));
+      const end = Number(attendanceEndTime.slice(0,2))*60 + Number(attendanceEndTime.slice(3));
+      if (end <= start) { res.status(400).json({ error: "End time must be later than start time." }); return; }
+      durationMinutes = end - start;
+      attendanceConfirmed = false;
+      attendanceReminderAt = new Date();
+      completedAt = new Date();
+    } else {
+      attendanceConfirmed = false; attendanceDate = ""; attendanceStartTime = ""; attendanceEndTime = ""; completedAt = null;
+    }
+  } else if (isStudent && action === "attendance-confirm" && session.status === "completed" && session.attended === true && !session.attendanceConfirmed) {
+    attendanceConfirmed = true; attendanceReminderAt = null;
   } else if (isStudent && action === "cancel" && ["requested", "confirmed"].includes(session.status)) status = "cancelled";
-  else {
-    res.status(400).json({ error: "That action is not available for this class." });
-    return;
-  }
-
-  const completedAt = status === "completed" && attended !== false ? (session.completedAt ?? new Date()) : null;
-  await db.update(classSessionsTable).set({ status, attended, completedAt }).where(eq(classSessionsTable.id, session.id));
+  else { res.status(400).json({ error: "That action is not available for this class." }); return; }
+  await db.update(classSessionsTable).set({ status, attended, attendanceDate, attendanceStartTime, attendanceEndTime, attendanceConfirmed, attendanceReminderAt, durationMinutes, completedAt }).where(eq(classSessionsTable.id, session.id));
   if (tutor) {
-    const verifiedClasses = await db.select().from(classSessionsTable)
-      .where(and(eq(classSessionsTable.tutorId, tutor.id), eq(classSessionsTable.status, "completed")));
-    const totalHours = verifiedClasses.filter(c => c.attended !== false).reduce((sum, c) => sum + c.durationMinutes / 60, 0);
-    await db.update(tutorsTable).set({ teachingHours: Math.round(totalHours * 100) / 100 }).where(eq(tutorsTable.id, tutor.id));
+    const rows = await db.select().from(classSessionsTable).where(and(eq(classSessionsTable.tutorId, tutor.id), eq(classSessionsTable.status, "completed")));
+    const hours = rows.filter(c => c.attended === true && (c.attendanceConfirmed || !c.attendanceDate)).reduce((sum, c) => sum + c.durationMinutes / 60, 0);
+    await db.update(tutorsTable).set({ teachingHours: Math.round(hours * 100) / 100 }).where(eq(tutorsTable.id, tutor.id));
   }
-  if (other) {
-    const labels: Record<string, string> = {
-      confirmed: "confirmed",
-      declined: "declined",
-      completed: "marked as completed",
-      cancelled: "cancelled",
-    };
-    await notify(other, `Class ${labels[status] ?? status}`, `${session.subject} · by ${profile.displayName}`, "class_update", "/profile?tab=classes");
+  if (action === "attendance-confirm" && tutor) {
+    await notify(tutor.profileId, "Student confirmed attendance", session.subject + " attendance has been confirmed.", "class_update", "/profile?tab=classes");
+    await notify(profile.id, "Attendance confirmed", "Thank you. Your class attendance is confirmed.", "class_update", "/profile?tab=classes");
+  } else if (isTutor && action === "complete" && attended) {
+    await notify(session.studentProfileId, "Please confirm class attendance", session.subject + " · " + attendanceDate + ", " + attendanceStartTime + "–" + attendanceEndTime + ". Please review and confirm.", "class_update", "/profile?tab=classes");
+    await notify(profile.id, "Attendance submitted", "Waiting for the student or parent to confirm this class.", "class_update", "/profile?tab=classes");
+  } else if (isTutor && action === "complete" && attended === false) {
+    await notify(session.studentProfileId, "Class marked not conducted", session.subject + " was marked as not conducted by your tutor.", "class_update", "/profile?tab=classes");
+  } else if (other) {
+    const labels: Record<string, string> = { confirmed: "confirmed", declined: "declined", cancelled: "cancelled" };
+    await notify(other, "Class " + (labels[status] ?? status), session.subject + " · by " + profile.displayName, "class_update", "/profile?tab=classes");
   }
-  res.json({ ok: true, status });
+  res.json({ ok: true, status, attendanceConfirmed });
 });
 
 /* ------------------------------------------------------------------ */
