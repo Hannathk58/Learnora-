@@ -15,6 +15,7 @@ import { NewRequirementPage, RequirementDetail, RequirementsPage } from '@/pages
 import ProfilePage from '@/pages/profile';
 import AdminPage from '@/pages/admin';
 import { ContactPage, GuidePage } from '@/pages/info';
+import SettingsPage from '@/pages/settings';
 import { basePath } from '@/lib/site';
 
 const queryClient = new QueryClient({ defaultOptions: { queries: { staleTime: 15000, refetchOnWindowFocus: true } } });
@@ -108,6 +109,7 @@ function ClerkProviderWithRoutes() {
               <Route path="/applications">{() => <Redirect to="/profile?tab=applications" />}</Route>
               <Route path="/dashboard">{() => <Redirect to="/profile" />}</Route>
               <Route path="/guide" component={GuidePage} />
+              <Route path="/settings" component={SettingsPage} />
               <Route path="/contact" component={ContactPage} />
               <Route path="/admin" component={AdminPage} />
               <Route component={NotFound} />
