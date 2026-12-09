@@ -101,6 +101,7 @@ export const paymentsTable = pgTable(
     note: text("note").notNull().default(""),
     gatewayOrderId: text("gateway_order_id"),
     gatewayPaymentId: text("gateway_payment_id"),
+    paymentReference: text("payment_reference").notNull().default(""),
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()
       .defaultNow(),
