@@ -8,6 +8,7 @@ import opsRouter from "./ops";
 import adminRouter from "./admin";
 import contactRouter from "./contact";
 import pushRouter from "./push";
+import offlineOpportunityRouter from "./offline_opportunity";
 
 const router: IRouter = Router();
 
@@ -20,5 +21,6 @@ router.use(opsRouter);
 router.use(adminRouter);
 router.use(contactRouter);
 router.use(pushRouter);
+router.use(offlineOpportunityRouter);
 
 export default router;
