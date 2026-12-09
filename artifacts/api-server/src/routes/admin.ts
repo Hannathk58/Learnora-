@@ -241,7 +241,8 @@ router.get("/admin/chat-records", requireAdmin, async (_req, res): Promise<void>
 });
 
 
-/** One-time cleanup of the owner's two explicitly named test accounts. Accounts and payments router.post("/admin/cleanup-hannath-test-data", requireAdmin, async (_req, res): Promise<void> => {
+/** One-time cleanup of the owner's two explicitly named test accounts. Accounts and payments are preserved. */
+router.post("/admin/cleanup-hannath-test-data", requireAdmin, async (_req, res): Promise<void> => {
   const [students, tutors] = await Promise.all([
     db.select().from(accountProfilesTable).where(and(eq(accountProfilesTable.displayName, "Hannath"), eq(accountProfilesTable.role, "student"))),
     db.select().from(accountProfilesTable).where(and(eq(accountProfilesTable.displayName, "Hannath K M"), eq(accountProfilesTable.role, "tutor"))),
