@@ -380,6 +380,24 @@ function FeedbackReportsTab() {
   </div>;
 }
 
+function OfflineOpportunitiesTab() {
+ const q=useQuery<any>({queryKey:['admin-offline-opportunity'],queryFn:()=>apiFetch('/admin/offline-opportunity'),retry:false});
+ const [f,setF]=useState<any>(null);
+ useEffect(()=>{if(q.data)setF(q.data.offer);},[q.data]);
+ const save=useAction((v:any)=>apiFetch('/admin/offline-opportunity',{method:'PATCH',body:JSON.stringify(v)}),[['admin-offline-opportunity']]);
+ if(q.isLoading||!f)return <Loading />;
+ if(q.isError)return <ErrorBox message="Could not load offline opportunities." retry={()=>q.refetch()}/>;
+ const fields:[string,string][]=[['title','Offer title'],['location','Centre location'],['subjects','Subjects'],['qualifications','Qualifications'],['workHours','Working hours'],['compensation','Salary / payment'],['vacancies','Number of vacancies'],['joiningDate','Expected joining date'],['deadline','Application deadline'],['contactNote','Additional note']];
+ return <div className="stack"><form className="card form-card" onSubmit={e=>{e.preventDefault();save.mutate(f);}}>
+ <h2 style={{fontSize:19}}>Learnora Offline Tutor Opportunities</h2><p className="muted">Prepare the job offer privately. Tutors cannot see it until you publish it.</p>
+ {fields.map(([k,label])=><div className="field" key={k}><label>{label}</label><input value={f[k]??''} onChange={e=>setF({...f,[k]:e.target.value})}/></div>)}
+ <div className="field"><label>Job description</label><textarea rows={5} value={f.description??''} onChange={e=>setF({...f,description:e.target.value})}/></div>
+ <label className="check"><input type="checkbox" checked={!!f.published} onChange={e=>setF({...f,published:e.target.checked})}/>Publish offer and show it to tutors</label>
+ {save.isSuccess&&<Alert kind="ok"><Check size={16}/>Offline opportunity saved.</Alert>}{save.isError&&<Alert kind="error">{(save.error as Error).message}</Alert>}
+ <button className="btn btn-primary" disabled={save.isPending}>{save.isPending?'Saving…':'Save offline opportunity'}</button></form>
+ <div className="card form-card"><h3>Applications received ({q.data?.applications?.length??0})</h3>{q.data?.applications?.length?q.data.applications.map((a:any)=><div className="row-between" key={a.profileId} style={{padding:'10px 0',borderBottom:'1px solid var(--line)'}}><div><strong>{a.name}</strong><div className="muted small">{[a.city,a.state].filter(Boolean).join(', ')} · {fmtDate(a.appliedAt)}</div></div><Pill status={a.status}/></div>):<p className="muted">No applications yet.</p>}</div></div>;
+}
+
 function AdminInner() {
   const q = useQuery<any>({ queryKey: keys.adminData, queryFn: () => apiFetch('/admin/data'), refetchInterval: 60000 });
   const recognitionQueue = useQuery<any[]>({ queryKey: ['admin-recognition'], queryFn: () => apiFetch('/admin/recognition'), refetchInterval: 30000, retry: false });
@@ -390,7 +408,7 @@ function AdminInner() {
   const d = q.data; const o = d.overview;
   const match = (name: string) => name.toLowerCase().includes(find.trim().toLowerCase());
   const recognitionPending = recognitionQueue.data?.filter(a => a.status === 'pending').length ?? 0;
-  const tabs = [['overview', 'Overview'], ['tutors', 'Tutors'], ['certificates', 'Experience Certificates'], ['recognition', `Achievements & Certificates${recognitionPending ? ` (${recognitionPending})` : ''}`], ['recognitionRecords', 'Achievement Records'], ['students', 'Students'], ['messages', 'Messages'], ['chatRecords', 'Chat Records'], ['classes', 'Classes'], ['feedback', 'Reported Reviews'], ['payments', 'Payments & bills'], ['paymentMethods', 'Payment Methods'], ['issues', `Issues${o.openIssues ? ` (${o.openIssues})` : ''}`], ['contact', 'Contact Details'], ['push', 'Phone Notifications']];
+  const tabs = [['overview', 'Overview'], ['tutors', 'Tutors'], ['certificates', 'Experience Certificates'], ['recognition', `Achievements & Certificates${recognitionPending ? ` (${recognitionPending})` : ''}`], ['recognitionRecords', 'Achievement Records'], ['students', 'Students'], ['messages', 'Messages'], ['chatRecords', 'Chat Records'], ['classes', 'Classes'], ['feedback', 'Reported Reviews'], ['payments', 'Payments & bills'], ['paymentMethods', 'Payment Methods'], ['issues', `Issues${o.openIssues ? ` (${o.openIssues})` : ''}`], ['contact', 'Contact Details'], ['push', 'Phone Notifications'], ['offlineOpportunities', 'Offline Opportunities']];
   const search = <div className="filter-row"><input className="input" placeholder="Search by name…" value={find} onChange={(e) => setFind(e.target.value)} /></div>;
   return (
     <>
@@ -448,6 +466,7 @@ function AdminInner() {
       {tab === 'issues' && (d.issues.length ? <div className="stack">{d.issues.map((i: any) => <IssueCard key={i.id} i={i} />)}</div> : <Empty title="No problems reported" body="Reports from students and tutors appear here." />)}
       {tab === 'contact' && <ContactDetailsTab />}
       {tab === 'push' && <PushSetupTab />}
+      {tab === 'offlineOpportunities' && <OfflineOpportunitiesTab />}
     </>
   );
 }
