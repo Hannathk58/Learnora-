@@ -6,6 +6,7 @@ export const tutorPayoutsTable = pgTable("learnora_tutor_payouts", {
   id: uuid("id").defaultRandom().primaryKey(),
   billNumber: text("bill_number").notNull(),
   tutorId: uuid("tutor_id").notNull().references(() => tutorsTable.id, { onDelete: "cascade" }),
+  studentProfileId: uuid("student_profile_id"),
   amount: doublePrecision("amount").notNull(),
   method: text("method").notNull().default(""),
   reference: text("reference").notNull().default(""),
