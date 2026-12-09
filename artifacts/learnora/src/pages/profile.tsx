@@ -240,7 +240,7 @@ function MessagesTab() {
       {current && (
         <div className="card chat-pane">
           <strong>{current.name}</strong>
-          <div className="bubbles">{current.items.map((m) => <div key={m.id} className={`bubble ${m.fromMe ? 'me' : ''}`}><MessageBody body={m.body} /><small>{when(m.createdAt)}</small></div>)}</div>
+          <div className="bubbles">{current.items.map((m) => <div key={m.id} className={`bubble ${m.fromMe ? 'me' : ''}`}>{m.body?.trim() ? <MessageBody body={m.body} /> : <em className="muted">Message unavailable</em>}<small>{when(m.createdAt)}</small></div>)}</div>
           <form className="row" style={{ flexWrap: 'nowrap' }} onSubmit={(e) => { e.preventDefault(); if (!text.trim()) return; send.mutate({ toProfileId: current.id, body: text }, { onSuccess: () => setText('') }); }}>
             <input className="input grow" value={text} onChange={(e) => setText(e.target.value)} placeholder="Write a message or paste a Google Meet link…" maxLength={2000} />
             <button className="btn btn-primary" disabled={send.isPending || !text.trim()}><Send size={16} />Send</button>
@@ -658,7 +658,7 @@ function HelpTab() {
 
 
 /* ================= Phone notifications ================= */
-function TutorPushSettings() {
+function PhonePushSettings() {
   const [status, setStatus] = useState('Checking notification support…');
   const [busy, setBusy] = useState(false);
   const [supported, setSupported] = useState(false);
@@ -671,7 +671,7 @@ function TutorPushSettings() {
     setPermissionDenied(denied);
     if (!ok) setStatus('Phone notifications are not supported by this browser.');
     else if (denied) setStatus('Notifications are blocked in your browser settings.');
-    else setStatus('Enable phone notifications to receive new student requirements.');
+    else setStatus('Enable phone notifications to receive Learnora messages, class updates and new requirements.');
   }, []);
 
   const enable = async () => {
@@ -691,7 +691,7 @@ function TutorPushSettings() {
         applicationServerKey: Uint8Array.from(atob(publicKey.replace(/-/g, '+').replace(/_/g, '/')), (ch) => ch.charCodeAt(0)),
       });
       await apiFetch('/push/subscribe', { method: 'POST', body: JSON.stringify({ subscription: subscription.toJSON() }) });
-      setStatus('Phone notification permission saved for this tutor account.');
+      setStatus('Phone notifications are enabled for this account.');
     } catch (error) {
       setStatus(error instanceof Error ? error.message : 'Could not enable notifications. Please try again.');
     } finally {
@@ -702,7 +702,7 @@ function TutorPushSettings() {
   return (
     <div className="card form-card" style={{ marginBottom: 20 }}>
       <h2 style={{ fontSize: 19 }}>Phone notifications</h2>
-      <p className="muted">Allow Learnora to notify you when students post new tutoring requirements.</p>
+      <p className="muted">Allow Learnora to send messages, class updates and other important alerts to your phone, even when the app is closed.</p>
       <button type="button" className="btn btn-primary" disabled={busy || !supported || permissionDenied} onClick={enable}>
         {busy ? 'Enabling…' : 'Enable Phone Notifications'}
       </button>
@@ -858,7 +858,7 @@ function Hub({ profile }: { profile: any }) {
         {role !== 'tutor' && <Link href="/requirements/new" className="btn btn-ghost hide-mobile"><FilePlus2 size={16} />Post requirement</Link>}
       </div>
       {role === 'tutor' && <div style={{ marginBottom: 20 }}><CertBanner signedIn hours={dash.data?.teachingHours ?? 0} /></div>}
-      {role === 'tutor' && <TutorPushSettings />}
+      <PhonePushSettings />
       <div style={{ marginBottom: 16 }}><Alert kind="info"><MessageCircle size={16} />Messages and class requests appear below, and we also send you a notification when you get a new one.</Alert></div>
       <div className="tabs" role="tablist">
         {tabs.map(([key, label]) => (
