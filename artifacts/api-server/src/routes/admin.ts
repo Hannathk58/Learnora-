@@ -161,6 +161,7 @@ router.get("/admin/data", requireAdmin, async (_req, res): Promise<void> => {
 
   const tutorPayoutRows = tutorPayouts.map((p) => ({
     id: p.id, billNumber: p.billNumber, tutorId: p.tutorId, tutorName: nameOfTutor(p.tutorId),
+    studentName: p.studentProfileId ? nameOfProfile(p.studentProfileId) : "General / multiple students",
     amount: p.amount, method: p.method, reference: p.reference, note: p.note, status: p.status,
     createdAt: p.createdAt.toISOString(),
   }));
@@ -315,16 +316,21 @@ router.post("/admin/tutor-payouts", requireAdmin, async (req, res): Promise<void
   const tutorId = text(req.body?.tutorId, 60);
   const amount = round2(Number(req.body?.amount));
   const method = text(req.body?.method, 80);
+  const studentProfileId = text(req.body?.studentProfileId, 60);
   if (!tutorId || !Number.isFinite(amount) || amount <= 0 || !method) {
     res.status(400).json({ error: "Choose a tutor, enter a valid amount and payment method." }); return;
   }
   const [tutor] = await db.select().from(tutorsTable).where(eq(tutorsTable.id, tutorId)).limit(1);
   if (!tutor) { res.status(404).json({ error: "Tutor not found." }); return; }
+  if (studentProfileId) {
+    const [student] = await db.select().from(accountProfilesTable).where(eq(accountProfilesTable.id, studentProfileId)).limit(1);
+    if (!student || !["student", "parent"].includes(student.role)) { res.status(400).json({ error: "Choose a valid student or parent." }); return; }
+  }
   const [tutorProfile] = await db.select({ name: accountProfilesTable.displayName }).from(accountProfilesTable).where(eq(accountProfilesTable.id, tutor.profileId)).limit(1);
   const stamp = new Date().toISOString().slice(0, 10).replaceAll("-", "");
   const billNumber = `LRN-T-${stamp}-${Math.floor(1000 + Math.random() * 9000)}`;
   const [created] = await db.insert(tutorPayoutsTable).values({
-    billNumber, tutorId, amount, method, reference: text(req.body?.reference, 120),
+    billNumber, tutorId, studentProfileId: studentProfileId || null, amount, method, reference: text(req.body?.reference, 120),
     note: text(req.body?.note, 500), status: "paid",
   }).returning();
   await notify(tutor.profileId, "Learnora payment sent", `₹${amount} has been recorded as paid to you. Tutor payment bill ${billNumber} is available in your Learnora messages.`, "general", "/profile?tab=messages");
