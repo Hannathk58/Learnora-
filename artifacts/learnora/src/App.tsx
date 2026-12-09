@@ -16,7 +16,7 @@ import ProfilePage from '@/pages/profile';
 import AdminPage from '@/pages/admin';
 import { ContactPage, GuidePage } from '@/pages/info';
 import SettingsPage from '@/pages/settings';
-import { basePath } from '@/lib/site';
+import { basePath } from '@/lib/site';\nimport { LanguageProvider } from '@/lib/i18n';
 
 const queryClient = new QueryClient({ defaultOptions: { queries: { staleTime: 15000, refetchOnWindowFocus: true } } });
 const clerkPubKey = publishableKeyFromHost(window.location.hostname, import.meta.env.VITE_CLERK_PUBLISHABLE_KEY);
@@ -124,5 +124,5 @@ function ClerkProviderWithRoutes() {
 
 export default function App() {
   if (!clerkPubKey) throw new Error('Missing VITE_CLERK_PUBLISHABLE_KEY. Copy .env.example to .env and fill it in.');
-  return <WouterRouter base={basePath}><ClerkProviderWithRoutes /></WouterRouter>;
+  return <WouterRouter base={basePath}><LanguageProvider><ClerkProviderWithRoutes /></LanguageProvider></WouterRouter>;
 }
