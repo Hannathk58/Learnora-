@@ -1,4 +1,4 @@
-import { and, desc, eq, ilike, or } from "drizzle-orm";
+import { and, desc, eq, ilike, inArray, or } from "drizzle-orm";
 import { Router, type IRouter } from "express";
 import {
   accountProfilesTable,
@@ -8,6 +8,7 @@ import {
   demoRequestsTable,
   issuesTable,
   messagesTable,
+  notificationsTable,
   paymentsTable,
   paymentMethodsTable,
   requirementsTable,
@@ -240,38 +241,78 @@ router.get("/admin/chat-records", requireAdmin, async (_req, res): Promise<void>
 });
 
 
-/** One-time cleanup of the owner's two explicitly named test accounts. Accounts and payments are never deleted. */
-router.post("/admin/cleanup-hannath-test-data", requireAdmin, async (_req, res): Promise<void> => {
+/** One-time cleanup of the owner's two explicitly named test accounts. Accounts and payments router.post("/admin/cleanup-hannath-test-data", requireAdmin, async (_req, res): Promise<void> => {
   const [students, tutors] = await Promise.all([
-    db.select().from(accountProfilesTable).where(and(ilike(accountProfilesTable.displayName, "%hannath%"), eq(accountProfilesTable.role, "student"))),
-    db.select().from(accountProfilesTable).where(and(eq(accountProfilesTable.displayName, "Hannath"), eq(accountProfilesTable.role, "tutor"))),
+    db.select().from(accountProfilesTable).where(and(eq(accountProfilesTable.displayName, "Hannath"), eq(accountProfilesTable.role, "student"))),
+    db.select().from(accountProfilesTable).where(and(eq(accountProfilesTable.displayName, "Hannath K M"), eq(accountProfilesTable.role, "tutor"))),
   ]);
   if (students.length !== 1 || tutors.length !== 1) {
-    res.status(409).json({ error: "Cleanup stopped for safety: Learnora must find exactly one Student account and one Tutor account named Hannath." });
+    res.status(409).json({ error: "Cleanup stopped for safety: Learnora must find exactly one Student named Hannath and one Tutor named Hannath K M." });
     return;
   }
   const student = students[0];
   const tutorProfile = tutors[0];
-  const [tutorRows] = await db
-    .select()
-    .from(tutorsTable)
-    .where(eq(tutorsTable.profileId, tutorProfile.id))
-    .limit(1);
-  if (!tutorRows) {
-    res.status(409).json({ error: "Cleanup stopped: the Hannath Tutor profile could not be matched safely." });
+  const [tutor] = await db.select().from(tutorsTable)
+    .where(eq(tutorsTable.profileId, tutorProfile.id)).limit(1);
+  if (!tutor) {
+    res.status(409).json({ error: "Cleanup stopped: the Hannath K M Tutor profile could not be matched safely." });
     return;
   }
-  const [removedMessages, removedClasses] = await Promise.all([
-    db.delete(messagesTable).where(or(
-      and(eq(messagesTable.fromProfileId, student.id), eq(messagesTable.toProfileId, tutorProfile.id)),
-      and(eq(messagesTable.fromProfileId, tutorProfile.id), eq(messagesTable.toProfileId, student.id)),
-    )).returning({ id: messagesTable.id }),
-    db.delete(classSessionsTable).where(and(
-      eq(classSessionsTable.studentProfileId, student.id),
-      eq(classSessionsTable.tutorId, tutorRows.id),
-    )).returning({ id: classSessionsTable.id }),
-  ]);
-  res.json({ success: true, removedMessages: removedMessages.length, removedClassRequests: removedClasses.length, accountsKept: true, paymentsKept: true });
+
+  const ownedRequirements = await db.select({ id: requirementsTable.id })
+    .from(requirementsTable).where(eq(requirementsTable.ownerProfileId, student.id));
+  const requirementIds = ownedRequirements.map((r) => r.id);
+
+  const removedMessages = await db.delete(messagesTable).where(or(
+    and(eq(messagesTable.fromProfileId, student.id), eq(messagesTable.toProfileId, tutorProfile.id)),
+    and(eq(messagesTable.fromProfileId, tutorProfile.id), eq(messagesTable.toProfileId, student.id)),
+  )).returning({ id: messagesTable.id });
+
+  const removedClasses = await db.delete(classSessionsTable).where(and(
+    eq(classSessionsTable.studentProfileId, student.id),
+    eq(classSessionsTable.tutorId, tutor.id),
+  )).returning({ id: classSessionsTable.id });
+
+  const removedDemos = await db.delete(demoRequestsTable).where(and(
+    eq(demoRequestsTable.requestedByProfileId, student.id),
+    eq(demoRequestsTable.tutorId, tutor.id),
+  )).returning({ id: demoRequestsTable.id });
+
+  let removedApplications: { id: string }[] = [];
+  if (requirementIds.length) {
+    removedApplications = await db.delete(applicationsTable)
+      .where(and(inArray(applicationsTable.requirementId, requirementIds), eq(applicationsTable.tutorId, tutor.id)))
+      .returning({ id: applicationsTable.id });
+  }
+  const removedRequirements = requirementIds.length
+    ? await db.delete(requirementsTable).where(inArray(requirementsTable.id, requirementIds)).returning({ id: requirementsTable.id })
+    : [];
+
+  const removedNotifications = await db.delete(notificationsTable)
+    .where(inArray(notificationsTable.profileId, [student.id, tutorProfile.id]))
+    .returning({ id: notificationsTable.id });
+
+  const remainingClasses = await db.select().from(classSessionsTable)
+    .where(eq(classSessionsTable.tutorId, tutor.id));
+  const verifiedHours = remainingClasses
+    .filter((session) => session.status === "completed" && session.attended !== false && session.attendanceConfirmed === true)
+    .reduce((total, session) => total + session.durationMinutes / 60, 0);
+  await db.update(tutorsTable).set({ teachingHours: Math.round(verifiedHours * 100) / 100 })
+    .where(eq(tutorsTable.id, tutor.id));
+
+  res.json({
+    success: true,
+    removedMessages: removedMessages.length,
+    removedClassRecords: removedClasses.length,
+    removedDemoRequests: removedDemos.length,
+    removedRequirements: removedRequirements.length,
+    removedApplications: removedApplications.length,
+    removedNotifications: removedNotifications.length,
+    accountsKept: true,
+    paymentsAndBillsKept: true,
+  });
+});
+ntsKept: true });
 });
 
 router.patch("/admin/classes/:id", requireAdmin, async (req, res): Promise<void> => {
