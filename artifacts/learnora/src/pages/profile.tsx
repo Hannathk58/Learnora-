@@ -205,7 +205,7 @@ function MessageBody({ body }: { body: string }) {
     const isLink = /^(https?:\/\/|www\.|meet\.google\.com\/)/i.test(candidate);
     if (!isLink) return part;
     const href = /^https?:\/\//i.test(candidate) ? candidate : `https://${candidate}`;
-    return <span key={index} style={{ display: 'inline' }}><a href={href} target="_blank" rel="noopener noreferrer" style={{ color: 'var(--primary)', textDecoration: 'underline', overflowWrap: 'anywhere', cursor: 'pointer' }}>{candidate}</a>{trailing}</span>;
+    return <span key={index} style={{ display: 'inline' }}><a href={href} target="_self" style={{ color: 'var(--primary)', textDecoration: 'underline', overflowWrap: 'anywhere', cursor: 'pointer' }}>{candidate}</a>{trailing}</span>;
   })}</>;
 }
 function MessagesTab() {
