@@ -5,7 +5,7 @@ import { Link, useLocation } from 'wouter';
 import { Show, useAuth, useClerk } from '@clerk/react';
 import {
   Award, BookOpen, CircleHelp, Home as HomeIcon, Mail, Phone, Plus,
-  Search, ShieldCheck, UserRound, Users, X,
+  Search, Settings as SettingsIcon, ShieldCheck, UserRound, Users, X,
 } from 'lucide-react';
 import { getGetAccountProfileQueryKey, useGetAccountProfile } from '@workspace/api-client-react';
 import { useIsAdmin, useSummary } from '@/lib/api';
@@ -242,7 +242,7 @@ export function Shell({ children }: { children: ReactNode }) {
             <Brand light />
             <nav className="footer-links">
               <Link href="/tutors">Find Tutors</Link><Link href="/requirements">Find Students</Link>
-              <Link href="/guide">How it works</Link><Link href="/contact">Contact us</Link><PublicPolicies />
+              <Link href="/guide">How it works</Link><Link href="/settings">Settings</Link><Link href="/contact">Contact us</Link><PublicPolicies />
               {signed && <button style={{ background: 'none', border: 0, color: 'inherit', font: 'inherit', fontWeight: 600, padding: 0 }} onClick={() => signOut({ redirectUrl: basePath || '/' })}>Log out</button>}
             </nav>
           </div>
@@ -255,7 +255,7 @@ export function Shell({ children }: { children: ReactNode }) {
         <Link href="/tutors" className={active('/tutors') ? 'active' : ''}><Search size={20} />Tutors</Link>
         <Link href="/requirements" className={active('/requirements') ? 'active' : ''}><Users size={20} />Students</Link>
         <Link href={signed ? '/profile' : '/sign-in'} className={active('/profile') ? 'active' : ''}><UserRound size={20} />{signed ? 'Profile' : 'Log in'}{unread > 0 && <span className="badge-dot">{unread}</span>}</Link>
-        <Link href="/contact" className={active('/contact') ? 'active' : ''}><Phone size={20} />Contact</Link>
+        <Link href="/settings" className={active('/settings') ? 'active' : ''}><SettingsIcon size={20} />Settings</Link>
       </nav>
     </>
   );
