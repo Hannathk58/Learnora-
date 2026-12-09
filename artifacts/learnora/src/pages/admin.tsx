@@ -192,10 +192,10 @@ function RazorpaySettingsTab() {
   return <div className="card form-card">
     <h2 style={{ fontSize: 19 }}>Razorpay – future online payments</h2>
     <p className="muted">Prepared for future connection. Your existing manual payment records and payment methods continue to work.</p>
-    {q.data?.credentialsConfigured ? <Alert kind="ok"><Check size={16} />Razorpay server credentials are present.</Alert> : <Alert kind="info">Not connected yet. Later, add RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET privately in Render → Learnora → Environment. Never put the secret key in this page or GitHub.</Alert>}
+    {q.data?.credentialsConfigured ? <Alert kind="ok"><Check size={16} />Razorpay server credentials are present.</Alert> : <Alert kind="info">Not connected yet. Add the selected mode's Key ID and Key Secret privately in Render → Learnora → Environment. Never put a secret key in this page or GitHub.</Alert>}
     <div className="field"><label>Gateway mode</label><select value={mode} onChange={e => setMode(e.target.value as 'test' | 'live')}><option value="test">Test mode</option><option value="live">Live mode</option></select></div>
     <label className="check"><input type="checkbox" checked={enabled} onChange={e => setEnabled(e.target.checked)} />Enable Razorpay when credentials are configured</label>
-    <p className="muted small">Learnora platform fee remains 5%. This setting saves readiness preferences only; checkout and automatic payment verification are not active yet.</p>
+    <p className="muted small">Learnora platform fee remains 5%. Online checkout is available only after you add the correct private gateway keys and enable this setting. Configure the webhook URL in Razorpay to receive server-side payment confirmations.</p>
     {save.isSuccess && <Alert kind="ok"><Check size={16} />Razorpay settings saved.</Alert>}
     {save.isError && <Alert kind="error">{(save.error as Error).message}</Alert>}
     <button className="btn btn-primary" disabled={save.isPending} onClick={() => save.mutate({ enabled, mode })}>{save.isPending ? 'Saving…' : 'Save Razorpay settings'}</button>
