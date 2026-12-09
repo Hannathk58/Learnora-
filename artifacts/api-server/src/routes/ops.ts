@@ -682,8 +682,8 @@ async function getRazorpayConfig() {
     .where(eq(razorpaySettingsTable.id, "main")).limit(1);
   const mode = settings?.mode === "live" ? "live" : "test";
   const prefix = mode === "live" ? "RAZORPAY_LIVE" : "RAZORPAY_TEST";
-  const keyId = process.env[`${prefix}_KEY_ID`] || process.env.RAZORPAY_KEY_ID || "";
-  const keySecret = process.env[`${prefix}_KEY_SECRET`] || process.env.RAZORPAY_KEY_SECRET || "";
+  const keyId = process.env[`${prefix}_KEY_ID`] || "";
+  const keySecret = process.env[`${prefix}_KEY_SECRET`] || "";
   return { enabled: Boolean(settings?.enabled && keyId && keySecret), mode, keyId, keySecret };
 }
 async function razorpayIsEnabled() {
@@ -717,8 +717,9 @@ router.post("/payments/razorpay/order", requireAuth, async (req, res): Promise<v
     return;
   }
   const tutorId = text(req.body?.tutorId, 60);
-  const amount = Number(req.body?.amount);
-  if (!tutorId || !Number.isFinite(amount) || amount < 1 || amount > 1000000) {
+  const enteredAmount = Number(req.body?.amount);
+  const amount = Math.round(enteredAmount * 100) / 100;
+  if (!tutorId || !Number.isFinite(enteredAmount) || amount < 1 || amount > 1000000) {
     res.status(400).json({ error: "Choose a tutor and enter a valid fee amount." });
     return;
   }
@@ -795,7 +796,9 @@ router.post("/payments/razorpay/verify", requireAuth, async (req, res): Promise<
 
 /** Razorpay server-to-server confirmation. Configure this URL in the Razorpay dashboard. */
 router.post("/webhooks/razorpay", async (req, res): Promise<void> => {
-  const secret = process.env.RAZORPAY_WEBHOOK_SECRET;
+  const [settings] = await db.select().from(razorpaySettingsTable).where(eq(razorpaySettingsTable.id, "main")).limit(1);
+  const prefix = settings?.mode === "live" ? "RAZORPAY_LIVE" : "RAZORPAY_TEST";
+  const secret = process.env[`${prefix}_WEBHOOK_SECRET`];
   const rawBody = (req as any).rawBody as Buffer | undefined;
   const signature = text(req.headers["x-razorpay-signature"], 256);
   if (!secret || !rawBody || !signature) { res.status(400).json({ error: "Webhook verification is not configured." }); return; }
