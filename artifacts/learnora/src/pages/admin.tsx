@@ -493,6 +493,23 @@ function OfflineOpportunitiesTab() {
  <div className="card form-card"><h3>Applications received ({q.data?.applications?.length??0})</h3>{q.data?.applications?.length?q.data.applications.map((a:any)=><div className="card form-card" key={a.profileId} style={{marginBottom:10}}><div className="row-between"><strong>{a.name}</strong><Pill status={a.status}/></div><p className="muted small">{[a.city,a.state].filter(Boolean).join(', ')} · Applied {fmtDate(a.appliedAt)}</p><p><strong>Phone:</strong> {a.phone||'—'} · <strong>Email:</strong> {a.email||'—'}</p><p><strong>Qualification:</strong> {a.qualification||'—'}</p><p><strong>Experience:</strong> {a.experience||'—'}</p><p><strong>Availability:</strong> {a.availability||'—'}</p>{a.note&&<p><strong>Other details:</strong> {a.note}</p>}{a.cvData&&<a className="btn btn-soft btn-sm" href={a.cvData} download={a.cvName||'tutor-cv'}>Download CV: {a.cvName||'CV'}</a>}</div>):<p className="muted">No applications yet.</p>}</div></div>;
 }
 
+function TestDataCleanupTab() {
+  const [result, setResult] = useState<any>(null);
+  const cleanup = useAction(() => apiFetch('/admin/cleanup-hannath-test-data', { method: 'POST' }), [keys.adminData, keys.messages]);
+  const runCleanup = () => {
+    if (!window.confirm('Remove only the class requests and messages exchanged between the Student Hannath account and Tutor Hannath account? Both accounts and all payment records will be kept.')) return;
+    setResult(null);
+    cleanup.mutate(undefined as never, { onSuccess: (data: any) => setResult(data) });
+  };
+  return <section className="stack">
+    <h2>Remove test activity only</h2>
+    <p className="muted">This targets the Student account named Hannath and the Tutor account named Hannath. It removes only class requests between those accounts and messages exchanged between them. It does not delete either account, tutor/student profiles, payments, bills, certificates or other users' records.</p>
+    {result && <Alert kind="ok"><Check size={16}/>Removed {result.removedClassRequests} test class request(s) and {result.removedMessages} message(s). Both accounts and payment records were kept.</Alert>}
+    {cleanup.isError && <Alert kind="error">{(cleanup.error as Error).message}</Alert>}
+    <button className="btn btn-primary" onClick={runCleanup} disabled={cleanup.isPending}>{cleanup.isPending ? 'Removing test activity…' : 'Remove Hannath test messages and class requests'}</button>
+  </section>;
+}
+
 function AdminInner() {
   const q = useQuery<any>({ queryKey: keys.adminData, queryFn: () => apiFetch('/admin/data'), refetchInterval: 60000 });
   const recognitionQueue = useQuery<any[]>({ queryKey: ['admin-recognition'], queryFn: () => apiFetch('/admin/recognition'), refetchInterval: 30000, retry: false });
@@ -503,7 +520,7 @@ function AdminInner() {
   const d = q.data; const o = d.overview;
   const match = (name: string) => name.toLowerCase().includes(find.trim().toLowerCase());
   const recognitionPending = recognitionQueue.data?.filter(a => a.status === 'pending').length ?? 0;
-  const tabs = [['overview', 'Overview'], ['tutors', 'Tutors'], ['certificates', 'Experience Certificates'], ['recognition', `Achievements & Certificates${recognitionPending ? ` (${recognitionPending})` : ''}`], ['recognitionRecords', 'Achievement Records'], ['students', 'Students'], ['messages', 'Messages'], ['chatRecords', 'Chat Records'], ['classes', 'Classes'], ['attendanceRecords', 'Attendance Records'], ['feedback', 'Reported Reviews'], ['payments', 'Payments & bills'], ['paymentMethods', 'Payment Methods'], ['razorpay', 'Razorpay Settings'], ['issues', `Issues${o.openIssues ? ` (${o.openIssues})` : ''}`], ['contact', 'Contact Details'], ['push', 'Phone Notifications'], ['offlineOpportunities', 'Offline Opportunities'], ['policies', 'Policies']];
+  const tabs = [['overview', 'Overview'], ['tutors', 'Tutors'], ['certificates', 'Experience Certificates'], ['recognition', `Achievements & Certificates${recognitionPending ? ` (${recognitionPending})` : ''}`], ['recognitionRecords', 'Achievement Records'], ['students', 'Students'], ['messages', 'Messages'], ['chatRecords', 'Chat Records'], ['classes', 'Classes'], ['attendanceRecords', 'Attendance Records'], ['testCleanup', 'Test Data Cleanup'], ['feedback', 'Reported Reviews'], ['payments', 'Payments & bills'], ['paymentMethods', 'Payment Methods'], ['razorpay', 'Razorpay Settings'], ['issues', `Issues${o.openIssues ? ` (${o.openIssues})` : ''}`], ['contact', 'Contact Details'], ['push', 'Phone Notifications'], ['offlineOpportunities', 'Offline Opportunities'], ['policies', 'Policies']];
   const search = <div className="filter-row"><input className="input" placeholder="Search by name…" value={find} onChange={(e) => setFind(e.target.value)} /></div>;
   return (
     <>
@@ -551,6 +568,7 @@ function AdminInner() {
 
       {tab === 'classes' && <ClassesTab data={d} />}
       {tab === 'attendanceRecords' && <AttendanceRecordsTab data={d} />}
+      {tab === 'testCleanup' && <TestDataCleanupTab />}
       {tab === 'feedback' && <FeedbackReportsTab />}
       {tab === 'messages' && <AdminMessagesTab data={d} />}
       {tab === 'chatRecords' && <ChatRecordsTab />}
