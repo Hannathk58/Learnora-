@@ -5,6 +5,7 @@ export type LearnoraPaymentMethod = {
   name: string;
   instructions: string;
   upiId?: string;
+  qrCodeDataUrl?: string;
   enabled: boolean;
 };
 
