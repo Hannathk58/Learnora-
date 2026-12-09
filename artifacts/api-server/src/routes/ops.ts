@@ -15,6 +15,7 @@ import {
   razorpaySettingsTable,
   tutorPayoutsTable,
   policiesTable,
+  languagesTable,
 } from "@workspace/db";
 import { getCurrentProfile, requireAuth } from "../lib/auth";
 import { notify } from "../lib/notify";
