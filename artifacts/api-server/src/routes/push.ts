@@ -43,10 +43,6 @@ router.post("/push/subscribe", requireAuth, async (req, res): Promise<void> => {
     res.status(404).json({ error: "Complete your Learnora profile first." });
     return;
   }
-  if (profile.role !== "tutor") {
-    res.status(403).json({ error: "Only tutor accounts can enable these alerts." });
-    return;
-  }
   const sub = req.body?.subscription;
   const endpoint = typeof sub?.endpoint === "string" ? sub.endpoint : "";
   const p256dh = typeof sub?.keys?.p256dh === "string" ? sub.keys.p256dh : "";
