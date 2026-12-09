@@ -252,9 +252,11 @@ router.post("/admin/cleanup-hannath-test-data", requireAdmin, async (_req, res):
   }
   const student = students[0];
   const tutorProfile = tutors[0];
-  const [tutorRows] = await Promise.all([
-    db.select().from(tutorsTable).where(eq(tutorsTable.profileId, tutorProfile.id)).limit(1),
-  ]);
+  const [tutorRows] = await db
+    .select()
+    .from(tutorsTable)
+    .where(eq(tutorsTable.profileId, tutorProfile.id))
+    .limit(1);
   if (!tutorRows) {
     res.status(409).json({ error: "Cleanup stopped: the Hannath Tutor profile could not be matched safely." });
     return;
