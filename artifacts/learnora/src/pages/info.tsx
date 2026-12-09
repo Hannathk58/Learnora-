@@ -1,34 +1,79 @@
 import { Link } from 'wouter';
-import { Bell, BriefcaseBusiness, GraduationCap, HeartHandshake, IndianRupee, LifeBuoy, MessageCircle, Search, ShieldCheck, UserRound } from 'lucide-react';
+import { Award, Bell, BookOpen, BriefcaseBusiness, CheckCircle2, GraduationCap, HeartHandshake, MessageCircle, Search, ShieldCheck, Star, UserRound } from 'lucide-react';
 import { ContactSection, PageHead, Shell } from '@/components/kit';
 
-const steps = [
-  { Icon: UserRound, title: 'Create your profile', body: 'Join as a Student, Parent / Guardian or Tutor. Tutors only add their qualifications, experience (if any) and anything else they want to share.' },
-  { Icon: Search, title: 'Search or post a requirement', body: 'Students and parents search for tutors. Tutors browse student requirements and apply for free.' },
-  { Icon: MessageCircle, title: 'Message and request classes', body: 'Send a message or a class request (including a free demo). Messages and class requests appear in your Profile, and you also get a notification.' },
-  { Icon: Bell, title: 'Track everything in one place', body: 'Open My Profile to see class requests, messages, notifications and applications together.' },
-  { Icon: LifeBuoy, title: 'Get help any time', body: 'Report a problem from your profile (Help tab) or contact us directly. The Learnora team will look into it.' },
-];
+function GuideStep({ number, title, children }: { number: number; title: string; children: React.ReactNode }) {
+  return (
+    <div className="card item">
+      <span className="role-icon"><b>{number}</b></span>
+      <div className="item-body"><h3>{title}</h3><div className="muted">{children}</div></div>
+    </div>
+  );
+}
 
 export function GuidePage() {
   return (
     <Shell>
       <div className="page-wrap page page-narrow">
-        <PageHead title="How Learnora works" sub="Five simple steps for students, parents and tutors." />
+        <PageHead title="How Learnora works" sub="Simple steps for students, parents and tutors. This guide is open to everyone." />
         <div className="stack">
-          {steps.map(({ Icon, title, body }, i) => (
-            <div className="card item" key={title}>
-              <span className="role-icon"><Icon size={22} /></span>
-              <div className="item-body"><h3>{i + 1}. {title}</h3><p className="muted">{body}</p></div>
-            </div>
-          ))}
-          <div className="card item">
-            <span className="role-icon"><IndianRupee size={22} /></span>
-            <div className="item-body"><h3>Fees</h3><p className="muted">Applying as a tutor is free. Learnora keeps 5% of each payment and 95% goes to the tutor. Payments are recorded by the Learnora team; there is no online payment gateway yet.</p></div>
+          <div className="card">
+            <div className="row" style={{ alignItems: 'center' }}><GraduationCap size={25} /><h2>For Students & Parents</h2></div>
+            <GuideStep number={1} title="Create an account">
+              <p>Sign up and choose Student or Parent / Guardian. Complete your profile.</p>
+            </GuideStep>
+            <GuideStep number={2} title="Find a tutor">
+              <p>Search by subject and location, or post your learning requirement with your preferred class details and timing.</p>
+            </GuideStep>
+            <GuideStep number={3} title="Choose your tutor">
+              <p>Check tutor profiles and applications, then choose a suitable tutor.</p>
+            </GuideStep>
+            <GuideStep number={4} title="Chat and attend classes">
+              <ul>
+                <li>Use Learnora Messages for all communication.</li>
+                <li>Discuss and adjust class timings to suit both parties.</li>
+                <li>Attend online classes through Google Meet using the link shared by your tutor.</li>
+                <li><strong>Make all class fee payments only through the Learnora app, using the payment options shown there.</strong></li>
+              </ul>
+            </GuideStep>
+            <GuideStep number={5} title="Collect stickers">
+              <p>Your tutor can award you stickers after classes. Collect all 15 stickers in a collection to unlock the next collection.</p>
+            </GuideStep>
+            <GuideStep number={6} title="Earn achievements">
+              <p>Complete classes to unlock achievement badges. Reach special milestones to earn appreciation certificates. Your earned achievements stay on your profile.</p>
+            </GuideStep>
           </div>
+
+          <div className="card">
+            <div className="row" style={{ alignItems: 'center' }}><BriefcaseBusiness size={25} /><h2>For Tutors</h2></div>
+            <GuideStep number={1} title="Create an account">
+              <p>Sign up and choose Tutor. Add your qualifications, subjects and other details. Freshers are welcome!</p>
+            </GuideStep>
+            <GuideStep number={2} title="Find students">
+              <p>Search for student requirements and apply. Get notifications when students post new requirements.</p>
+            </GuideStep>
+            <GuideStep number={3} title="Chat and teach">
+              <ul>
+                <li>Use Learnora Messages for all communication with students or parents.</li>
+                <li>Discuss and adjust class timings to suit both parties.</li>
+                <li>Conduct online classes through Google Meet and share the meeting link.</li>
+                <li><strong>Receive all class fee payments only through the Learnora app.</strong></li>
+              </ul>
+            </GuideStep>
+            <GuideStep number={4} title="Award stickers">
+              <p>Find your student by name in the sticker section. Award stickers after classes and help students unlock new collections.</p>
+            </GuideStep>
+            <GuideStep number={5} title="Earn achievements">
+              <p>Earn badges and appreciation certificates as you reach teaching milestones. Become eligible for the Learnora Experience Certificate after 100 verified teaching hours, subject to approval.</p>
+            </GuideStep>
+            <GuideStep number={6} title="Check your payments">
+              <p>View your payment bills in your tutor account and track your teaching hours and progress.</p>
+            </GuideStep>
+          </div>
+
           <div className="card item">
-            <span className="role-icon"><ShieldCheck size={22} /></span>
-            <div className="item-body"><h3>Stay safe</h3><p className="muted">Keep personal details private, and never share passwords or sensitive documents in messages.</p></div>
+            <span className="role-icon"><MessageCircle size={22} /></span>
+            <div className="item-body"><h3>A reminder for everyone</h3><p className="muted">Use Learnora Messages for all important communication. Be punctual, communicate clearly and enjoy learning and teaching with Learnora!</p><p><strong>Learnora – Learn. Teach. Grow.</strong></p></div>
           </div>
           <div className="row">
             <Link href="/sign-up?role=student" className="btn btn-primary"><GraduationCap size={18} />Join as Student</Link>
