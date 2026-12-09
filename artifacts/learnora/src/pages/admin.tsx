@@ -180,6 +180,28 @@ function PaymentMethodsTab() {
   </div>;
 }
 
+function RazorpaySettingsTab() {
+  type Settings = { enabled: boolean; requestedEnabled: boolean; mode: 'test' | 'live'; credentialsConfigured: boolean; platformFeePercent: number };
+  const q = useQuery<Settings>({ queryKey: ['admin-razorpay-settings'], queryFn: () => apiFetch('/admin/razorpay-settings'), retry: false });
+  const [enabled, setEnabled] = useState(false);
+  const [mode, setMode] = useState<'test' | 'live'>('test');
+  useEffect(() => { if (q.data) { setEnabled(q.data.requestedEnabled); setMode(q.data.mode); } }, [q.data]);
+  const save = useAction((v: { enabled: boolean; mode: 'test' | 'live' }) => apiFetch('/admin/razorpay-settings', { method: 'PUT', body: JSON.stringify(v) }), [['admin-razorpay-settings']]);
+  if (q.isLoading) return <Loading count={1} />;
+  if (q.isError) return <ErrorBox message="Could not load Razorpay settings." retry={() => q.refetch()} />;
+  return <div className="card form-card">
+    <h2 style={{ fontSize: 19 }}>Razorpay – future online payments</h2>
+    <p className="muted">Prepared for future connection. Your existing manual payment records and payment methods continue to work.</p>
+    {q.data?.credentialsConfigured ? <Alert kind="ok"><Check size={16} />Razorpay server credentials are present.</Alert> : <Alert kind="info">Not connected yet. Later, add RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET privately in Render → Learnora → Environment. Never put the secret key in this page or GitHub.</Alert>}
+    <div className="field"><label>Gateway mode</label><select value={mode} onChange={e => setMode(e.target.value as 'test' | 'live')}><option value="test">Test mode</option><option value="live">Live mode</option></select></div>
+    <label className="check"><input type="checkbox" checked={enabled} onChange={e => setEnabled(e.target.checked)} />Enable Razorpay when credentials are configured</label>
+    <p className="muted small">Learnora platform fee remains 5%. This setting saves readiness preferences only; checkout and automatic payment verification are not active yet.</p>
+    {save.isSuccess && <Alert kind="ok"><Check size={16} />Razorpay settings saved.</Alert>}
+    {save.isError && <Alert kind="error">{(save.error as Error).message}</Alert>}
+    <button className="btn btn-primary" disabled={save.isPending} onClick={() => save.mutate({ enabled, mode })}>{save.isPending ? 'Saving…' : 'Save Razorpay settings'}</button>
+  </div>;
+}
+
 function PushSetupTab() {
   const status = useQuery<{ configured: boolean }>({
     queryKey: ['admin-push-key-status'],
@@ -408,7 +430,7 @@ function AdminInner() {
   const d = q.data; const o = d.overview;
   const match = (name: string) => name.toLowerCase().includes(find.trim().toLowerCase());
   const recognitionPending = recognitionQueue.data?.filter(a => a.status === 'pending').length ?? 0;
-  const tabs = [['overview', 'Overview'], ['tutors', 'Tutors'], ['certificates', 'Experience Certificates'], ['recognition', `Achievements & Certificates${recognitionPending ? ` (${recognitionPending})` : ''}`], ['recognitionRecords', 'Achievement Records'], ['students', 'Students'], ['messages', 'Messages'], ['chatRecords', 'Chat Records'], ['classes', 'Classes'], ['feedback', 'Reported Reviews'], ['payments', 'Payments & bills'], ['paymentMethods', 'Payment Methods'], ['issues', `Issues${o.openIssues ? ` (${o.openIssues})` : ''}`], ['contact', 'Contact Details'], ['push', 'Phone Notifications'], ['offlineOpportunities', 'Offline Opportunities']];
+  const tabs = [['overview', 'Overview'], ['tutors', 'Tutors'], ['certificates', 'Experience Certificates'], ['recognition', `Achievements & Certificates${recognitionPending ? ` (${recognitionPending})` : ''}`], ['recognitionRecords', 'Achievement Records'], ['students', 'Students'], ['messages', 'Messages'], ['chatRecords', 'Chat Records'], ['classes', 'Classes'], ['feedback', 'Reported Reviews'], ['payments', 'Payments & bills'], ['paymentMethods', 'Payment Methods'], ['razorpay', 'Razorpay Settings'], ['issues', `Issues${o.openIssues ? ` (${o.openIssues})` : ''}`], ['contact', 'Contact Details'], ['push', 'Phone Notifications'], ['offlineOpportunities', 'Offline Opportunities']];
   const search = <div className="filter-row"><input className="input" placeholder="Search by name…" value={find} onChange={(e) => setFind(e.target.value)} /></div>;
   return (
     <>
@@ -462,7 +484,7 @@ function AdminInner() {
       {tab === 'recognition' && <RecognitionTab />}
       {tab === 'recognitionRecords' && <RecognitionRecordsTab />}
       {tab === 'payments' && <PaymentsTab data={d} />}
-      {tab === 'paymentMethods' && <PaymentMethodsTab />}
+      {tab === 'paymentMethods' && <PaymentMethodsTab />}\n      {tab === 'razorpay' && <RazorpaySettingsTab />}
       {tab === 'issues' && (d.issues.length ? <div className="stack">{d.issues.map((i: any) => <IssueCard key={i.id} i={i} />)}</div> : <Empty title="No problems reported" body="Reports from students and tutors appear here." />)}
       {tab === 'contact' && <ContactDetailsTab />}
       {tab === 'push' && <PushSetupTab />}
