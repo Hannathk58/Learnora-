@@ -1,4 +1,4 @@
-import { and, desc, eq, or } from "drizzle-orm";
+import { and, desc, eq, ilike, or } from "drizzle-orm";
 import { Router, type IRouter } from "express";
 import {
   accountProfilesTable,
@@ -243,7 +243,7 @@ router.get("/admin/chat-records", requireAdmin, async (_req, res): Promise<void>
 /** One-time cleanup of the owner's two explicitly named test accounts. Accounts and payments are never deleted. */
 router.post("/admin/cleanup-hannath-test-data", requireAdmin, async (_req, res): Promise<void> => {
   const [students, tutors] = await Promise.all([
-    db.select().from(accountProfilesTable).where(and(eq(accountProfilesTable.displayName, "Hannath"), eq(accountProfilesTable.role, "student"))),
+    db.select().from(accountProfilesTable).where(and(ilike(accountProfilesTable.displayName, "%hannath%"), eq(accountProfilesTable.role, "student"))),
     db.select().from(accountProfilesTable).where(and(eq(accountProfilesTable.displayName, "Hannath"), eq(accountProfilesTable.role, "tutor"))),
   ]);
   if (students.length !== 1 || tutors.length !== 1) {
