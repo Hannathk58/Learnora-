@@ -35,8 +35,8 @@ export function useIsAdmin(enabled = true) {
   const q = useQuery<{ isAdmin: boolean }>({ queryKey: keys.adminMe, queryFn: () => apiFetch('/admin/me'), enabled, retry: false, staleTime: 5 * 60 * 1000 });
   return Boolean(q.data?.isAdmin);
 }
-export const useMessages = () => useQuery<ChatMessage[]>({ queryKey: keys.messages, queryFn: () => apiFetch('/messages'), retry: false });
-export const useNotifications = () => useQuery<Notice[]>({ queryKey: keys.notifications, queryFn: () => apiFetch('/notifications'), retry: false });
+export const useMessages = () => useQuery<ChatMessage[]>({ queryKey: keys.messages, queryFn: () => apiFetch('/messages'), refetchInterval: 5000, retry: false });
+export const useNotifications = () => useQuery<Notice[]>({ queryKey: keys.notifications, queryFn: () => apiFetch('/notifications'), refetchInterval: 15000, retry: false });
 export const useClasses = () => useQuery<ClassItem[]>({ queryKey: keys.classes, queryFn: () => apiFetch('/classes'), retry: false });
 export const useIssues = () => useQuery<IssueItem[]>({ queryKey: keys.issues, queryFn: () => apiFetch('/issues'), retry: false });
 
