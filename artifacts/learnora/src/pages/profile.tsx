@@ -196,6 +196,15 @@ function ClassesTab({ role }: { role: string }) {
 }
 
 /* ================= Messages ================= */
+function MessageBody({ body }: { body: string }) {
+  const parts = body.split(/(https?:\\/\\/[^\\s]+)/g);
+  return <>{parts.map((part, index) => /^https?:\\/\\//i.test(part) ? (
+    <span key={index} style={{ display: 'inline-flex', alignItems: 'center', flexWrap: 'wrap', gap: 6 }}>
+      <a href={part} target="_blank" rel="noopener noreferrer" style={{ color: 'var(--primary)', textDecoration: 'underline', overflowWrap: 'anywhere' }}>{part}</a>
+      <button type="button" className="btn btn-ghost btn-sm" onClick={() => { void navigator.clipboard?.writeText(part); }}>Copy link</button>
+    </span>
+  ) : part)}</>;
+}
 function MessagesTab() {
   const q = useMessages();
   const search = useSearch();
@@ -228,9 +237,9 @@ function MessagesTab() {
       {current && (
         <div className="card chat-pane">
           <strong>{current.name}</strong>
-          <div className="bubbles">{current.items.map((m) => <div key={m.id} className={`bubble ${m.fromMe ? 'me' : ''}`}>{m.body}<small>{when(m.createdAt)}</small></div>)}</div>
+          <div className="bubbles">{current.items.map((m) => <div key={m.id} className={`bubble ${m.fromMe ? 'me' : ''}`}><MessageBody body={m.body} /><small>{when(m.createdAt)}</small></div>)}</div>
           <form className="row" style={{ flexWrap: 'nowrap' }} onSubmit={(e) => { e.preventDefault(); if (!text.trim()) return; send.mutate({ toProfileId: current.id, body: text }, { onSuccess: () => setText('') }); }}>
-            <input className="input grow" value={text} onChange={(e) => setText(e.target.value)} placeholder="Write a reply…" maxLength={2000} />
+            <input className="input grow" value={text} onChange={(e) => setText(e.target.value)} placeholder="Write a message or paste a Google Meet link…" maxLength={2000} />
             <button className="btn btn-primary" disabled={send.isPending || !text.trim()}><Send size={16} />Send</button>
           </form>
           {send.isError && <Alert kind="error">{(send.error as Error).message}</Alert>}
