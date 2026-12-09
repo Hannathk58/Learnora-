@@ -308,6 +308,7 @@ router.patch("/admin/payments/:id", requireAdmin, async (req, res): Promise<void
     res.status(400).json({ error: "Invalid payment status." });
     return;
   }
+  const [previousPayment] = await db.select().from(paymentsTable).where(eq(paymentsTable.id, String(req.params.id))).limit(1);
   const [payment] = await db
     .update(paymentsTable)
     .set({ status })
@@ -317,7 +318,7 @@ router.patch("/admin/payments/:id", requireAdmin, async (req, res): Promise<void
     res.status(404).json({ error: "Payment not found." });
     return;
   }
-  if (status === "received" && payment.status !== "received") {
+  if (status === "received" && previousPayment?.status !== "received") {
     await notify(payment.studentProfileId, "Payment confirmed", `Your payment of ₹${payment.amount} has been verified by Learnora. Bill ${payment.billNumber} is ready.`, "general", "/profile?tab=notices");
     await db.insert(messagesTable).values({ fromProfileId: payment.studentProfileId, toProfileId: payment.studentProfileId, body: `Learnora payment confirmation: ₹${payment.amount} received. Bill: ${payment.billNumber}. Method: ${payment.method || "—"}. Learnora fee (5%): ₹${payment.platformFee}. Tutor share (95%): ₹${payment.tutorShare}. You can ask Learnora Admin to share the official bill.` });
   }
