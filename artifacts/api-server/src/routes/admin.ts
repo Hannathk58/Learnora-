@@ -261,7 +261,13 @@ router.get("/admin/chat-records", requireAdmin, async (_req, res): Promise<void>
 
   const ownedRequirements = await db.select({ id: requirementsTable.id })
     .from(requirementsTable).where(eq(requirementsTable.ownerProfileId, student.id));
-  const requirementIds = ownedRequirements.map((r) => r.id);
+  const ownedRequirementIds = ownedRequirements.map((r) => r.id);
+  const tutorApplications = ownedRequirementIds.length
+    ? await db.select({ requirementId: applicationsTable.requirementId })
+        .from(applicationsTable)
+        .where(and(inArray(applicationsTable.requirementId, ownedRequirementIds), eq(applicationsTable.tutorId, tutor.id)))
+    : [];
+  const requirementIds = [...new Set(tutorApplications.map((a) => a.requirementId))];
 
   const removedMessages = await db.delete(messagesTable).where(or(
     and(eq(messagesTable.fromProfileId, student.id), eq(messagesTable.toProfileId, tutorProfile.id)),
