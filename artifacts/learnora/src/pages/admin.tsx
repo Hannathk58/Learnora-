@@ -480,7 +480,7 @@ function AdminInner() {
   const d = q.data; const o = d.overview;
   const match = (name: string) => name.toLowerCase().includes(find.trim().toLowerCase());
   const recognitionPending = recognitionQueue.data?.filter(a => a.status === 'pending').length ?? 0;
-  const tabs = [['overview', 'Overview'], ['tutors', 'Tutors'], ['certificates', 'Experience Certificates'], ['recognition', `Achievements & Certificates${recognitionPending ? ` (${recognitionPending})` : ''}`], ['recognitionRecords', 'Achievement Records'], ['students', 'Students'], ['messages', 'Messages'], ['chatRecords', 'Chat Records'], ['classes', 'Classes'], ['feedback', 'Reported Reviews'], ['payments', 'Payments & bills'], ['paymentMethods', 'Payment Methods'], ['razorpay', 'Razorpay Settings'], ['issues', `Issues${o.openIssues ? ` (${o.openIssues})` : ''}`], ['contact', 'Contact Details'], ['push', 'Phone Notifications'], ['offlineOpportunities', 'Offline Opportunities'], ['policies', 'Policies'], ['languages', 'Languages']];
+  const tabs = [['overview', 'Overview'], ['tutors', 'Tutors'], ['certificates', 'Experience Certificates'], ['recognition', `Achievements & Certificates${recognitionPending ? ` (${recognitionPending})` : ''}`], ['recognitionRecords', 'Achievement Records'], ['students', 'Students'], ['messages', 'Messages'], ['chatRecords', 'Chat Records'], ['classes', 'Classes'], ['feedback', 'Reported Reviews'], ['payments', 'Payments & bills'], ['paymentMethods', 'Payment Methods'], ['razorpay', 'Razorpay Settings'], ['issues', `Issues${o.openIssues ? ` (${o.openIssues})` : ''}`], ['contact', 'Contact Details'], ['push', 'Phone Notifications'], ['offlineOpportunities', 'Offline Opportunities'], ['policies', 'Policies']];
   const search = <div className="filter-row"><input className="input" placeholder="Search by name…" value={find} onChange={(e) => setFind(e.target.value)} /></div>;
   return (
     <>
@@ -540,8 +540,7 @@ function AdminInner() {
       {tab === 'contact' && <ContactDetailsTab />}
       {tab === 'push' && <PushSetupTab />}
       {tab === 'offlineOpportunities' && <OfflineOpportunitiesTab />}
-      {tab === 'policies' && <PoliciesTab />}\n      {tab === 'languages' && <LanguagesTab />}
-    </>
+      {tab === 'policies' && <PoliciesTab />}\n    </>
   );
 }
 
@@ -579,47 +578,6 @@ function PoliciesTab() {
   </form>;
 }
 
-
-function LanguagesTab() {
-  const q = useQuery<any[]>({ queryKey: ['admin-languages'], queryFn: () => apiFetch('/admin/languages'), retry: false });
-  const [code, setCode] = useState('');
-  const [name, setName] = useState('');
-  const [json, setJson] = useState('{\n  "home.title": "Home"\n}');
-  const [published, setPublished] = useState(false);
-  const save = useAction((v: any) => apiFetch('/admin/languages', { method: 'POST', body: JSON.stringify(v) }), [['admin-languages'], ['public-languages']]);
-  const choose = (item: any) => { setCode(item.code); setName(item.name); setJson(JSON.stringify(item.translations ?? {}, null, 2)); setPublished(Boolean(item.published)); };
-  const submit = (e: FormEvent) => {
-    e.preventDefault();
-    try {
-      const translations = JSON.parse(json);
-      if (!translations || Array.isArray(translations) || typeof translations !== 'object') throw new Error();
-      save.mutate({ code, name, translations, published });
-    } catch { window.alert('Translations must be valid JSON in key and value format.'); }
-  };
-  if (q.isLoading) return <Loading count={1} />;
-  if (q.isError) return <ErrorBox message="Could not load languages." retry={() => q.refetch()} />;
-  return <div className="stack">
-    <section className="card form-card stack">
-      <h2>Language manager</h2>
-      <p className="muted">Add a language once, then enter translations using the app's text keys. Save as draft first; publish only when the translations are complete. Published languages become available through Learnora's language API.</p>
-      <div className="stack">
-        <strong>Existing languages</strong>
-        {q.data?.length ? q.data.map((item: any) => <button type="button" key={item.code} className="btn btn-soft" onClick={() => choose(item)}>{item.name} ({item.code}) · {item.published ? 'Published' : 'Draft'}</button>) : <p className="muted small">No languages added yet.</p>}
-      </div>
-      <form className="stack" onSubmit={submit}>
-        <div className="field-row">
-          <div className="field"><label>Language code</label><input className="input" required maxLength={20} value={code} onChange={e => setCode(e.target.value.toLowerCase())} placeholder="ml, hi, fr..." /></div>
-          <div className="field"><label>Language name</label><input className="input" required maxLength={80} value={name} onChange={e => setName(e.target.value)} placeholder="Malayalam" /></div>
-        </div>
-        <div className="field"><label>Translations (JSON)</label><textarea className="input" rows={14} value={json} onChange={e => setJson(e.target.value)} spellCheck={false} /><small>Example: "home.title": "Home". Use the exact text keys supplied by the app.</small></div>
-        <label className="row" style={{ gap: 10, alignItems: 'center' }}><input type="checkbox" checked={published} onChange={e => setPublished(e.target.checked)} /><strong>Publish this language</strong></label>
-        <div className="row"><button className="btn btn-primary" type="submit" disabled={save.isPending}>Save language</button><button className="btn btn-ghost" type="button" onClick={() => { setCode(''); setName(''); setJson('{}'); setPublished(false); }}>New language</button></div>
-        {save.isSuccess && <Alert kind="ok">Language saved.</Alert>}
-        {save.isError && <Alert kind="error">{(save.error as Error).message}</Alert>}
-      </form>
-    </section>
-  </div>;
-}
 
 /** Only the app owner (ADMIN_EMAILS) can open this page. Everyone else sees "not found". */
 export default function AdminPage() {
