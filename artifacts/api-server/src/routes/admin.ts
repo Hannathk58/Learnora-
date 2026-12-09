@@ -524,10 +524,7 @@ router.get("/admin/recognition/records", requireAdmin, async (_req, res): Promis
 /** Razorpay is prepared but stays off until the owner adds server-side credentials. */
 function razorpayCredentialsConfigured(mode: string) {
   const prefix = mode === "live" ? "RAZORPAY_LIVE" : "RAZORPAY_TEST";
-  return Boolean(
-    (process.env[`${prefix}_KEY_ID`] && process.env[`${prefix}_KEY_SECRET`]) ||
-    (process.env.RAZORPAY_KEY_ID && process.env.RAZORPAY_KEY_SECRET)
-  );
+  return Boolean(process.env[`${prefix}_KEY_ID`] && process.env[`${prefix}_KEY_SECRET`]);
 }
 
 router.get("/admin/razorpay-settings", requireAdmin, async (_req, res): Promise<void> => {
