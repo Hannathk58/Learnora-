@@ -1,4 +1,4 @@
-import { desc, eq } from "drizzle-orm";
+import { and, desc, eq, or } from "drizzle-orm";
 import { Router, type IRouter } from "express";
 import {
   accountProfilesTable,
@@ -237,6 +237,39 @@ router.get("/admin/chat-records", requireAdmin, async (_req, res): Promise<void>
     body: m.body,
     createdAt: m.createdAt.toISOString(),
   })));
+});
+
+
+/** One-time cleanup of the owner's two explicitly named test accounts. Accounts and payments are never deleted. */
+router.post("/admin/cleanup-hannath-test-data", requireAdmin, async (_req, res): Promise<void> => {
+  const [students, tutors] = await Promise.all([
+    db.select().from(accountProfilesTable).where(and(eq(accountProfilesTable.displayName, "Hannath"), eq(accountProfilesTable.role, "student"))),
+    db.select().from(accountProfilesTable).where(and(eq(accountProfilesTable.displayName, "Hannath"), eq(accountProfilesTable.role, "tutor"))),
+  ]);
+  if (students.length !== 1 || tutors.length !== 1) {
+    res.status(409).json({ error: "Cleanup stopped for safety: Learnora must find exactly one Student account and one Tutor account named Hannath." });
+    return;
+  }
+  const student = students[0];
+  const tutorProfile = tutors[0];
+  const [tutorRows] = await Promise.all([
+    db.select().from(tutorsTable).where(eq(tutorsTable.profileId, tutorProfile.id)).limit(1),
+  ]);
+  if (!tutorRows) {
+    res.status(409).json({ error: "Cleanup stopped: the Hannath Tutor profile could not be matched safely." });
+    return;
+  }
+  const [removedMessages, removedClasses] = await Promise.all([
+    db.delete(messagesTable).where(or(
+      and(eq(messagesTable.fromProfileId, student.id), eq(messagesTable.toProfileId, tutorProfile.id)),
+      and(eq(messagesTable.fromProfileId, tutorProfile.id), eq(messagesTable.toProfileId, student.id)),
+    )).returning({ id: messagesTable.id }),
+    db.delete(classSessionsTable).where(and(
+      eq(classSessionsTable.studentProfileId, student.id),
+      eq(classSessionsTable.tutorId, tutorRows.id),
+    )).returning({ id: classSessionsTable.id }),
+  ]);
+  res.json({ success: true, removedMessages: removedMessages.length, removedClassRequests: removedClasses.length, accountsKept: true, paymentsKept: true });
 });
 
 router.patch("/admin/classes/:id", requireAdmin, async (req, res): Promise<void> => {
