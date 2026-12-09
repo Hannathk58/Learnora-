@@ -74,8 +74,8 @@ export const classSessionsTable = pgTable(
 );
 
 /**
- * Payment records. No payment gateway is connected, so the owner records
- * payments by hand on the Admin page. 5% platform fee / 95% tutor share.
+ * Payment records for manual payments and verified online gateway payments.
+ * 5% platform fee / 95% tutor share.
  */
 export const paymentsTable = pgTable(
   "learnora_payments",
