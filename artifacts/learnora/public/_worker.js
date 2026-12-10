@@ -40,7 +40,7 @@ export default {
       for (const cookie of cookies) {
         responseHeaders.append(
           "set-cookie",
-          cookie.replace(/;\\s*domain=[^;]+/i, ""),
+          cookie.replace(/;\s*domain=[^;]+/i, ""),
         );
       }
     }
