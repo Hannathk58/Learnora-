@@ -24,11 +24,11 @@ router.post("/admin/push-keys/generate", requireAdmin, (_req, res) => {
     res.json({
       publicKey: encode(ecdh.getPublicKey()),
       privateKey: encode(ecdh.getPrivateKey()),
-      subject: "mailto:learnora.support2026@gmail.com",
+      subject: "mailto:Class Avenue.support2026@gmail.com",
       warning: "Copy the private key directly into Render environment settings. Never share it in a chat or public place. This key is shown only once.",
     });
   } catch (error) {
-    console.error("[Learnora] VAPID key generation failed:", error);
+    console.error("[Class Avenue] VAPID key generation failed:", error);
     res.status(500).json({ error: "The server could not generate push keys. Check the Render logs for the detailed error." });
   }
 });
@@ -40,7 +40,7 @@ router.get("/push/public-key", (_req, res) => {
 router.post("/push/subscribe", requireAuth, async (req, res): Promise<void> => {
   const profile = await getCurrentProfile(res);
   if (!profile) {
-    res.status(404).json({ error: "Complete your Learnora profile first." });
+    res.status(404).json({ error: "Complete your Class Avenue profile first." });
     return;
   }
   const sub = req.body?.subscription;
@@ -77,7 +77,7 @@ router.post("/push/subscribe", requireAuth, async (req, res): Promise<void> => {
 router.delete("/push/subscribe", requireAuth, async (req, res): Promise<void> => {
   const profile = await getCurrentProfile(res);
   if (!profile) {
-    res.status(404).json({ error: "Complete your Learnora profile first." });
+    res.status(404).json({ error: "Complete your Class Avenue profile first." });
     return;
   }
   const endpoint = typeof req.body?.endpoint === "string" ? req.body.endpoint : "";
