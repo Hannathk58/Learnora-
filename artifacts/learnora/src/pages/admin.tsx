@@ -26,14 +26,14 @@ function Bill({ p, onClose }: { p: any; onClose: () => void }) {
       <div className="modal" onClick={(e) => e.stopPropagation()}>
         <div className="row-between" style={{ marginBottom: 14 }}><h2>Bill</h2><button className="icon-btn" onClick={onClose} aria-label="Close"><X size={18} /></button></div>
         <div className="bill">
-          <div className="row-between"><strong style={{ fontSize: 20 }}>learnora.</strong><span className="muted">{p.billNumber}</span></div>
+          <div className="row-between"><strong style={{ fontSize: 20 }}>Class Avenue.</strong><span className="muted">{p.billNumber}</span></div>
           <p className="muted small">Date: {fmtDate(p.createdAt)}</p>
           <table>
             <tbody>
               <tr><td>Student / Parent</td><td>{p.studentName}</td></tr>
               <tr><td>Tutor</td><td>{p.tutorName}</td></tr>
               <tr><td>Amount paid</td><td>{money(p.amount)}</td></tr>
-              <tr><td>Learnora fee (5%)</td><td>{money(p.platformFee)}</td></tr>
+              <tr><td>Class Avenue fee (5%)</td><td>{money(p.platformFee)}</td></tr>
               <tr><td>Tutor share (95%)</td><td>{money(p.tutorShare)}</td></tr>
               <tr><td>Status</td><td>{PAY_LABEL[p.status] ?? p.status}</td></tr>
               {p.method && <tr><td>Method</td><td>{p.method}</td></tr>}
@@ -79,12 +79,12 @@ function PaymentsTab({ data }: { data: any }) {
             <div className="field"><label>Tutor</label><select required value={f.tutorId} onChange={(e) => setF({ ...f, tutorId: e.target.value })}><option value="">Choose…</option>{data.tutors.map((t: any) => <option key={t.tutorId} value={t.tutorId}>{t.name}</option>)}</select></div>
           </div>
           <div className="field-row">
-            <div className="field"><label>Amount received (₹)</label><input required type="number" min="1" step="0.01" value={f.amount} onChange={(e) => setF({ ...f, amount: e.target.value })} /><small>5% Learnora fee and 95% tutor share are calculated.</small></div>
+            <div className="field"><label>Amount received (₹)</label><input required type="number" min="1" step="0.01" value={f.amount} onChange={(e) => setF({ ...f, amount: e.target.value })} /><small>5% Class Avenue fee and 95% tutor share are calculated.</small></div>
             <div className="field"><label>Payment status</label><select value={f.status} onChange={(e) => setF({ ...f, status: e.target.value })}>{Object.entries(PAY_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></div>
           </div>
           {Number(f.amount) > 0 && Number.isFinite(Number(f.amount)) && <div className="card form-card" style={{ padding: 14, marginTop: 4 }}>
             <strong>Payment split</strong>
-            <div className="row-between" style={{ marginTop: 8 }}><span>Learnora (5%)</span><strong>{money(Math.round(Number(f.amount) * 0.05 * 100) / 100)}</strong></div>
+            <div className="row-between" style={{ marginTop: 8 }}><span>Class Avenue (5%)</span><strong>{money(Math.round(Number(f.amount) * 0.05 * 100) / 100)}</strong></div>
             <div className="row-between"><span>Tutor share (95%)</span><strong>{money(Math.round(Number(f.amount) * 0.95 * 100) / 100)}</strong></div>
           </div>}
           <div className="field-row">
@@ -96,7 +96,7 @@ function PaymentsTab({ data }: { data: any }) {
           <button className="btn btn-primary" disabled={add.isPending}>{add.isPending ? 'Saving…' : 'Save received payment & create bill'}</button>
         </form>
         <h3>Student / Parent payment bills ({data.payments.length})</h3>
-        <Table head={['Bill', 'Date', 'Student', 'Tutor', 'Received', 'Learnora 5%', 'Tutor 95%', 'Reference', 'Status', 'Bill actions']} empty={!data.payments.length}>
+        <Table head={['Bill', 'Date', 'Student', 'Tutor', 'Received', 'Class Avenue 5%', 'Tutor 95%', 'Reference', 'Status', 'Bill actions']} empty={!data.payments.length}>
           {data.payments.map((p: any) => <tr key={p.id}>
             <td><strong>{p.billNumber}</strong></td><td>{fmtDate(p.createdAt)}</td><td>{p.studentName}</td><td>{p.tutorName}</td>
             <td>{money(p.amount)}</td><td>{money(p.platformFee)}</td><td>{money(p.tutorShare)}</td><td>{p.paymentReference || '—'}</td>
@@ -104,14 +104,14 @@ function PaymentsTab({ data }: { data: any }) {
             <td><div className="row" style={{ gap: 6, flexWrap: 'wrap' }}><button className="btn btn-soft btn-sm" onClick={() => setBill(p)}>View / print</button>{p.status !== 'pending' && <button className="btn btn-soft btn-sm" disabled={shareBill.isPending} onClick={() => shareBill.mutate(p.id)}>Share bill</button>}</div></td>
           </tr>)}
         </Table>
-        {shareBill.isSuccess && <Alert kind="ok">Student bill shared in Learnora messages.</Alert>}
+        {shareBill.isSuccess && <Alert kind="ok">Student bill shared in Class Avenue messages.</Alert>}
         {shareBill.isError && <Alert kind="error">{(shareBill.error as Error).message}</Alert>}
         {bill && <Bill p={bill} onClose={() => setBill(null)} />}
       </section>
       <hr />
       <section className="stack">
-        <h2>2. Tutor Payments — Money Paid by Learnora</h2>
-        <p className="muted">Record each actual transfer you make to a tutor. This creates a separate tutor payment bill and sends the tutor a Learnora message.</p>
+        <h2>2. Tutor Payments — Money Paid by Class Avenue</h2>
+        <p className="muted">Record each actual transfer you make to a tutor. This creates a separate tutor payment bill and sends the tutor a Class Avenue message.</p>
         <form className="card form-card" onSubmit={submitPayout}>
           <h3>Record money paid to tutor</h3>
           <div className="field"><label>Tutor</label><select required value={out.tutorId} onChange={e => setOut({ ...out, tutorId: e.target.value })}><option value="">Choose tutor…</option>{data.tutors.map((t: any) => <option key={t.tutorId} value={t.tutorId}>{t.name}</option>)}</select></div>
@@ -135,11 +135,11 @@ function PaymentsTab({ data }: { data: any }) {
         </Table>
         {payoutBill && <div className="modal-back" onClick={() => setPayoutBill(null)}><div className="modal" onClick={e => e.stopPropagation()}>
           <div className="row-between" style={{ marginBottom: 14 }}><h2>Tutor payment bill</h2><button className="icon-btn" onClick={() => setPayoutBill(null)} aria-label="Close"><X size={18} /></button></div>
-          <div className="bill"><div className="row-between"><strong style={{ fontSize: 20 }}>learnora.</strong><span className="muted">{payoutBill.billNumber}</span></div>
+          <div className="bill"><div className="row-between"><strong style={{ fontSize: 20 }}>Class Avenue.</strong><span className="muted">{payoutBill.billNumber}</span></div>
             <p className="muted small">Date: {fmtDate(payoutBill.createdAt)}</p><table><tbody>
               <tr><td>Paid to tutor</td><td>{payoutBill.tutorName}</td></tr><tr><td>Student / parent fee source</td><td>{payoutBill.studentName || "General / multiple students"}</td></tr><tr><td>Amount paid</td><td>{money(payoutBill.amount)}</td></tr>
               <tr><td>Payment method</td><td>{payoutBill.method}</td></tr><tr><td>Transaction reference</td><td>{payoutBill.reference || '—'}</td></tr>
-              <tr><td>Note</td><td>{payoutBill.note || '—'}</td></tr><tr><td>Status</td><td>Paid by Learnora</td></tr>
+              <tr><td>Note</td><td>{payoutBill.note || '—'}</td></tr><tr><td>Status</td><td>Paid by Class Avenue</td></tr>
             </tbody></table></div>
           <button className="btn btn-primary btn-block" style={{ marginTop: 14 }} onClick={() => window.print()}><Printer size={16} />Print / save as PDF</button>
         </div></div>}
@@ -212,11 +212,11 @@ function ContactDetailsTab() {
   const submit = (e: FormEvent) => { e.preventDefault(); save.mutate(f); };
   return <form className="card form-card" onSubmit={submit}>
     <h2 style={{ fontSize: 19 }}>Public Contact Details</h2>
-    <p className="muted">These details appear on the Contact Us page. Changes are saved to Learnora.</p>
+    <p className="muted">These details appear on the Contact Us page. Changes are saved to Class Avenue.</p>
     <div className="field"><label>Phone number</label><input required value={f.phone} onChange={e => setF({...f, phone:e.target.value})} placeholder="+91..." /></div>
     <div className="field"><label>Support email</label><input required type="email" value={f.email} onChange={e => setF({...f, email:e.target.value})} /></div>
     <div className="field"><label>WhatsApp number (with country code)</label><input required value={f.whatsapp} onChange={e => setF({...f, whatsapp:e.target.value})} placeholder="91..." /></div>
-    <div className="field"><label>Instagram username</label><input required value={f.instagram} onChange={e => setF({...f, instagram:e.target.value.replace(/^@/, '')})} placeholder="learnora..." /></div>
+    <div className="field"><label>Instagram username</label><input required value={f.instagram} onChange={e => setF({...f, instagram:e.target.value.replace(/^@/, '')})} placeholder="Class Avenue..." /></div>
     {save.isSuccess && <Alert kind="ok"><Check size={16} />Contact details saved successfully.</Alert>}
     {save.isError && <Alert kind="error">{(save.error as Error).message}</Alert>}
     <button className="btn btn-primary" disabled={save.isPending}>{save.isPending ? 'Saving…' : 'Save contact details'}</button>
@@ -265,10 +265,10 @@ function RazorpaySettingsTab() {
   return <div className="card form-card">
     <h2 style={{ fontSize: 19 }}>Razorpay – future online payments</h2>
     <p className="muted">Prepared for future connection. Your existing manual payment records and payment methods continue to work.</p>
-    {q.data?.credentialsConfigured ? <Alert kind="ok"><Check size={16} />Razorpay server credentials are present.</Alert> : <Alert kind="info">Not connected yet. Add the selected mode's RAZORPAY_TEST_KEY_ID / RAZORPAY_TEST_KEY_SECRET or RAZORPAY_LIVE_KEY_ID / RAZORPAY_LIVE_KEY_SECRET privately in Render → Learnora → Environment. Never put a secret key in this page or GitHub.</Alert>}
+    {q.data?.credentialsConfigured ? <Alert kind="ok"><Check size={16} />Razorpay server credentials are present.</Alert> : <Alert kind="info">Not connected yet. Add the selected mode's RAZORPAY_TEST_KEY_ID / RAZORPAY_TEST_KEY_SECRET or RAZORPAY_LIVE_KEY_ID / RAZORPAY_LIVE_KEY_SECRET privately in Render → Class Avenue → Environment. Never put a secret key in this page or GitHub.</Alert>}
     <div className="field"><label>Gateway mode</label><select value={mode} onChange={e => setMode(e.target.value as 'test' | 'live')}><option value="test">Test mode</option><option value="live">Live mode</option></select></div>
     <label className="check"><input type="checkbox" checked={enabled} onChange={e => setEnabled(e.target.checked)} />Enable Razorpay when credentials are configured</label>
-    <p className="muted small">Learnora platform fee remains 5%. Online checkout is available only after you add the correct private gateway keys and enable this setting. In Razorpay Dashboard, add webhook URL https://learnora-d3dp.onrender.com/api/webhooks/razorpay and subscribe to payment.captured. Use a matching RAZORPAY_TEST_WEBHOOK_SECRET or RAZORPAY_LIVE_WEBHOOK_SECRET in Render.</p>
+    <p className="muted small">Class Avenue platform fee remains 5%. Online checkout is available only after you add the correct private gateway keys and enable this setting. In Razorpay Dashboard, add webhook URL https://Class Avenue-d3dp.onrender.com/api/webhooks/razorpay and subscribe to payment.captured. Use a matching RAZORPAY_TEST_WEBHOOK_SECRET or RAZORPAY_LIVE_WEBHOOK_SECRET in Render.</p>
     {save.isSuccess && <Alert kind="ok"><Check size={16} />Razorpay settings saved.</Alert>}
     {save.isError && <Alert kind="error">{(save.error as Error).message}</Alert>}
     <button className="btn btn-primary" disabled={save.isPending} onClick={() => save.mutate({ enabled, mode })}>{save.isPending ? 'Saving…' : 'Save Razorpay settings'}</button>
@@ -307,7 +307,7 @@ function PushSetupTab() {
       <div className="field"><label>VAPID_PUBLIC_KEY</label><textarea readOnly value={keys.publicKey} /></div>
       <div className="field"><label>VAPID_PRIVATE_KEY (keep secret)</label><textarea readOnly value={keys.privateKey} /></div>
       <div className="field"><label>VAPID_SUBJECT</label><input readOnly value={keys.subject} /></div>
-      <p className="muted small">Add these three values in Render → Learnora web service → Environment. Do not paste the private key into ChatGPT or GitHub.</p>
+      <p className="muted small">Add these three values in Render → Class Avenue web service → Environment. Do not paste the private key into ChatGPT or GitHub.</p>
     </>}
   </div>;
 }
@@ -341,11 +341,11 @@ function AdminMessagesTab({ data }: { data: any }) {
   const current = people.find((p) => p.id === selected);
   const thread = (q.data ?? []).filter((m: any) => m.partnerProfileId === selected).slice().reverse();
   if (q.isLoading) return <Loading />;
-  if (q.isError) return <ErrorBox message="Could not open admin messages. Make sure the admin account has completed its Learnora profile." retry={() => q.refetch()} />;
+  if (q.isError) return <ErrorBox message="Could not open admin messages. Make sure the admin account has completed its Class Avenue profile." retry={() => q.refetch()} />;
   return <div className="stack">
     <div className="card form-card">
       <h2 style={{ fontSize: 19 }}>Message a student or tutor</h2>
-      <p className="muted">Choose a person to start a private in-app conversation. They will receive a Learnora message notification.</p>
+      <p className="muted">Choose a person to start a private in-app conversation. They will receive a Class Avenue message notification.</p>
       <div className="field"><label>Choose student / parent / tutor</label>
         <select value={selected} onChange={(e) => setSelected(e.target.value)}>
           <option value="">Select a person…</option>
@@ -445,7 +445,7 @@ function RecognitionTab() {
       <Stat label="Pending certificates / badges" value={pending.length} tone="accent" />
       <Stat label="Already approved" value={rows.filter(a => a.status === 'issued').length} />
     </div>
-    <p className="muted">Review each earned milestone. Approving it records the issue date and sends the user a Learnora notification.</p>
+    <p className="muted">Review each earned milestone. Approving it records the issue date and sends the user a Class Avenue notification.</p>
     <Table head={['User','Role','Achievement','Reward','Eligible','Status','Action']} empty={!rows.length}>
       {rows.map(a => <tr key={a.id}>
         <td><strong>{a.name}</strong></td><td>{roleLabel(a.role)}</td><td>{a.title}</td>
@@ -484,7 +484,7 @@ function OfflineOpportunitiesTab() {
  if(q.isError)return <ErrorBox message="Could not load offline opportunities." retry={()=>q.refetch()}/>;
  const fields:[string,string][]=[['title','Offer title'],['location','Centre location'],['subjects','Subjects'],['qualifications','Qualifications'],['workHours','Working hours'],['compensation','Salary / payment'],['vacancies','Number of vacancies'],['joiningDate','Expected joining date'],['deadline','Application deadline'],['contactNote','Additional note']];
  return <div className="stack"><form className="card form-card" onSubmit={e=>{e.preventDefault();save.mutate(f);}}>
- <h2 style={{fontSize:19}}>Learnora Offline Tutor Opportunities</h2><p className="muted">Prepare the job offer privately. Tutors cannot see it until you publish it.</p>
+ <h2 style={{fontSize:19}}>Class Avenue Offline Tutor Opportunities</h2><p className="muted">Prepare the job offer privately. Tutors cannot see it until you publish it.</p>
  {fields.map(([k,label])=><div className="field" key={k}><label>{label}</label><input value={f[k]??''} onChange={e=>setF({...f,[k]:e.target.value})}/></div>)}
  <div className="field"><label>Job description</label><textarea rows={5} value={f.description??''} onChange={e=>setF({...f,description:e.target.value})}/></div>
  <label className="check"><input type="checkbox" checked={!!f.published} onChange={e=>setF({...f,published:e.target.checked})}/>Publish offer and show it to tutors</label>
@@ -539,7 +539,7 @@ function AdminInner() {
             <Stat label="Open requirements" value={o.openRequirements} /><Stat label="Tutors who got work" value={o.workGiven} /><Stat label="Currently teaching" value={o.currentlyTeaching} />
             <Stat label="Classes confirmed" value={o.classesConfirmed} /><Stat label="Classes completed" value={o.classesCompleted} /><Stat label="Waiting for tutor reply" value={o.pendingClassRequests} />
             <Stat label="Demo classes" value={o.demoClasses} /><Stat label="Open issues" value={o.openIssues} />
-            <Stat label="Total received" value={money(o.totalReceived)} tone="good" /><Stat label="Learnora 5% earned" value={money(o.platformFeeEarned)} tone="good" /><Stat label="Paid to tutors" value={money(o.tutorSharePaid)} tone="good" />
+            <Stat label="Total received" value={money(o.totalReceived)} tone="good" /><Stat label="Class Avenue 5% earned" value={money(o.platformFeeEarned)} tone="good" /><Stat label="Paid to tutors" value={money(o.tutorSharePaid)} tone="good" />
           </div>
           <h2 style={{ fontSize: 20, marginBottom: 12 }}>Who joined recently</h2>
           <Table head={['Name', 'Type', 'Place', 'Joined']} empty={!d.joined.length}>
@@ -604,9 +604,9 @@ function PoliciesTab() {
   if (q.isError) return <ErrorBox message="Could not load policies." retry={() => q.refetch()} />;
   const submit = (e: FormEvent) => { e.preventDefault(); save.mutate({ content, published }); };
   return <form className="card form-card" onSubmit={submit}>
-    <h2 style={{ fontSize: 19 }}>Learnora Policies</h2>
+    <h2 style={{ fontSize: 19 }}>Class Avenue Policies</h2>
     <p className="muted">Write or edit the policies here. They stay hidden from everyone until you publish them. Published policies appear at the bottom of every page.</p>
-    <div className="field"><label>Policy content</label><textarea className="input" rows={12} maxLength={30000} value={content} onChange={e => setContent(e.target.value)} placeholder="Write Learnora's policies here..." /></div>
+    <div className="field"><label>Policy content</label><textarea className="input" rows={12} maxLength={30000} value={content} onChange={e => setContent(e.target.value)} placeholder="Write Class Avenue's policies here..." /></div>
     <label className="row" style={{ gap: 10, alignItems: 'center' }}>
       <input type="checkbox" checked={published} onChange={e => setPublished(e.target.checked)} />
       <strong>Make policies visible to everyone</strong>
@@ -630,7 +630,7 @@ export default function AdminPage() {
   return (
     <Shell>
       <div className="page-wrap page">
-        <PageHead title={<><ShieldCheck size={26} style={{ display: 'inline', verticalAlign: '-3px', color: 'var(--accent)' }} /> Owner dashboard</>} sub="Everything happening on Learnora: who joined, who got work and classes, payments and problems." />
+        <PageHead title={<><ShieldCheck size={26} style={{ display: 'inline', verticalAlign: '-3px', color: 'var(--accent)' }} /> Owner dashboard</>} sub="Everything happening on Class Avenue: who joined, who got work and classes, payments and problems." />
         <AdminInner />
       </div>
     </Shell>
