@@ -1,6 +1,6 @@
 kind = "web"
 previewPath = "/"
-title = "Learnora — Learn. Teach. Grow."
+title = "Class Avenue — Learn. Teach. Grow."
 description = "A responsive India-focused tutoring marketplace where students and parents find tutors, tutors apply to learning requests, and both sides manage demos, agreements, and classes."
 version = "1.0.0"
 id = "artifacts/learnora"
