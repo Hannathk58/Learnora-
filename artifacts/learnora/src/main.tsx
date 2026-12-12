@@ -18,6 +18,6 @@ createRoot(document.getElementById('root')!, {
 
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('/sw.js').catch((error) => console.warn('Learnora service worker unavailable:', error));
+    navigator.serviceWorker.register('/sw.js').catch((error) => console.warn('Class Avenue service worker unavailable:', error));
   });
 }
