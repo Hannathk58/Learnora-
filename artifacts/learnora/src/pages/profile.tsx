@@ -798,9 +798,9 @@ function PayFeesTab() {
     try {
       if (!(window as any).Razorpay) {
         await new Promise<void>((resolve, reject) => {
-          const existing = document.querySelector('script[data-Class Avenue-razorpay]') as HTMLScriptElement | null;
+          const existing = document.querySelector('script[data-learnora-razorpay]') as HTMLScriptElement | null;
           if (existing) { existing.addEventListener('load', () => resolve(), { once: true }); existing.addEventListener('error', () => reject(new Error('Could not load secure checkout.')), { once: true }); return; }
-          const script = document.createElement('script'); script.src = 'https://checkout.razorpay.com/v1/checkout.js'; script.async = true; script.dataset.Class AvenueRazorpay = 'true'; script.onload = () => resolve(); script.onerror = () => reject(new Error('Could not load secure checkout.')); document.body.appendChild(script);
+          const script = document.createElement('script'); script.src = 'https://checkout.razorpay.com/v1/checkout.js'; script.async = true; script.dataset.learnoraRazorpay = 'true'; script.onload = () => resolve(); script.onerror = () => reject(new Error('Could not load secure checkout.')); document.body.appendChild(script);
         });
       }
       const order = await apiFetch<{ orderId: string; amount: number; currency: string; keyId: string; tutorName: string }>('/payments/razorpay/order', { method: 'POST', body: JSON.stringify({ tutorId, amount: Number(amount) }) });
