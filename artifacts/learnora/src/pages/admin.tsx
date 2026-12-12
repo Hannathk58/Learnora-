@@ -212,11 +212,11 @@ function ContactDetailsTab() {
   const submit = (e: FormEvent) => { e.preventDefault(); save.mutate(f); };
   return <form className="card form-card" onSubmit={submit}>
     <h2 style={{ fontSize: 19 }}>Public Contact Details</h2>
-    <p className="muted">These details appear on the Contact Us page. Changes are saved to Class Avenue.</p>
+    <p className="muted">Edit the public contact details here. Every field is optional. Leave a field blank if you do not want it displayed.</p>
     <div className="field"><label>Phone number (optional)</label><input value={f.phone} onChange={e => setF({...f, phone:e.target.value})} placeholder="+91..." /></div>
-    <div className="field"><label>Support email</label><input required type="email" value={f.email} onChange={e => setF({...f, email:e.target.value})} /></div>
+    <div className="field"><label>Support email (optional)</label><input type="email" value={f.email} onChange={e => setF({...f, email:e.target.value})} /></div>
     <div className="field"><label>WhatsApp number (optional)</label><input value={f.whatsapp} onChange={e => setF({...f, whatsapp:e.target.value})} placeholder="91..." /></div>
-    <div className="field"><label>Instagram username</label><input required value={f.instagram} onChange={e => setF({...f, instagram:e.target.value.replace(/^@/, '')})} placeholder="Class Avenue..." /></div>
+    <div className="field"><label>Instagram username (optional)</label><input value={f.instagram} onChange={e => setF({...f, instagram:e.target.value.replace(/^@/, '')})} placeholder="Class Avenue..." /></div>
     {save.isSuccess && <Alert kind="ok"><Check size={16} />Contact details saved successfully.</Alert>}
     {save.isError && <Alert kind="error">{(save.error as Error).message}</Alert>}
     <button className="btn btn-primary" disabled={save.isPending}>{save.isPending ? 'Saving…' : 'Save contact details'}</button>
