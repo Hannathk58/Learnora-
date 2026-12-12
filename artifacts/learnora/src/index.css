@@ -334,7 +334,7 @@
 @media (max-width: 640px) { .page-wrap { width: min(100% - 28px, 1180px); } }
 
 /* ===================================================================
-   Learnora design system — simple, bright, easy on phones
+   Class Avenue design system — simple, bright, easy on phones
    =================================================================== */
 :root {
   --bg: #f5f6fc;
@@ -614,7 +614,7 @@ table.data tr:last-child td { border-bottom: 0; }
 @media (max-width: 760px) { .hide-mobile { display: none !important; } }
 
 
-/* Learnora user-selected dark appearance */
+/* Class Avenue user-selected dark appearance */
 .dark {
   --bg: #111827;
   --surface: #1b2536;
