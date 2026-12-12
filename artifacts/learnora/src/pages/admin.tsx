@@ -26,7 +26,7 @@ function Bill({ p, onClose }: { p: any; onClose: () => void }) {
       <div className="modal" onClick={(e) => e.stopPropagation()}>
         <div className="row-between" style={{ marginBottom: 14 }}><h2>Bill</h2><button className="icon-btn" onClick={onClose} aria-label="Close"><X size={18} /></button></div>
         <div className="bill">
-          <div className="row-between"><strong style={{ fontSize: 20 }}>learnora.</strong><span className="muted">{p.billNumber}</span></div>
+          <div className="row-between"><strong style={{ fontSize: 20 }}>Class Avenue.</strong><span className="muted">{p.billNumber}</span></div>
           <p className="muted small">Date: {fmtDate(p.createdAt)}</p>
           <table>
             <tbody>
@@ -135,7 +135,7 @@ function PaymentsTab({ data }: { data: any }) {
         </Table>
         {payoutBill && <div className="modal-back" onClick={() => setPayoutBill(null)}><div className="modal" onClick={e => e.stopPropagation()}>
           <div className="row-between" style={{ marginBottom: 14 }}><h2>Tutor payment bill</h2><button className="icon-btn" onClick={() => setPayoutBill(null)} aria-label="Close"><X size={18} /></button></div>
-          <div className="bill"><div className="row-between"><strong style={{ fontSize: 20 }}>learnora.</strong><span className="muted">{payoutBill.billNumber}</span></div>
+          <div className="bill"><div className="row-between"><strong style={{ fontSize: 20 }}>Class Avenue.</strong><span className="muted">{payoutBill.billNumber}</span></div>
             <p className="muted small">Date: {fmtDate(payoutBill.createdAt)}</p><table><tbody>
               <tr><td>Paid to tutor</td><td>{payoutBill.tutorName}</td></tr><tr><td>Student / parent fee source</td><td>{payoutBill.studentName || "General / multiple students"}</td></tr><tr><td>Amount paid</td><td>{money(payoutBill.amount)}</td></tr>
               <tr><td>Payment method</td><td>{payoutBill.method}</td></tr><tr><td>Transaction reference</td><td>{payoutBill.reference || '—'}</td></tr>
@@ -216,7 +216,7 @@ function ContactDetailsTab() {
     <div className="field"><label>Phone number</label><input required value={f.phone} onChange={e => setF({...f, phone:e.target.value})} placeholder="+91..." /></div>
     <div className="field"><label>Support email</label><input required type="email" value={f.email} onChange={e => setF({...f, email:e.target.value})} /></div>
     <div className="field"><label>WhatsApp number (with country code)</label><input required value={f.whatsapp} onChange={e => setF({...f, whatsapp:e.target.value})} placeholder="91..." /></div>
-    <div className="field"><label>Instagram username</label><input required value={f.instagram} onChange={e => setF({...f, instagram:e.target.value.replace(/^@/, '')})} placeholder="learnora..." /></div>
+    <div className="field"><label>Instagram username</label><input required value={f.instagram} onChange={e => setF({...f, instagram:e.target.value.replace(/^@/, '')})} placeholder="Class Avenue..." /></div>
     {save.isSuccess && <Alert kind="ok"><Check size={16} />Contact details saved successfully.</Alert>}
     {save.isError && <Alert kind="error">{(save.error as Error).message}</Alert>}
     <button className="btn btn-primary" disabled={save.isPending}>{save.isPending ? 'Saving…' : 'Save contact details'}</button>
