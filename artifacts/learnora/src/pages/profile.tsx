@@ -343,11 +343,11 @@ function AchievementsTab({ role }: { role: string }) {
   }
   const levels = [
     { n: 1, title: 'First Step' }, { n: 5, title: 'Learning Explorer' }, { n: 10, title: 'Rising Star' },
-    { n: 25, title: 'Knowledge Seeker' }, { n: 50, title: 'Super Learner' }, { n: 100, title: 'Learnora Champion' },
+    { n: 25, title: 'Knowledge Seeker' }, { n: 50, title: 'Super Learner' }, { n: 100, title: 'Class Avenue Champion' },
     { n: 150, title: 'Learning Hero' }, { n: 200, title: 'Master Learner' }, { n: 250, title: 'Brilliant Achiever' },
     { n: 300, title: 'Learning Legend' },
   ];
-  for (let n = 350; n <= Math.max(1000, count + 300); n += 50) levels.push({ n, title: ({350:'Curious Creator',400:'Bright Mind',450:'Skill Builder',500:'Knowledge Champion',550:'Super Thinker',600:'Genius Explorer',650:'Learning Star',700:'Brilliant Mind',750:'Wisdom Seeker',800:'Grand Scholar',850:'Master Explorer',900:'Legendary Learner',950:'Infinity Thinker',1000:'Learnora Super Legend'} as Record<number,string>)[n] ?? `Learning Level ${n}` });
+  for (let n = 350; n <= Math.max(1000, count + 300); n += 50) levels.push({ n, title: ({350:'Curious Creator',400:'Bright Mind',450:'Skill Builder',500:'Knowledge Champion',550:'Super Thinker',600:'Genius Explorer',650:'Learning Star',700:'Brilliant Mind',750:'Wisdom Seeker',800:'Grand Scholar',850:'Master Explorer',900:'Legendary Learner',950:'Infinity Thinker',1000:'Class Avenue Super Legend'} as Record<number,string>)[n] ?? `Learning Level ${n}` });
   const next = levels.find(level => level.n > count);
   const previous = [...levels].reverse().find(level => level.n <= count);
   const percent = next ? Math.min(100, Math.round((count - (previous?.n ?? 0)) / (next.n - (previous?.n ?? 0)) * 100)) : 100;
@@ -502,7 +502,7 @@ function TutorStickersTab() {
     </div>
     <div className="card form-card">
       <h3>🖼️ Sticker Gallery · Preview all designs</h3>
-      <p className="muted small">Browse every sticker design in Learnora. This gallery is only for viewing; awarding stickers happens below.</p>
+      <p className="muted small">Browse every sticker design in Class Avenue. This gallery is only for viewing; awarding stickers happens below.</p>
       <div style={{display:'grid',gridTemplateColumns:'repeat(2,minmax(0,1fr))',gap:8}}>
         {stickerCollectionsUi.map(item=><button type="button" key={item.name} onClick={()=>setPreviewCollection(item.name)} style={{textAlign:'left',border:previewCollection===item.name?'3px solid '+item.colors[1]:'1px solid var(--border)',borderRadius:12,padding:10,background:'linear-gradient(135deg,'+item.colors[0]+',white)',fontWeight:800}}>
           <span style={{fontSize:22,marginRight:7}}>{item.emoji}</span>{item.name}
@@ -602,7 +602,7 @@ function StudentStickersTab() {
       </div>
       <p className="muted small" style={{marginTop:12}}>{active.earnedCount} of 15 revealed. The next sticker stays blurred and locked until your tutor awards it.</p>
     </div>}
-    {active?.complete&&<div className="card form-card"><h3>🎉 All sticker worlds completed!</h3><p>Fantastic collecting! More sticker worlds will appear here as Learnora adds them.</p></div>}
+    {active?.complete&&<div className="card form-card"><h3>🎉 All sticker worlds completed!</h3><p>Fantastic collecting! More sticker worlds will appear here as Class Avenue adds them.</p></div>}
   </div>;
 }
 
@@ -610,8 +610,8 @@ function TutorCertificateTab() {
   const q = useQuery<any>({ queryKey: ['my-experience-certificate'], queryFn: () => apiFetch('/tutor/certificate'), retry: false });
   if (q.isLoading) return <Loading />;
   if (q.isError) return <ErrorBox message="Could not load your certificate details." retry={() => q.refetch()} />;
-  if (!q.data?.certificateIssuedAt) return <div className="card form-card"><h2>Teaching Experience Certificate</h2><p>Your certificate will be available after you complete 100 verified teaching hours and the Learnora admin approves it.</p><p><strong>{Math.round((q.data?.hours ?? 0) * 10) / 10} / 100 hours</strong></p></div>;
-  return <div className="card form-card" id="learnora-certificate"><div style={{ border: '6px double #b58b45', padding: 28, textAlign: 'center' }}><strong style={{ fontSize: 24 }}>learnora.</strong><h2>Teaching Experience Certificate</h2><p>This is to certify that</p><h2>{q.data.name}</h2><p>has completed at least <strong>100 verified teaching hours</strong> on Learnora.</p><p>Issued on {fmtDate(q.data.certificateIssuedAt)}</p><p>Learn. Teach. Grow.</p><p>Authorised by Learnora</p></div><button className="btn btn-primary" style={{ marginTop: 14 }} onClick={() => window.print()}>Print / Save as PDF</button></div>;
+  if (!q.data?.certificateIssuedAt) return <div className="card form-card"><h2>Teaching Experience Certificate</h2><p>Your certificate will be available after you complete 100 verified teaching hours and the Class Avenue admin approves it.</p><p><strong>{Math.round((q.data?.hours ?? 0) * 10) / 10} / 100 hours</strong></p></div>;
+  return <div className="card form-card" id="Class Avenue-certificate"><div style={{ border: '6px double #b58b45', padding: 28, textAlign: 'center' }}><strong style={{ fontSize: 24 }}>Class Avenue.</strong><h2>Teaching Experience Certificate</h2><p>This is to certify that</p><h2>{q.data.name}</h2><p>has completed at least <strong>100 verified teaching hours</strong> on Class Avenue.</p><p>Issued on {fmtDate(q.data.certificateIssuedAt)}</p><p>Learn. Teach. Grow.</p><p>Authorised by Class Avenue</p></div><button className="btn btn-primary" style={{ marginTop: 14 }} onClick={() => window.print()}>Print / Save as PDF</button></div>;
 }
 
 /* ================= Applications ================= */
@@ -636,7 +636,7 @@ function HelpTab() {
     <div className="stack">
       <form className="card form-card" onSubmit={(e) => { e.preventDefault(); send.mutate({ subject, details }, { onSuccess: () => { setSubject(''); setDetails(''); } }); }}>
         <h2 style={{ fontSize: 20 }}>Report a problem</h2>
-        <p className="muted">Tell us what went wrong. The Learnora team will look into it and reply here.</p>
+        <p className="muted">Tell us what went wrong. The Class Avenue team will look into it and reply here.</p>
         <div className="field"><label>What is the problem?</label><input required value={subject} onChange={(e) => setSubject(e.target.value)} maxLength={150} /></div>
         <div className="field"><label>More details <span className="optional-tag">optional</span></label><textarea value={details} onChange={(e) => setDetails(e.target.value)} maxLength={2000} /></div>
         {send.isSuccess && <Alert kind="ok"><Check size={16} />Thank you. We received your report.</Alert>}
@@ -648,7 +648,7 @@ function HelpTab() {
         <div className="card item" key={i.id}><div className="item-body">
           <div className="row-between"><h3>{i.subject}</h3><Pill status={i.status} /></div>
           {i.details && <p className="muted">{i.details}</p>}
-          {i.adminNote && <Alert kind="info">Learnora team: {i.adminNote}</Alert>}
+          {i.adminNote && <Alert kind="info">Class Avenue team: {i.adminNote}</Alert>}
           <span className="muted small">{fmtDate(i.createdAt)}</span>
         </div></div>
       ))}
@@ -682,7 +682,7 @@ function PhonePushSettings() {
         setEnabled(Boolean(subscription));
         setStatus(subscription
           ? 'Phone notifications are enabled for this account.'
-          : 'Phone notifications are off. Enable them to receive Learnora alerts on your phone.');
+          : 'Phone notifications are off. Enable them to receive Class Avenue alerts on your phone.');
       } catch {
         if (active) setStatus('Could not check phone notification settings. Please try again.');
       }
@@ -700,7 +700,7 @@ function PhonePushSettings() {
       setPermissionDenied(permission === 'denied');
       if (permission !== 'granted') throw new Error('Please allow notifications in your browser.');
       const { publicKey } = await apiFetch<{ publicKey: string }>('/push/public-key');
-      if (!publicKey) throw new Error('Phone notifications are not configured on the Learnora server yet.');
+      if (!publicKey) throw new Error('Phone notifications are not configured on the Class Avenue server yet.');
       const registration = await navigator.serviceWorker.ready;
       const existing = await registration.pushManager.getSubscription();
       const subscription = existing ?? await registration.pushManager.subscribe({
@@ -739,7 +739,7 @@ function PhonePushSettings() {
   return (
     <div className="card form-card" style={{ marginBottom: 20 }}>
       <h2 style={{ fontSize: 19 }}>Phone notifications</h2>
-      <p className="muted">Allow Learnora to send messages, class updates and other important alerts to your phone, even when the app is closed.</p>
+      <p className="muted">Allow Class Avenue to send messages, class updates and other important alerts to your phone, even when the app is closed.</p>
       <button type="button" className={enabled ? 'btn btn-ghost' : 'btn btn-primary'} disabled={busy || !supported || permissionDenied} onClick={enabled ? disable : enable}>
         {busy ? 'Please wait…' : enabled ? 'Disable Phone Notifications' : 'Enable Phone Notifications'}
       </button>
@@ -752,18 +752,18 @@ function TutorPaymentBillsTab() {
   const bills = useQuery<any[]>({ queryKey: ['tutor-payout-bills'], queryFn: () => apiFetch('/tutor/payout-bills'), retry: false });
   const [selected, setSelected] = useState<any>(null);
   return <div className="stack">
-    <div><h2>Payment bills from Learnora</h2><p className="muted">Your official records of payments made by Learnora to you. Each bill shows which student's or parent's fees the payment relates to.</p></div>
-    {bills.isLoading ? <Loading /> : bills.isError ? <ErrorBox message="Could not load your payment bills." retry={() => bills.refetch()} /> : !bills.data?.length ? <Empty title="No tutor payment bills yet" body="When Learnora records a payment to you, your bill will appear here." /> :
+    <div><h2>Payment bills from Class Avenue</h2><p className="muted">Your official records of payments made by Class Avenue to you. Each bill shows which student's or parent's fees the payment relates to.</p></div>
+    {bills.isLoading ? <Loading /> : bills.isError ? <ErrorBox message="Could not load your payment bills." retry={() => bills.refetch()} /> : !bills.data?.length ? <Empty title="No tutor payment bills yet" body="When Class Avenue records a payment to you, your bill will appear here." /> :
       <div className="stack"><h3>Your bills ({bills.data.length})</h3><div className="table-wrap"><table><thead><tr>{['Bill number','Date','Student fee source','Amount','Status',''].map(h => <th key={h}>{h}</th>)}</tr></thead><tbody>
         {bills.data.map(p => <tr key={p.id}><td><strong>{p.billNumber}</strong></td><td>{fmtDate(p.createdAt)}</td><td>{p.studentName}</td><td>₹{Number(p.amount).toFixed(2)}</td><td><Pill status={p.status} /></td><td><button className="btn btn-soft btn-sm" onClick={() => setSelected(p)}>View / print</button></td></tr>)}
       </tbody></table></div></div>}
     {selected && <div className="modal-back" onClick={() => setSelected(null)}><div className="modal" onClick={e => e.stopPropagation()}>
-      <div className="row-between" style={{marginBottom:14}}><h2>Learnora payment bill</h2><button className="btn btn-soft btn-sm" onClick={() => setSelected(null)}>Close</button></div>
-      <div className="bill"><div className="row-between"><strong style={{fontSize:20}}>learnora.</strong><span className="muted">{selected.billNumber}</span></div>
+      <div className="row-between" style={{marginBottom:14}}><h2>Class Avenue payment bill</h2><button className="btn btn-soft btn-sm" onClick={() => setSelected(null)}>Close</button></div>
+      <div className="bill"><div className="row-between"><strong style={{fontSize:20}}>Class Avenue.</strong><span className="muted">{selected.billNumber}</span></div>
         <p className="muted small">Date: {fmtDate(selected.createdAt)}</p><table><tbody>
-          <tr><td>Paid by</td><td>Learnora</td></tr><tr><td>Student / parent fee source</td><td>{selected.studentName}</td></tr>
+          <tr><td>Paid by</td><td>Class Avenue</td></tr><tr><td>Student / parent fee source</td><td>{selected.studentName}</td></tr>
           <tr><td>Amount paid to you</td><td>₹{Number(selected.amount).toFixed(2)}</td></tr><tr><td>Payment method</td><td>{selected.method}</td></tr>
-          <tr><td>Transaction reference</td><td>{selected.reference || '—'}</td></tr><tr><td>Note</td><td>{selected.note || '—'}</td></tr><tr><td>Status</td><td>Paid by Learnora</td></tr>
+          <tr><td>Transaction reference</td><td>{selected.reference || '—'}</td></tr><tr><td>Note</td><td>{selected.note || '—'}</td></tr><tr><td>Status</td><td>Paid by Class Avenue</td></tr>
         </tbody></table></div>
       <button className="btn btn-primary btn-block" style={{marginTop:14}} onClick={() => window.print()}><FilePlus2 size={16}/>Print / save as PDF</button>
     </div></div>}
@@ -798,21 +798,21 @@ function PayFeesTab() {
     try {
       if (!(window as any).Razorpay) {
         await new Promise<void>((resolve, reject) => {
-          const existing = document.querySelector('script[data-learnora-razorpay]') as HTMLScriptElement | null;
+          const existing = document.querySelector('script[data-Class Avenue-razorpay]') as HTMLScriptElement | null;
           if (existing) { existing.addEventListener('load', () => resolve(), { once: true }); existing.addEventListener('error', () => reject(new Error('Could not load secure checkout.')), { once: true }); return; }
-          const script = document.createElement('script'); script.src = 'https://checkout.razorpay.com/v1/checkout.js'; script.async = true; script.dataset.learnoraRazorpay = 'true'; script.onload = () => resolve(); script.onerror = () => reject(new Error('Could not load secure checkout.')); document.body.appendChild(script);
+          const script = document.createElement('script'); script.src = 'https://checkout.razorpay.com/v1/checkout.js'; script.async = true; script.dataset.Class AvenueRazorpay = 'true'; script.onload = () => resolve(); script.onerror = () => reject(new Error('Could not load secure checkout.')); document.body.appendChild(script);
         });
       }
       const order = await apiFetch<{ orderId: string; amount: number; currency: string; keyId: string; tutorName: string }>('/payments/razorpay/order', { method: 'POST', body: JSON.stringify({ tutorId, amount: Number(amount) }) });
       const checkout = new (window as any).Razorpay({
         key: order.keyId, order_id: order.orderId, amount: order.amount, currency: order.currency,
-        name: 'Learnora', description: 'Tutor fees · ' + order.tutorName,
+        name: 'Class Avenue', description: 'Tutor fees · ' + order.tutorName,
         theme: { color: '#3157a4' },
         handler: async (response: any) => {
           try {
             const verified = await apiFetch<{ billNumber: string; amount: number }>('/payments/razorpay/verify', { method: 'POST', body: JSON.stringify(response) });
-            setBill(verified.billNumber); setMessage('Payment received and verified. Your bill is recorded in Learnora.');
-          } catch (e) { setError(e instanceof Error ? e.message : 'Payment verification failed. Contact Learnora admin with your Razorpay receipt.'); }
+            setBill(verified.billNumber); setMessage('Payment received and verified. Your bill is recorded in Class Avenue.');
+          } catch (e) { setError(e instanceof Error ? e.message : 'Payment verification failed. Contact Class Avenue admin with your Razorpay receipt.'); }
           finally { setBusy(false); }
         },
         modal: { ondismiss: () => setBusy(false) },
@@ -832,14 +832,14 @@ function PayFeesTab() {
       <h3>Pay online with Razorpay</h3>
       <div className="field"><label>Choose tutor</label><select value={tutorId} onChange={e => { setTutorId(e.target.value); const selected = tutors.data?.find(t => t.id === e.target.value); if (selected?.hourlyFee) setAmount(String(selected.hourlyFee)); }}><option value="">Select a tutor</option>{tutors.data?.map(t => <option key={t.id} value={t.id}>{t.name} · ₹{t.hourlyFee}/hour</option>)}</select></div>
       <div className="field"><label>Amount (₹)</label><input type="number" min="1" max="1000000" step="0.01" value={amount} onChange={e => setAmount(e.target.value)} placeholder="Enter agreed fee" /></div>
-      {amount && Number(amount) > 0 && <p className="muted small">Learnora fee (5%): ₹{(Number(amount)*0.05).toFixed(2)} · Tutor share (95%): ₹{(Number(amount)*0.95).toFixed(2)}</p>}
+      {amount && Number(amount) > 0 && <p className="muted small">Class Avenue fee (5%): ₹{(Number(amount)*0.05).toFixed(2)} · Tutor share (95%): ₹{(Number(amount)*0.95).toFixed(2)}</p>}
       {error && <Alert kind="error">{error}</Alert>}
       {message && <Alert kind="ok">{message}{bill ? ' Bill: '+bill : ''}</Alert>}
       <button className="btn btn-primary" disabled={busy || !tutorId || !Number.isFinite(Number(amount)) || Number(amount) <= 0} onClick={startCheckout}>{busy ? 'Opening secure checkout…' : 'Pay securely with Razorpay'}</button>
-      <p className="muted small">You will be redirected to Razorpay's secure payment window. Learnora records payment only after verification.</p>
+      <p className="muted small">You will be redirected to Razorpay's secure payment window. Class Avenue records payment only after verification.</p>
     </div>}
-    {methods.data?.length ? <div className="stack"><h3>Other payment options</h3>{methods.data.map(method => <div className="card form-card" key={method.id}><h3>{method.name}</h3>{method.upiId && <><p><strong>💳 UPI ID:</strong> {method.upiId}</p>{method.qrCodeDataUrl && <div className="stack"><p><strong>📷 Scan this QR code to pay</strong></p><img src={method.qrCodeDataUrl} alt="Learnora UPI payment QR code" style={{ width: 220, maxWidth: "100%", alignSelf: "center", borderRadius: 12 }} /></div>}<a className="btn btn-primary btn-block" href={`upi://pay?pa=${encodeURIComponent(method.upiId)}&pn=${encodeURIComponent('Learnora')}&cu=INR${Number(amount)>0?`&am=${encodeURIComponent(Number(amount).toFixed(2))}`:''}`}>Pay with UPI (Google Pay / other UPI apps)</a><p className="muted small">Your phone will open an available UPI app. Choose Google Pay to complete payment.</p></>}{method.instructions && <p style={{ whiteSpace: 'pre-wrap' }}>📝 {method.instructions}</p>}</div>)}<div className="card form-card"><h3>Submit payment reference</h3><p className="muted small">After paying by UPI or bank transfer, enter the details below. Learnora will verify your payment and then send confirmation.</p><div className="field"><label>Choose tutor</label><select value={tutorId} onChange={e => setTutorId(e.target.value)}><option value="">Select a tutor</option>{tutors.data?.map(t => <option key={t.id} value={t.id}>{t.name}</option>)}</select></div><div className="field"><label>Amount paid (₹)</label><input type="number" min="1" step="0.01" value={amount} onChange={e => setAmount(e.target.value)} placeholder="Enter amount paid" /></div><div className="field"><label>Payment method</label><select value={manualMethod} onChange={e => setManualMethod(e.target.value)}><option value="">Choose method</option>{methods.data.map(m => <option key={m.id} value={m.name}>{m.name}</option>)}</select></div><div className="field"><label>UPI / bank reference number (UTR)</label><input value={reference} onChange={e => setReference(e.target.value)} placeholder="Enter transaction reference number" /></div>{manualError && <Alert kind="error">{manualError}</Alert>}{manualMessage && <Alert kind="ok">{manualMessage}</Alert>}<button type="button" className="btn btn-primary" disabled={busy || !tutorId || !(Number(amount)>0) || !manualMethod || !reference.trim()} onClick={submitManual}>{busy ? 'Submitting…' : 'Submit payment reference'}</button></div></div> : null}
-    {!gateway.data?.enabled && !methods.data?.length && <Alert kind="info">Payment options are not available yet. Please do not send money to anyone claiming to collect Learnora fees.</Alert>}
+    {methods.data?.length ? <div className="stack"><h3>Other payment options</h3>{methods.data.map(method => <div className="card form-card" key={method.id}><h3>{method.name}</h3>{method.upiId && <><p><strong>💳 UPI ID:</strong> {method.upiId}</p>{method.qrCodeDataUrl && <div className="stack"><p><strong>📷 Scan this QR code to pay</strong></p><img src={method.qrCodeDataUrl} alt="Class Avenue UPI payment QR code" style={{ width: 220, maxWidth: "100%", alignSelf: "center", borderRadius: 12 }} /></div>}<a className="btn btn-primary btn-block" href={`upi://pay?pa=${encodeURIComponent(method.upiId)}&pn=${encodeURIComponent('Class Avenue')}&cu=INR${Number(amount)>0?`&am=${encodeURIComponent(Number(amount).toFixed(2))}`:''}`}>Pay with UPI (Google Pay / other UPI apps)</a><p className="muted small">Your phone will open an available UPI app. Choose Google Pay to complete payment.</p></>}{method.instructions && <p style={{ whiteSpace: 'pre-wrap' }}>📝 {method.instructions}</p>}</div>)}<div className="card form-card"><h3>Submit payment reference</h3><p className="muted small">After paying by UPI or bank transfer, enter the details below. Class Avenue will verify your payment and then send confirmation.</p><div className="field"><label>Choose tutor</label><select value={tutorId} onChange={e => setTutorId(e.target.value)}><option value="">Select a tutor</option>{tutors.data?.map(t => <option key={t.id} value={t.id}>{t.name}</option>)}</select></div><div className="field"><label>Amount paid (₹)</label><input type="number" min="1" step="0.01" value={amount} onChange={e => setAmount(e.target.value)} placeholder="Enter amount paid" /></div><div className="field"><label>Payment method</label><select value={manualMethod} onChange={e => setManualMethod(e.target.value)}><option value="">Choose method</option>{methods.data.map(m => <option key={m.id} value={m.name}>{m.name}</option>)}</select></div><div className="field"><label>UPI / bank reference number (UTR)</label><input value={reference} onChange={e => setReference(e.target.value)} placeholder="Enter transaction reference number" /></div>{manualError && <Alert kind="error">{manualError}</Alert>}{manualMessage && <Alert kind="ok">{manualMessage}</Alert>}<button type="button" className="btn btn-primary" disabled={busy || !tutorId || !(Number(amount)>0) || !manualMethod || !reference.trim()} onClick={submitManual}>{busy ? 'Submitting…' : 'Submit payment reference'}</button></div></div> : null}
+    {!gateway.data?.enabled && !methods.data?.length && <Alert kind="info">Payment options are not available yet. Please do not send money to anyone claiming to collect Class Avenue fees.</Alert>}
   </div></div>;
 }
 
@@ -853,13 +853,13 @@ function OfflineOpportunityTab() {
  const o=q.data?.offer;if(!o)return null;
  const chooseCv=(file?:File)=>{if(!file){setCv(null);return;}if(file.size>5*1024*1024){setCv(null);return;}const reader=new FileReader();reader.onload=()=>setCv({name:file.name,data:String(reader.result)});reader.readAsDataURL(file);};
  return <div className="stack">
- <div className="card form-card"><h2>{o.title}</h2><p className="muted">Learnora offline teaching opportunity</p>
+ <div className="card form-card"><h2>{o.title}</h2><p className="muted">Class Avenue offline teaching opportunity</p>
  <p style={{whiteSpace:'pre-wrap'}}>{o.description}</p>
  {[['Centre location',o.location],['Subjects',o.subjects],['Qualifications',o.qualifications],['Working hours',o.workHours],['Salary / payment',o.compensation],['Vacancies',o.vacancies],['Joining date',o.joiningDate],['Application deadline',o.deadline],['Additional information',o.contactNote]].filter(x=>x[1]).map(([k,v])=><p key={k}><strong>{k}: </strong>{v}</p>)}
  </div>
- {q.data.hasApplied?<Alert kind="ok">Your application has been submitted. Learnora will contact you if you are shortlisted.</Alert>:
+ {q.data.hasApplied?<Alert kind="ok">Your application has been submitted. Class Avenue will contact you if you are shortlisted.</Alert>:
  <form className="card form-card" onSubmit={e=>{e.preventDefault();if(!cv?.data)return;apply.mutate({...f,cvName:cv.name,cvData:cv.data});}}>
- <h2 style={{fontSize:19}}>Apply for this offline tutor role</h2><p className="muted">Share your details and upload your CV. Your application will be sent privately to Learnora admin.</p>
+ <h2 style={{fontSize:19}}>Apply for this offline tutor role</h2><p className="muted">Share your details and upload your CV. Your application will be sent privately to Class Avenue admin.</p>
  <div className="field"><label>Phone number</label><input required value={f.phone} onChange={e=>setF({...f,phone:e.target.value})} maxLength={40}/></div>
  <div className="field"><label>Email address</label><input required type="email" value={f.email} onChange={e=>setF({...f,email:e.target.value})} maxLength={160}/></div>
  <div className="field"><label>Qualification</label><input required value={f.qualification} onChange={e=>setF({...f,qualification:e.target.value})} placeholder="Degree, college / university"/></div>
@@ -926,7 +926,7 @@ function ProfileInner() {
   const q = useGetAccountProfile({ query: { queryKey: getGetAccountProfileQueryKey(), retry: false } });
   if (q.isLoading) return <div className="page-wrap page"><Loading /></div>;
   if (errStatus(q.error) === 404 || (!q.data && !q.isError)) {
-    return <div className="page-wrap page page-narrow"><PageHead title="Welcome to Learnora" sub="Tell us a little about yourself to get started." /><DetailsForm /></div>;
+    return <div className="page-wrap page page-narrow"><PageHead title="Welcome to Class Avenue" sub="Tell us a little about yourself to get started." /><DetailsForm /></div>;
   }
   if (q.isError || !q.data) return <div className="page-wrap page"><ErrorBox message="We could not load your profile." retry={() => q.refetch()} /></div>;
   return <Hub profile={q.data} />;
