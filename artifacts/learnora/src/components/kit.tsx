@@ -145,7 +145,7 @@ export function ContactSection() {
 
 /* ---------- Install Class Avenue on a phone ---------- */
 type InstallPromptEvent = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }> };
-export function InstallClass Avenue() {
+export function InstallLearnora() {
   const [installPrompt, setInstallPrompt] = React.useState<InstallPromptEvent | null>(null);
   const [message, setMessage] = React.useState('');
   React.useEffect(() => {
@@ -212,7 +212,7 @@ export function Shell({ children }: { children: ReactNode }) {
             {links.map(({ href, label, Icon }) => <Link key={href} href={href} className={`navlink ${active(href) ? 'active' : ''}`}><Icon size={16} />{label}</Link>)}
           </nav>
           <div className="nav-right">
-            <InstallClass Avenue />
+            <InstallLearnora />
             {isAdmin && <Link href="/admin" className="navlink navlink-admin" data-testid="link-admin"><ShieldCheck size={16} />Admin</Link>}
             {signed ? (
               <>

@@ -1,4 +1,4 @@
-name: Learnora build check
+name: Class Avenue build check
 
 on:
   push:

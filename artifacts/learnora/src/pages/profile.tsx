@@ -356,7 +356,7 @@ function AchievementsTab({ role }: { role: string }) {
     <div className="card form-card" style={{ overflow:'hidden', background:'linear-gradient(135deg,#dbeafe,#fce7f3 52%,#fef3c7)', border:'2px solid #bfdbfe' }}>
       <div className="row-between" style={{alignItems:'flex-start'}}>
         <div style={{maxWidth:'74%'}}>
-          <span style={{display:'inline-block',padding:'5px 10px',borderRadius:20,background:'#ffffffbb',color:'#1d4ed8',fontSize:11,fontWeight:900}}>LEARNORA GAME WORLD</span>
+          <span style={{display:'inline-block',padding:'5px 10px',borderRadius:20,background:'#ffffffbb',color:'#1d4ed8',fontSize:11,fontWeight:900}}>CLASS AVENUE GAME WORLD</span>
           <h2 style={{fontSize:26,lineHeight:1.12,margin:'12px 0 6px',color:'#172554'}}>Learning Adventure!</h2>
           <p style={{color:'#334155',margin:0}}>Every class is a new step. Keep learning and unlock your next reward!</p>
         </div>
@@ -798,9 +798,9 @@ function PayFeesTab() {
     try {
       if (!(window as any).Razorpay) {
         await new Promise<void>((resolve, reject) => {
-          const existing = document.querySelector('script[data-Class Avenue-razorpay]') as HTMLScriptElement | null;
+          const existing = document.querySelector('script[data-learnora-razorpay]') as HTMLScriptElement | null;
           if (existing) { existing.addEventListener('load', () => resolve(), { once: true }); existing.addEventListener('error', () => reject(new Error('Could not load secure checkout.')), { once: true }); return; }
-          const script = document.createElement('script'); script.src = 'https://checkout.razorpay.com/v1/checkout.js'; script.async = true; script.dataset.Class AvenueRazorpay = 'true'; script.onload = () => resolve(); script.onerror = () => reject(new Error('Could not load secure checkout.')); document.body.appendChild(script);
+          const script = document.createElement('script'); script.src = 'https://checkout.razorpay.com/v1/checkout.js'; script.async = true; script.dataset.learnoraRazorpay = 'true'; script.onload = () => resolve(); script.onerror = () => reject(new Error('Could not load secure checkout.')); document.body.appendChild(script);
         });
       }
       const order = await apiFetch<{ orderId: string; amount: number; currency: string; keyId: string; tutorName: string }>('/payments/razorpay/order', { method: 'POST', body: JSON.stringify({ tutorId, amount: Number(amount) }) });

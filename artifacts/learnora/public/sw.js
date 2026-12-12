@@ -11,7 +11,7 @@ self.addEventListener('fetch', (event) => {
 self.addEventListener('push', (event) => {
   let data = {};
   try { data = event.data ? event.data.json() : {}; } catch { data = { body: event.data?.text() ?? '' }; }
-  event.waitUntil(self.registration.showNotification(data.title || 'Learnora', {
+  event.waitUntil(self.registration.showNotification(data.title || 'Class Avenue', {
     body: data.body || 'You have a new tutoring update.',
     icon: '/learnora-icon.svg',
     badge: '/learnora-icon.svg',
