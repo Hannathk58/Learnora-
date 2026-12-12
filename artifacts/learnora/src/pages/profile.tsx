@@ -888,7 +888,7 @@ function Hub({ profile }: { profile: any }) {
     <div className="page-wrap page">
       <div className="card card-pad row" style={{ marginBottom: 20, flexWrap: 'nowrap' }}>
         <Avatar name={profile.displayName} photo={profile.tutorProfile?.photoUrl} large />
-        <div className="grow"><h1 className="page-title" style={{ fontSize: 26 }}>Hi, {profile.displayName.split(' ')[0]}</h1>
+        <div className="grow"><h1 className="page-title" style={{ fontSize: 26 }}>Hi, {(typeof profile.displayName === 'string' ? profile.displayName.trim().split(/\s+/)[0] : '') || 'there'}</h1>
           <div className="row" style={{ gap: 8, marginTop: 6 }}><span className="pill pill-blue">{roleLabel(role)}</span><span className="muted small">{[profile.city, profile.state].filter(Boolean).join(', ')}</span></div></div>
         {role === 'tutor' ? <Link href="/requirements" className="btn btn-primary hide-mobile"><Search size={16} />Find students</Link>
           : <Link href="/tutors" className="btn btn-primary hide-mobile"><Search size={16} />Find a tutor</Link>}
