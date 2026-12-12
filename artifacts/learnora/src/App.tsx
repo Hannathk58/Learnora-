@@ -51,13 +51,13 @@ function AuthPage({ kind }: { kind: 'in' | 'up' }) {
     <div className="hero" style={{ minHeight: '100vh' }}>
       <div className="page-wrap" style={{ maxWidth: 520, paddingBlock: 28 }}>
         <div className="stack" style={{ alignItems: 'center' }}>
-          <Link href="/" className="brand"><span className="brand-mark"><BookOpen size={19} /></span><span>learnora<b>.</b></span></Link>
+          <Link href="/" className="brand"><span className="brand-mark"><BookOpen size={19} /></span><span>Class Avenue<b>.</b></span></Link>
           {kind === 'up' && <p className="muted center">Creating a <strong>{label}</strong> account. Next you will add a few details to finish your profile.</p>}
           <p className="muted small"><ShieldCheck size={13} style={{ display: 'inline', verticalAlign: '-2px' }} /> Email verification keeps accounts safe</p>
           {kind === 'in'
             ? <SignIn routing="path" path={`${basePath}/sign-in`} signUpUrl={`${basePath}/sign-up`} forceRedirectUrl={`${basePath}/profile`} />
             : <SignUp routing="path" path={`${basePath}/sign-up`} signInUrl={`${basePath}/sign-in`} forceRedirectUrl={`${basePath}/profile?role=${encodeURIComponent(role)}`} />}
-          <Link href="/" className="back-link">← Back to Learnora</Link>
+          <Link href="/" className="back-link">← Back to Class Avenue</Link>
         </div>
       </div>
     </div>
@@ -87,7 +87,7 @@ function ClerkProviderWithRoutes() {
     <ClerkProvider
       publishableKey={clerkPubKey} proxyUrl={clerkProxyUrl} appearance={clerkAppearance}
       signInUrl={`${basePath}/sign-in`} signUpUrl={`${basePath}/sign-up`}
-      localization={{ signIn: { start: { title: 'Welcome back', subtitle: 'Log in to Learnora' } }, signUp: { start: { title: 'Join Learnora', subtitle: 'Create your free account' } } }}
+      localization={{ signIn: { start: { title: 'Welcome back', subtitle: 'Log in to Class Avenue' } }, signUp: { start: { title: 'Join Class Avenue', subtitle: 'Create your free account' } } }}
       routerPush={(to) => setLocation(stripBase(to))} routerReplace={(to) => setLocation(stripBase(to), { replace: true })}
     >
       <QueryClientProvider client={queryClient}>
