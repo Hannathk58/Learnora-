@@ -28,7 +28,7 @@ const clerkAppearance = {
   cssLayerName: 'clerk',
   options: { logoPlacement: 'inside' as const, logoLinkUrl: basePath || '/', logoImageUrl: `${window.location.origin}${basePath}/logo.svg` },
   variables: {
-    colorPrimary: '#4f46e5', colorForeground: '#1a1f3d', colorMutedForeground: '#5d6585', colorDanger: '#c93c3c',
+    colorPrimary: '#1758b8', colorForeground: '#1a1f3d', colorMutedForeground: '#5d6585', colorDanger: '#c93c3c',
     colorBackground: '#ffffff', colorInput: '#ffffff', colorInputForeground: '#1a1f3d', colorNeutral: '#e3e6f3',
     fontFamily: 'DM Sans', borderRadius: '0.8rem',
   },
@@ -37,8 +37,8 @@ const clerkAppearance = {
     cardBox: 'bg-white rounded-2xl w-[440px] max-w-full overflow-hidden',
     card: '!shadow-none !border-0 !bg-transparent !rounded-none',
     footer: '!shadow-none !border-0 !bg-transparent !rounded-none',
-    formButtonPrimary: 'bg-[#4f46e5] hover:bg-[#4038c9] text-white',
-    footerActionLink: 'text-[#4f46e5] font-semibold',
+    formButtonPrimary: 'bg-[#1758b8] hover:bg-[#124a9c] text-white',
+    footerActionLink: 'text-[#1758b8] font-semibold',
     formFieldInput: 'border-[#e3e6f3] bg-white text-[#1a1f3d]',
   },
 };
