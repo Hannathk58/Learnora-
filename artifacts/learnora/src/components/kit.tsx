@@ -76,7 +76,7 @@ export function AuthGate({ children }: { children: ReactNode }) {
         <div className="card state-box">
           <UserRound size={28} /><h3>Please log in to continue</h3>
           <p>Log in, or create a free account in a minute.</p>
-          <div className="row"><Link href="/sign-in" className="btn btn-primary">Log in</Link><Link href="/sign-up?role=student" className="btn btn-ghost">Join Learnora</Link></div>
+          <div className="row"><Link href="/sign-in" className="btn btn-primary">Log in</Link><Link href="/sign-up?role=student" className="btn btn-ghost">Join Class Avenue</Link></div>
         </div>
       </Show>
     </>
@@ -91,7 +91,7 @@ export function CertBanner({ hours, signedIn = false }: { hours?: number; signed
       <div className="cert-seal"><Award size={36} /></div>
       <div className="grow" style={{ position: 'relative', zIndex: 1 }}>
         <h3>Teach with us. Earn your Experience Certificate.</h3>
-        <p>Complete {SITE.certificateHours} verified teaching hours on Learnora. Your certificate will be issued after admin approval.</p>
+        <p>Complete {SITE.certificateHours} verified teaching hours on Class Avenue. Your certificate will be issued after admin approval.</p>
         {hours !== undefined && (
           <>
             <div className="progress" aria-label="Certificate progress"><div className="progress-bar" style={{ width: `${pct}%` }} /></div>
@@ -115,14 +115,14 @@ export function ContactSection() {
   });
   const details = q.data ?? {
     phone: SITE.phone,
-    email: 'learnora.support2026@gmail.com',
+    email: 'classavenue.support2026@gmail.com',
     whatsapp: '',
-    instagram: 'learnora.official.in',
+    instagram: 'classavenue.official.in',
   };
   const items = [
     { cls: '', Icon: Phone, label: 'Call us', value: details.phone || 'Not added yet', href: details.phone ? `tel:${details.phone.replace(/[^+\d]/g, '')}` : '#' },
     { cls: '', Icon: Mail, label: 'Email us', value: details.email, href: `mailto:${details.email}` },
-    { cls: 'wa', Icon: FaWhatsapp, label: 'WhatsApp (direct chat)', value: details.whatsapp ? 'Message us on WhatsApp' : 'Not added yet', href: details.whatsapp ? `https://wa.me/${details.whatsapp.replace(/\D/g, '')}?text=${encodeURIComponent('Hi Learnora, I need some help.')}` : '#' },
+    { cls: 'wa', Icon: FaWhatsapp, label: 'WhatsApp (direct chat)', value: details.whatsapp ? 'Message us on WhatsApp' : 'Not added yet', href: details.whatsapp ? `https://wa.me/${details.whatsapp.replace(/\D/g, '')}?text=${encodeURIComponent('Hi Class Avenue, I need some help.')}` : '#' },
     { cls: 'ig', Icon: FaInstagram, label: 'Instagram', value: `@${details.instagram.replace(/^@/, '')}`, href: `https://instagram.com/${details.instagram.replace(/^@/, '')}` },
   ];
   return (
@@ -143,15 +143,15 @@ export function ContactSection() {
 }
 
 
-/* ---------- Install Learnora on a phone ---------- */
+/* ---------- Install Class Avenue on a phone ---------- */
 type InstallPromptEvent = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }> };
-export function InstallLearnora() {
+export function InstallClass Avenue() {
   const [installPrompt, setInstallPrompt] = React.useState<InstallPromptEvent | null>(null);
   const [message, setMessage] = React.useState('');
   React.useEffect(() => {
     const handler = (event: Event) => { event.preventDefault(); setInstallPrompt(event as InstallPromptEvent); };
     window.addEventListener('beforeinstallprompt', handler);
-    const installed = () => { setInstallPrompt(null); setMessage('Learnora is installed on this device.'); };
+    const installed = () => { setInstallPrompt(null); setMessage('Class Avenue is installed on this device.'); };
     window.addEventListener('appinstalled', installed);
     return () => { window.removeEventListener('beforeinstallprompt', handler); window.removeEventListener('appinstalled', installed); };
   }, []);
@@ -160,18 +160,18 @@ export function InstallLearnora() {
       await installPrompt.prompt();
       const choice = await installPrompt.userChoice;
       setInstallPrompt(null);
-      setMessage(choice.outcome === 'accepted' ? 'Learnora installation started.' : 'You can install Learnora later from your browser menu.');
+      setMessage(choice.outcome === 'accepted' ? 'Class Avenue installation started.' : 'You can install Class Avenue later from your browser menu.');
       return;
     }
     const ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
     setMessage(ios ? 'On iPhone: open this page in Safari, tap Share, then Add to Home Screen.' : 'Open your browser menu and choose Install app or Add to Home Screen.');
   };
-  return <div className="install-learnora"><button type="button" className="btn btn-soft btn-sm" onClick={install}>Install Learnora</button>{message && <span className="muted small" role="status">{message}</span>}</div>;
+  return <div className="install-classavenue"><button type="button" className="btn btn-soft btn-sm" onClick={install}>Install Class Avenue</button>{message && <span className="muted small" role="status">{message}</span>}</div>;
 }
 
 /* ---------- Page frame: top bar, mobile bottom bar, footer ---------- */
 function Brand({ light = false }: { light?: boolean }) {
-  return <Link href="/" className="brand" aria-label="Learnora home" style={light ? { color: '#fff' } : undefined}><span className="brand-mark"><BookOpen size={19} /></span><span>learnora<b>.</b></span></Link>;
+  return <Link href="/" className="brand" aria-label="Class Avenue home" style={light ? { color: '#fff' } : undefined}><span className="brand-mark"><BookOpen size={19} /></span><span>classavenue<b>.</b></span></Link>;
 }
 
 function PublicPolicies() {
@@ -179,7 +179,7 @@ function PublicPolicies() {
     queryKey: ['public-policies'], queryFn: () => apiFetch('/public/policies'), retry: false,
   });
   if (!policy.data?.published || !policy.data.content?.trim()) return null;
-  return <a href="#learnora-policies">Policies</a>;
+  return <a href="#classavenue-policies">Policies</a>;
 }
 
 export function Shell({ children }: { children: ReactNode }) {
@@ -212,7 +212,7 @@ export function Shell({ children }: { children: ReactNode }) {
             {links.map(({ href, label, Icon }) => <Link key={href} href={href} className={`navlink ${active(href) ? 'active' : ''}`}><Icon size={16} />{label}</Link>)}
           </nav>
           <div className="nav-right">
-            <InstallLearnora />
+            <InstallClass Avenue />
             {isAdmin && <Link href="/admin" className="navlink navlink-admin" data-testid="link-admin"><ShieldCheck size={16} />Admin</Link>}
             {signed ? (
               <>
@@ -222,7 +222,7 @@ export function Shell({ children }: { children: ReactNode }) {
             ) : (
               <>
                 <Link href="/sign-in" className="btn btn-ghost btn-sm">Log in</Link>
-                <Link href="/sign-up?role=student" className="btn btn-primary btn-sm">Join Learnora</Link>
+                <Link href="/sign-up?role=student" className="btn btn-primary btn-sm">Join Class Avenue</Link>
               </>
             )}
           </div>
@@ -232,8 +232,8 @@ export function Shell({ children }: { children: ReactNode }) {
       <main>{children}</main>
 
       {policy.data?.published && policy.data.content?.trim() && (
-        <section id="learnora-policies" className="page-wrap" style={{ paddingTop: 20, paddingBottom: 20 }}>
-          <h3>Learnora Policies</h3><p style={{ whiteSpace: 'pre-wrap' }}>{policy.data.content}</p>
+        <section id="classavenue-policies" className="page-wrap" style={{ paddingTop: 20, paddingBottom: 20 }}>
+          <h3>Class Avenue Policies</h3><p style={{ whiteSpace: 'pre-wrap' }}>{policy.data.content}</p>
         </section>
       )}
       <footer className="footer">
@@ -246,7 +246,7 @@ export function Shell({ children }: { children: ReactNode }) {
               {signed && <button style={{ background: 'none', border: 0, color: 'inherit', font: 'inherit', fontWeight: 600, padding: 0 }} onClick={() => signOut({ redirectUrl: basePath || '/' })}>Log out</button>}
             </nav>
           </div>
-          <p className="footer-fee">© {new Date().getFullYear()} Learnora · Learn. Teach. Grow. · 5% to Learnora</p>
+          <p className="footer-fee">© {new Date().getFullYear()} Class Avenue · Learn. Teach. Grow. · 5% to Class Avenue</p>
         </div>
       </footer>
 
