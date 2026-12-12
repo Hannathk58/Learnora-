@@ -171,7 +171,7 @@ export function InstallLearnora() {
 
 /* ---------- Page frame: top bar, mobile bottom bar, footer ---------- */
 function Brand({ light = false }: { light?: boolean }) {
-  return <Link href="/" className="brand" aria-label="Class Avenue home" style={light ? { color: '#fff' } : undefined}><span className="brand-mark"><BookOpen size={19} /></span><span>classavenue<b>.</b></span></Link>;
+  return <Link href="/" className="brand" aria-label="Class Avenue home" style={light ? { color: '#fff' } : undefined}><span className="brand-mark"><BookOpen size={19} /></span><span>Class Avenue<b>.</b></span></Link>;
 }
 
 function PublicPolicies() {
