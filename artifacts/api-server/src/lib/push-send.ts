@@ -169,6 +169,6 @@ export async function sendPushToProfile(
       }),
     );
   } catch {
-    // Push delivery must never prevent the main Learnora action.
+    // Push delivery must never prevent the main Class Avenue action.
   }
 }
