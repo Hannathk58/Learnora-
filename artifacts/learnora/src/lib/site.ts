@@ -9,11 +9,11 @@ export const basePath = (import.meta.env.BASE_URL ?? '/').replace(/\/$/, '');
 export const SITE = {
   name: 'Class Avenue',
   phone: env.VITE_CONTACT_PHONE || '+91 90000 00000',
-  email: env.VITE_CONTACT_EMAIL || 'hello@learnora.in',
+  email: env.VITE_CONTACT_EMAIL || 'classavenue.contact@gmail.com',
   // WhatsApp number: digits only, with country code (e.g. 919000000000)
   whatsapp: env.VITE_CONTACT_WHATSAPP || '919000000000',
   // Instagram handle without the @
-  instagram: env.VITE_CONTACT_INSTAGRAM || 'learnora',
+  instagram: env.VITE_CONTACT_INSTAGRAM || '',
   // Teaching hours a tutor needs to earn the Experience Certificate
   certificateHours: 100,
 };
