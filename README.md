@@ -1,4 +1,4 @@
-# Learnora — Tutoring Marketplace
+# Class Avenue — Tutoring Marketplace
 
 Students and parents find tutors, request classes and message them. Tutors apply to student requirements for free.
 The owner gets a private **Admin** page to track who joined, who got work and classes, payments and problems.
@@ -34,7 +34,7 @@ You need four free accounts: **GitHub**, **Neon** (database), **Clerk** (login),
 - Render's free service **sleeps after ~15 minutes without visitors**; the first visit afterwards takes about a minute to wake.
 - Clerk's test keys work on any web address but show a small "Development mode" notice. Real (production) Clerk keys need a web address that you own, which costs money. The free plan is fine for testing and early users.
 - Neon's free database is small but enough to start.
-- Payments are **recorded by the owner** on the Admin page (5% to Learnora, 95% to the tutor). No online payment gateway is connected.
+- Payments are **recorded by the owner** on the Admin page (5% to Class Avenue, 95% to the tutor). No online payment gateway is connected.
 
 ## Where to change things
 - Contact details: environment variables above, or `artifacts/learnora/src/lib/site.ts`
