@@ -46,12 +46,12 @@ export default function HomePage() {
           <div>
             <span className="eyebrow">Learn. Teach. Grow.</span>
             <h1>The simple way to find <em>the right tutor.</em></h1>
-            <p className="hero-text">Learnora connects students and parents with caring tutors across India. Search, send a class request, and start learning.</p>
+            <p className="hero-text">Class Avenue connects students and parents with caring tutors across India. Search, send a class request, and start learning.</p>
             <div className="hero-cta">
               <Link href="/tutors" className="btn btn-primary">I need a tutor <ArrowRight size={18} /></Link>
               <Link href="/requirements" className="btn btn-ghost">I want to teach</Link>
             </div>
-            <p className="muted small" style={{ marginTop: 16 }}><MapPin size={13} style={{ display: 'inline', verticalAlign: '-2px' }} /> {home.data?.tutorCount ?? '—'} tutors on Learnora</p>
+            <p className="muted small" style={{ marginTop: 16 }}><MapPin size={13} style={{ display: 'inline', verticalAlign: '-2px' }} /> {home.data?.tutorCount ?? '—'} tutors on Class Avenue</p>
           </div>
           <QuickSearch subjects={subjects} />
         </div>
@@ -69,7 +69,7 @@ export default function HomePage() {
       <section className="page-wrap"><CertBanner signedIn={Boolean(isSignedIn)} /></section>
 
       <section className="section page-wrap">
-        <div className="section-head"><div><span className="eyebrow">Easy as 1-2-3</span><h2>How Learnora works</h2></div></div>
+        <div className="section-head"><div><span className="eyebrow">Easy as 1-2-3</span><h2>How Class Avenue works</h2></div></div>
         <div className="grid-3">
           {[['Create your free profile', 'Sign up as a student, parent or tutor. It takes about a minute.'],
             ['Find a match', 'Search tutors by subject and place, or post what you need and let tutors apply.'],
