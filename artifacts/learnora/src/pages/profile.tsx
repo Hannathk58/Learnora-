@@ -356,7 +356,7 @@ function AchievementsTab({ role }: { role: string }) {
     <div className="card form-card" style={{ overflow:'hidden', background:'linear-gradient(135deg,#dbeafe,#fce7f3 52%,#fef3c7)', border:'2px solid #bfdbfe' }}>
       <div className="row-between" style={{alignItems:'flex-start'}}>
         <div style={{maxWidth:'74%'}}>
-          <span style={{display:'inline-block',padding:'5px 10px',borderRadius:20,background:'#ffffffbb',color:'#1d4ed8',fontSize:11,fontWeight:900}}>LEARNORA GAME WORLD</span>
+          <span style={{display:'inline-block',padding:'5px 10px',borderRadius:20,background:'#ffffffbb',color:'#1d4ed8',fontSize:11,fontWeight:900}}>CLASS AVENUE GAME WORLD</span>
           <h2 style={{fontSize:26,lineHeight:1.12,margin:'12px 0 6px',color:'#172554'}}>Learning Adventure!</h2>
           <p style={{color:'#334155',margin:0}}>Every class is a new step. Keep learning and unlock your next reward!</p>
         </div>
