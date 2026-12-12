@@ -36,7 +36,7 @@ function toError(value: unknown): Error {
 }
 
 function DefaultFallback({ error, resetError }: ErrorFallbackProps) {
-  const showDiagnostic = new URLSearchParams(window.location.search).get('debug') === '1';
+  const showDiagnostic = true;
   return (
     <div className="min-h-screen w-full flex items-center justify-center bg-gray-50 p-6">
       <div className="max-w-lg w-full text-center">
