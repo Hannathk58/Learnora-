@@ -7,7 +7,7 @@ const env = import.meta.env as Record<string, string | undefined>;
 export const basePath = (import.meta.env.BASE_URL ?? '/').replace(/\/$/, '');
 
 export const SITE = {
-  name: 'Learnora',
+  name: 'Class Avenue',
   phone: env.VITE_CONTACT_PHONE || '+91 90000 00000',
   email: env.VITE_CONTACT_EMAIL || 'hello@learnora.in',
   // WhatsApp number: digits only, with country code (e.g. 919000000000)
@@ -21,7 +21,7 @@ export const SITE = {
 export const contactLinks = {
   phone: `tel:${SITE.phone.replace(/[^+\d]/g, '')}`,
   email: `mailto:${SITE.email}`,
-  whatsapp: `https://wa.me/${SITE.whatsapp.replace(/\D/g, '')}?text=${encodeURIComponent('Hi Learnora, I need some help.')}`,
+  whatsapp: `https://wa.me/${SITE.whatsapp.replace(/\D/g, '')}?text=${encodeURIComponent('Hi Class Avenue, I need some help.')}`,
   instagram: `https://instagram.com/${SITE.instagram.replace(/^@/, '')}`,
 };
 
