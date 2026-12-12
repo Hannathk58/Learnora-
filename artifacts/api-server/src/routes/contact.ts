@@ -28,8 +28,8 @@ router.patch("/admin/contact-details", requireAdmin, async (req, res): Promise<v
   const email = typeof req.body?.email === "string" ? req.body.email.trim().slice(0, 160) : "";
   const whatsapp = typeof req.body?.whatsapp === "string" ? req.body.whatsapp.replace(/\D/g, "").slice(0, 20) : "";
   const instagram = typeof req.body?.instagram === "string" ? req.body.instagram.trim().replace(/^@/, "").slice(0, 60) : "";
-  if (!phone || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || !whatsapp || !instagram) {
-    res.status(400).json({ error: "Enter a phone number, valid email, WhatsApp number with country code, and Instagram username." });
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || !instagram) {
+    res.status(400).json({ error: "Enter a valid support email and Instagram username. Phone and WhatsApp are optional." });
     return;
   }
   const [saved] = await db.insert(contactDetailsTable).values({ id: "main", phone, email, whatsapp, instagram })
