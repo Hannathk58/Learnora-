@@ -15,7 +15,7 @@ export function GuidePage() {
   return (
     <Shell>
       <div className="page-wrap page page-narrow">
-        <PageHead title="How Learnora works" sub="Simple steps for students, parents and tutors. This guide is open to everyone." />
+        <PageHead title="How Class Avenue works" sub="Simple steps for students, parents and tutors. This guide is open to everyone." />
         <div className="stack">
           <div className="card">
             <div className="row" style={{ alignItems: 'center' }}><GraduationCap size={25} /><h2>For Students & Parents</h2></div>
@@ -30,10 +30,10 @@ export function GuidePage() {
             </GuideStep>
             <GuideStep number={4} title="Chat and attend classes">
               <ul>
-                <li>Use Learnora Messages for all communication.</li>
+                <li>Use Class Avenue Messages for all communication.</li>
                 <li>Discuss and adjust class timings to suit both parties.</li>
                 <li>Attend online classes through Google Meet using the link shared by your tutor.</li>
-                <li><strong>Make all class fee payments only through the Learnora app, using the payment options shown there.</strong></li>
+                <li><strong>Make all class fee payments only through the Class Avenue app, using the payment options shown there.</strong></li>
               </ul>
             </GuideStep>
             <GuideStep number={5} title="Confirm class attendance">
@@ -57,10 +57,10 @@ export function GuidePage() {
             </GuideStep>
             <GuideStep number={3} title="Chat and teach">
               <ul>
-                <li>Use Learnora Messages for all communication with students or parents.</li>
+                <li>Use Class Avenue Messages for all communication with students or parents.</li>
                 <li>Discuss and adjust class timings to suit both parties.</li>
                 <li>Conduct online classes through Google Meet and share the meeting link.</li>
-                <li><strong>Receive all class fee payments only through the Learnora app.</strong></li>
+                <li><strong>Receive all class fee payments only through the Class Avenue app.</strong></li>
               </ul>
             </GuideStep>
             <GuideStep number={4} title="Take and submit attendance">
@@ -70,7 +70,7 @@ export function GuidePage() {
               <p>Find your student by name in the sticker section. Award stickers after classes and help students unlock new collections.</p>
             </GuideStep>
             <GuideStep number={6} title="Earn achievements">
-              <p>Earn badges and appreciation certificates as you reach teaching milestones. Become eligible for the Learnora Experience Certificate after 100 verified teaching hours, subject to approval.</p>
+              <p>Earn badges and appreciation certificates as you reach teaching milestones. Become eligible for the Class Avenue Experience Certificate after 100 verified teaching hours, subject to approval.</p>
             </GuideStep>
             <GuideStep number={7} title="Check your payments">
               <p>View your payment bills in your tutor account and track your teaching hours and progress.</p>
@@ -79,7 +79,7 @@ export function GuidePage() {
 
           <div className="card item">
             <span className="role-icon"><MessageCircle size={22} /></span>
-            <div className="item-body"><h3>A reminder for everyone</h3><p className="muted">Use Learnora Messages for all important communication. Be punctual, communicate clearly and enjoy learning and teaching with Learnora!</p><p><strong>Learnora – Learn. Teach. Grow.</strong></p></div>
+            <div className="item-body"><h3>A reminder for everyone</h3><p className="muted">Use Class Avenue Messages for all important communication. Be punctual, communicate clearly and enjoy learning and teaching with Class Avenue!</p><p><strong>Class Avenue – Learn. Teach. Grow.</strong></p></div>
           </div>
           <div className="row">
             <Link href="/sign-up?role=student" className="btn btn-primary"><GraduationCap size={18} />Join as Student</Link>
