@@ -1,12 +1,12 @@
 {
-  "name": "Learnora — Learn. Teach. Grow.",
-  "short_name": "Learnora",
-  "description": "Learnora tutoring marketplace",
+  "name": "Class Avenue — Learn. Teach. Grow.",
+  "short_name": "Class Avenue",
+  "description": "Class Avenue tutoring marketplace",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
   "background_color": "#ffffff",
-  "theme_color": "#4f46e5",
+  "theme_color": "#0754c8",
   "icons": [
     {
       "src": "/learnora-icon.svg",
