@@ -582,7 +582,8 @@ function AdminInner() {
       {tab === 'contact' && <ContactDetailsTab />}
       {tab === 'push' && <PushSetupTab />}
       {tab === 'offlineOpportunities' && <OfflineOpportunitiesTab />}
-      {tab === 'policies' && <PoliciesTab />}\n    </>
+      {tab === 'policies' && <PoliciesTab />}
+    </>
   );
 }
 
