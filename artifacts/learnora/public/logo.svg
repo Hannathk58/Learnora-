@@ -1,7 +1,8 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="160" height="44" viewBox="0 0 160 44" fill="none">
-  <rect x="1" y="5" width="34" height="34" rx="11" fill="#4F46E5"/>
-  <path d="M8 14.5c4.2-1.2 8.1-.4 10 1.1v14.8c-2-1.5-5.8-2.3-10-1.1V14.5Z" stroke="#FFFDF8" stroke-width="1.8" stroke-linejoin="round"/>
-  <path d="M28 14.5c-4.2-1.2-8.1-.4-10 1.1v14.8c2-1.5 5.8-2.3 10-1.1V14.5Z" stroke="#FFFDF8" stroke-width="1.8" stroke-linejoin="round"/>
-  <text x="44" y="29" fill="#1A1F3D" font-family="DM Sans, sans-serif" font-size="21" font-weight="700" letter-spacing="-1.2">learnora</text>
-  <circle cx="126.5" cy="26" r="2" fill="#D67658"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="230" height="48" viewBox="0 0 230 48" fill="none">
+  <rect x="2" y="6" width="36" height="36" rx="11" fill="#1758B8"/>
+  <path d="M9 15.5c4.4-1.3 8.5-.4 11 1.2v15.1c-2.5-1.6-6.6-2.5-11-1.2V15.5Z" stroke="#FFFDF8" stroke-width="1.9" stroke-linejoin="round"/>
+  <path d="M31 15.5c-4.4-1.3-8.5-.4-11 1.2v15.1c2.5-1.6 6.6-2.5 11-1.2V15.5Z" stroke="#FFFDF8" stroke-width="1.9" stroke-linejoin="round"/>
+  <path d="M20 16.8v15" stroke="#D9A441" stroke-width="1.5" stroke-linecap="round"/>
+  <text x="47" y="31" fill="#172B4D" font-family="DM Sans, sans-serif" font-size="21" font-weight="700" letter-spacing="-0.7">Class Avenue</text>
+  <circle cx="216" cy="27" r="2.5" fill="#D9A441"/>
 </svg>
