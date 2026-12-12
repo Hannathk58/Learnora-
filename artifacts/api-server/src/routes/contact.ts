@@ -13,6 +13,13 @@ const defaults = {
 };
 async function currentDetails() {
   const [saved] = await db.select().from(contactDetailsTable).where(eq(contactDetailsTable.id, "main")).limit(1);
+  if (saved && (saved.email === "learnora.support2026@gmail.com" || saved.instagram === "learnora.official.in")) {
+    const [updated] = await db.update(contactDetailsTable)
+      .set({ phone: "", email: "classavenue.official@gmail.com", whatsapp: "", instagram: "classavenue.official", updatedAt: new Date() })
+      .where(eq(contactDetailsTable.id, "main"))
+      .returning();
+    return updated ?? defaults;
+  }
   return saved ?? defaults;
 }
 router.get("/contact-details", async (_req, res): Promise<void> => {
