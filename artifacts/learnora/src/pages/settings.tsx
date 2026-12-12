@@ -16,7 +16,7 @@ export default function SettingsPage() {
   return (
     <Shell>
       <div className="page-wrap page page-narrow">
-        <PageHead title="Settings" sub="Choose how Learnora looks." />
+        <PageHead title="Settings" sub="Choose how Class Avenue looks." />
         <div className="stack">
           <section className="card card-pad stack">
             <div className="row"><Sun size={22} /><div><h2>Screen appearance</h2><p className="muted small">Choose light or dark mode.</p></div></div>
