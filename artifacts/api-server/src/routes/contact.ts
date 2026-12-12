@@ -7,9 +7,9 @@ const router: IRouter = Router();
 const defaults = {
   id: "main",
   phone: "",
-  email: "learnora.support2026@gmail.com",
+  email: "classavenue.official@gmail.com",
   whatsapp: "",
-  instagram: "learnora.official.in",
+  instagram: "classavenue.official",
 };
 async function currentDetails() {
   const [saved] = await db.select().from(contactDetailsTable).where(eq(contactDetailsTable.id, "main")).limit(1);
@@ -28,7 +28,7 @@ router.patch("/admin/contact-details", requireAdmin, async (req, res): Promise<v
   const email = typeof req.body?.email === "string" ? req.body.email.trim().slice(0, 160) : "";
   const whatsapp = typeof req.body?.whatsapp === "string" ? req.body.whatsapp.replace(/\D/g, "").slice(0, 20) : "";
   const instagram = typeof req.body?.instagram === "string" ? req.body.instagram.trim().replace(/^@/, "").slice(0, 60) : "";
-  if (!phone || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || !whatsapp || !instagram) {
+  if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
     res.status(400).json({ error: "Enter a phone number, valid email, WhatsApp number with country code, and Instagram username." });
     return;
   }
