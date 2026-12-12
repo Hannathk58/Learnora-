@@ -1,1 +1,1 @@
-/api/* https://learnora-d3dp.onrender.com/api/:splat 200
+# API requests are handled by the Cloudflare Pages Function in /functions/api/.
